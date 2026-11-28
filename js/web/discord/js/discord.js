@@ -61,7 +61,7 @@ let Discord = {
 
 			let d = Discord.WebHooks[i];
 
-			h.push(`<li>
+			h.push(`<li data-entry="${i}" class="clickable" title="${FH.t('Boxes.Discord.EditEntry')}" onclick="${(d.type != 'template' ? `Discord.EntryForm(${i})` : `Discord.TemplateForm(${i})`)}">
 				<span>`);
 				if (d.type == 'template')
 					h.push(`<b>${d.name}</b> `);
@@ -72,15 +72,10 @@ let Discord = {
 				<span style="white-space:nowrap;" class="text-right">
 					<span class="btn-group">`);
 					if (d.type != 'template')
-						h.push(`<button class="btn btn-green btn-slim" role="button" type="button" onclick="Discord.SendEntry(${i})">${FH.t('General.Send')}</button>`);
-				
-					h.push(`<button class="btn btn-slim" role="button" type="button" data-original-title="${FH.t('Boxes.Discord.CopyTitle')}" onclick="Discord.CopyEntry(${i})"><img src="${FH.extUrl}js/web/discord/images/copy-paste.svg" style="width: 17px;" alt="" /></button>`);
-					if (d.type != 'template')
-						h.push(`<button class="btn btn-slim btn-edit" role="button" type="button" onclick="Discord.EntryForm(${i})">${FH.t('Boxes.Discord.EditEntry')}</button>`);
-					else
-						h.push(`<button class="btn btn-slim btn-edit" role="button" type="button" onclick="Discord.TemplateForm(${i})">${FH.t('Boxes.Discord.EditEntry')}</button>`);
+						h.push(`<button class="btn btn-green btn-slim" role="button" type="button" onclick="event.stopPropagation(); Discord.SendEntry(${i})">${FH.t('General.Send')}</button>`);
 
-					h.push(`<button class="btn btn-slim btn-delete icon" role="button" type="button" onclick="Discord.Delete(${i})"></button>
+					h.push(`<button class="btn btn-slim" role="button" type="button" data-original-title="${FH.t('Boxes.Discord.CopyTitle')}" onclick="event.stopPropagation(); Discord.CopyEntry(${i})"><img src="${FH.extUrl}js/web/discord/images/copy-paste.svg" style="width: 17px;" alt="" /></button>
+					<button class="btn btn-slim btn-delete icon" role="button" type="button" onclick="event.stopPropagation(); Discord.Delete(${i})"></button>
 					
 					</span>
 				</span>
@@ -111,7 +106,7 @@ let Discord = {
 		state = (Discord.WebHooksUrls.length == 0 ? 'open' : state);
 
 		h.push(`<div class="fham-accordion ${state}">
-			<div class="fham-accordion-head">
+			<div class="fham-accordion-head p5">
 				<strong>${FH.t('Boxes.Discord.WebhookUrlManage')}</strong>
 			</div>
 
@@ -156,14 +151,45 @@ let Discord = {
 		});
 	},
 
-	EntryForm: (i = '')=> {
+	IsFormOpen: (id, i)=> {
+		let $form = $('#' + id);
+		return $form.length > 0 && $form.data('entry') === String(i);
+	},
+
+	RemoveForms: ()=> {
+		$('#DiscordBody .discord-form-row').remove();
 		$('#DiscordBody .formWrapper').html('');
-		$('#addDiscordEntry').hide();
-		$('#addDiscordTemplate').hide();
-		if ($('#discord-entry-form').length && $('#discord-entry-form').data('entry') === String(i)) {
-			$('#discord-entry-form').slideDown(function(){ $(this).remove(); });
+	},
+
+	PlaceForm: (html, id, i = '')=> {
+		Discord.RemoveForms();
+
+		let $row = (i !== '' ? $(`#DiscordBody ul.foe-table > li[data-entry="${i}"]`) : $());
+
+		if ($row.length)
+			$row.after(`<li class="discord-form-row">${html}</li>`);
+		else
+			$('#DiscordBody .formWrapper').append(html);
+
+		$('#' + id).data('entry', String(i)).slideDown();
+	},
+
+	CloseForm: (id)=> {
+		$('#' + id).slideUp(function(){
+			let $row = $(this).closest('.discord-form-row');
+			($row.length ? $row : $(this)).remove();
+		});
+		$('#addDiscordEntry').show();
+		$('#addDiscordTemplate').show();
+	},
+
+	EntryForm: (i = '')=> {
+		if (Discord.IsFormOpen('discord-entry-form', i)) {
+			Discord.CancelEntryForm();
 			return;
 		}
+		$('#addDiscordEntry').hide();
+		$('#addDiscordTemplate').hide();
 
 		let data;
 
@@ -174,8 +200,8 @@ let Discord = {
 		let h = [];
 
 		h.push(`<div id="discord-entry-form" style="display:none;" class="dark-bg discordForm">
-			<h1 class="p5">${FH.t('Boxes.Discord.TitleNewEntry')}</h1>`);
-		h.push(`<form action="" onsubmit="return false;" autocomplete="off">
+			<h1 class="p5">${FH.t('Boxes.Discord.TitleNewEntry')}</h1>
+			<form action="" onsubmit="return false;" autocomplete="off">
 			<b>${FH.t('Boxes.Discord.WebhookUrl')}</b>
 			<ul id="url-list" class="clickable selectablelist">`);
 		
@@ -193,33 +219,28 @@ let Discord = {
 
 			h.push(`<li data-url="${url['url']}" class="discord-url-item${isSelected ? ' selected' : ''}" onclick="Discord.SelectUrl(this)">${url['name']}</li>`);
 		}
-		h.push(`</ul>`);
-		h.push(`<input type="hidden" id="url" value="${data && data['url'] ? data['url'] : (Discord.WebHooksUrls.length === 1 ? Discord.WebHooksUrls[0]['url'] : '')}">`);
+		h.push(`</ul>
+			<input type="hidden" id="url" value="${data && data['url'] ? data['url'] : (Discord.WebHooksUrls.length === 1 ? Discord.WebHooksUrls[0]['url'] : '')}">
+			<b>${FH.t('Boxes.Discord.Message')}</b>
+			<textarea id="message" name="message" spellcheck="false">${data ? data['message'] : ':robot: **Test message**\nForge Hammer was here!'}</textarea>
+				<div>
+				<button class="btn" role="button" type="button" onclick="Discord.CancelEntryForm()">${FH.t('General.Cancel')}</button>&nbsp;
+				<button class="btn btn-green" role="button" type="button" onclick="Discord.SendEntry()">${FH.t('General.Send')}</button>&nbsp;
+				<button class="btn" role="button" type="button" onclick="Discord.SaveEntry(${i})">${FH.t('General.Save')}</button>
+				</div>
+			</form>
+		</div>`);
 
-		h.push(`<b>${FH.t('Boxes.Discord.Message')}</b>`);
-		h.push(`<textarea id="message" name="message" spellcheck="false">${data ? data['message'] : ':robot: **Test message**\nForge Hammer was here!'}</textarea>`);
-
-
-		h.push(`<div>`);
-		h.push(`<button class="btn" role="button" type="button" onclick="Discord.CancelEntryForm()">${FH.t('General.Cancel')}</button>&nbsp;`);
-		h.push(`<button class="btn btn-green" role="button" type="button" onclick="Discord.SendEntry()">${FH.t('General.Send')}</button>&nbsp;`);
-		h.push(`<button class="btn" role="button" type="button" onclick="Discord.SaveEntry(${i})">${FH.t('General.Save')}</button></div>`);
-
-		h.push(`</form></div>`);
-
-		$('#discord-entry-form').remove();
-		$('#DiscordBody .formWrapper').append(h.join(''));
-		$('#discord-entry-form').data('entry', String(i)).slideDown();
+		Discord.PlaceForm(h.join(''), 'discord-entry-form', i);
 	},
 
 	TemplateForm: (i = '')=> {
-		$('#DiscordBody .formWrapper').html('');
-		$('#addDiscordTemplate').hide();
-		$('#addDiscordEntry').hide();
-		if ($('#discord-template-form').length && $('#discord-template-form').data('entry') === String(i)) {
-			$('#discord-template-form').slideDown(function(){ $(this).remove(); });
+		if (Discord.IsFormOpen('discord-template-form', i)) {
+			Discord.CancelTemplateForm();
 			return;
 		}
+		$('#addDiscordTemplate').hide();
+		$('#addDiscordEntry').hide();
 
 		let data;
 
@@ -229,6 +250,7 @@ let Discord = {
 
 		let h = [];
 		let currentCategory = data?.category || '';
+		let multiFieldStyle = currentCategory === 'gbgmulti' ? '' : ' style="display:none;"';
 
 		h.push(`<div id="discord-template-form" style="display:none;" class="dark-bg discordForm">
 			<h1 class="p5">${FH.t('Boxes.Discord.TitleNewTemplate')}</h1>
@@ -239,16 +261,23 @@ let Discord = {
 				<b>${FH.t('Boxes.Discord.Category')}</b>
 				<ul id="category-list" class="clickable selectablelist">
 				<li data-category="gbg" class="discord-cat-item${currentCategory === 'gbg' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Guild_Battlegrounds.short')}</li>
+				<li data-category="gbgmulti" class="discord-cat-item${currentCategory === 'gbgmulti' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.Discord.CategoryGBGMulti')}</li>
 				<li data-category="qi" class="discord-cat-item${currentCategory === 'qi' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Quantum_Incursion.short')}</li>
 				<li data-category="gex" class="discord-cat-item${currentCategory === 'gex' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Guild_Expedition.short')}</li>
 				</ul>
 				<input type="hidden" id="discordcategory" value="${currentCategory}">
 
+				<b class="discord-multi-field"${multiFieldStyle}>${FH.t('Boxes.Discord.Header')}</b>
+				<textarea id="discord-template-header" class="discord-multi-field" spellcheck="false"${multiFieldStyle}>${data?.header || ''}</textarea>
+
 				<b>${FH.t('Boxes.Discord.Message')}</b>
 				<textarea id="message" name="message" spellcheck="false">${data ? data['message'] : ':robot: #battletype **#name** <t:#time:R>'}</textarea>
 
+				<b class="discord-multi-field"${multiFieldStyle}>${FH.t('Boxes.Discord.Footer')}</b>
+				<textarea id="discord-template-footer" class="discord-multi-field" spellcheck="false"${multiFieldStyle}>${data?.footer || ''}</textarea>
+
 				<div class="w-full">
-					${FH.t('Boxes.Discord.GBGVariables')}: #name, #battletype, #time, #guild, #vp, #attrition, #neighbors <br/>
+					${FH.t('Boxes.Discord.GBGVariables')}: #name, #battletype, #time, #guild, #vp, #attrition, #neighbors, #progress <br/>
 					<a class="external-link" href="https://support.discord.com/hc/en-us/articles/210298617-Markdown-Text-101-Chat-Formatting-Bold-Italic-Underline" target="_blank">${FH.t('Boxes.Discord.MarkdownLinkText')}</a>
 				</div>
 				<div>
@@ -257,9 +286,7 @@ let Discord = {
 				</div>
 			</form></div>`);
 
-		$('#discord-template-form').remove();
-		$('#DiscordBody .formWrapper').append(h.join(''));
-		$('#discord-template-form').data('entry', String(i)).slideDown();
+		Discord.PlaceForm(h.join(''), 'discord-template-form', i);
 	},
 
 
@@ -290,6 +317,11 @@ let Discord = {
 			name: $('#discord-template-name').val()
 		};
 
+		if (data.category === 'gbgmulti') {
+			data.header = $('#discord-template-header').val();
+			data.footer = $('#discord-template-footer').val();
+		}
+
 		if(i !== ''){
 			Discord.WebHooks[parseInt(i)] = data;
 		}
@@ -303,15 +335,11 @@ let Discord = {
 
 
 	CancelEntryForm: ()=> {
-		$('#discord-entry-form').slideUp(function(){ $(this).remove(); });
-		$('#addDiscordEntry').show();
-		$('#addDiscordTemplate').show();
+		Discord.CloseForm('discord-entry-form');
 	},
 
 	CancelTemplateForm: ()=> {
-		$('#discord-template-form').slideUp(function(){ $(this).remove(); });
-		$('#addDiscordEntry').show();
-		$('#addDiscordTemplate').show();
+		Discord.CloseForm('discord-template-form');
 	},
 
 
@@ -480,11 +508,13 @@ let Discord = {
 
 		if (wasSelected) {
 			$('#discordcategory').val('');
+			$('#discord-template-form .discord-multi-field').hide();
 			return;
 		}
 
 		$(el).addClass('selected');
 		$('#discordcategory').val($(el).data('category'));
+		$('#discord-template-form .discord-multi-field').toggle($(el).data('category') === 'gbgmulti');
 	},
 
 
@@ -516,6 +546,12 @@ let Discord = {
 					&& result.participantId !== sector.ownerId)
 						neighbors.push(result.clan.name);
 		}
+		let progress = [];
+		for (let p of sector.conquestProgress) {
+			let result = GuildFights.MapData.battlegroundParticipants.find(x => p.participantId == x.participantId);
+			if (result)
+				progress.push(result.clan.name+`: `+p.progress+`/`+p.maxProgress+` `);
+		}
 
 		const vars = {
 			'#battletype': battleColor,
@@ -524,7 +560,8 @@ let Discord = {
 			'#attrition': sector.gainAttritionChance,
 			'#guild': sector.owner,
 			'#vp': ''+sector.victoryPoints+ (sector.victoryPointsBonus ? " (+" + sector.victoryPointsBonus + ")":''),
-			'#neighbors': neighbors.join(", ")
+			'#neighbors': neighbors.join(", "),
+			'#progress': progress.join(", ")
 		};
 
 		let msg = (tpl != '') ? Discord.WebHooks.find(x => x.name == tpl).message
@@ -574,10 +611,20 @@ let Discord = {
 	},
 
 	sendGBGSectorsCustom: (template) => {
-		let msg = "";
+		let tpl = Discord.WebHooks.find(x => x && x.name == template);
+		let lines = [];
+
+		if (tpl?.header)
+			lines.push(tpl.header);
+
 		for (let sector of GuildFights.discordCache) {
-			msg += Discord.createGBGCustomMessage(sector,template) + "\n";
+			lines.push(Discord.createGBGCustomMessage(sector,template));
 		}
+
+		if (tpl?.footer)
+			lines.push(tpl.footer);
+
+		let msg = lines.join("\n");
 
 		Discord.PrepareMessageForSend({
 			url: GuildFights.discordWebhook.url,

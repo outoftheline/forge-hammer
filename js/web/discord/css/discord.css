@@ -8,6 +8,15 @@
 	overflow-y: auto;
 }
 
+#Discord li > span:first-child:hover::after {
+	content: '';
+	background: url(../../../../images/hud/edit.png) no-repeat;
+	background-size: contain;
+	width: 13px;
+	height: 13px;
+	display: inline-block;
+}
+
 .discordForm form {
 	display: flex;
 	gap: 5px;
@@ -44,4 +53,7 @@
 .discordForm textarea, .discordForm input {
 	width: calc(100% - 160px);
 	resize: vertical;
+}
+#Discord li.discord-form-row {
+	padding: 0;
 }

@@ -579,7 +579,7 @@ table.foe-table thead th {
 	background-color: var(--table-bg-darker) !important;
 }
 
-table.foe-table tbody tr:nth-child(odd), ul.foe-table li:nth-child(odd) {
+table.foe-table tbody tr:nth-child(odd), ul.foe-table > li:nth-child(odd) {
 	background-color: var(--table-bg-odd);
 }
 

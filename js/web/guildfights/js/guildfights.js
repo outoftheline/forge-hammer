@@ -1780,18 +1780,24 @@ let GuildFights = {
 		$('#LiveGuildFightingBody .chooseTemplate').remove();
 		if (isOpen) return;
 
+		let category = (provId === null ? 'gbgmulti' : 'gbg');
 		let templates = Discord.WebHooks
 			.map((tpl, idx) => ({ tpl, idx }))
-			.filter(x => x.tpl.type === 'template' && x.tpl.category === 'gbg');
+			.filter(x => x.tpl && x.tpl.type === 'template' && x.tpl.category === category);
 
 		if (templates.length === 0) {
 			FH.HTML.ShowToastMsg({
 				head: FH.t('Boxes.GuildFights.DiscordNoTemplates.Title'),
-				text: `${FH.t('Boxes.GuildFights.DiscordNoTemplates.Desc')} <span class="clickable" style="text-decoration:underline" onclick="Discord.BuildBox()">${FH.t('Boxes.Discord.Title')}</span>`,
+				text: `${FH.t(provId === null ? 'Boxes.GuildFights.DiscordNoTemplatesMulti.Desc' : 'Boxes.GuildFights.DiscordNoTemplates.Desc')} <span class="clickable" style="text-decoration:underline" onclick="Discord.BuildBox()">${FH.t('Boxes.Discord.Title')}</span>`,
 				type: 'info',
 				hideAfter: 6000,
 				show: true
 			});
+			return;
+		}
+
+		if (templates.length === 1) {
+			GuildFights.SendGBGWithTemplate(provId, templates[0].tpl.name);
 			return;
 		}
 
@@ -1813,12 +1819,17 @@ let GuildFights = {
 		let tpl = Discord.WebHooks[idx];
 		if (!tpl) return;
 
-		if (provId === '' || provId === undefined) {
-			GuildFights.PrepareForDiscord(null, tpl.name);
+		GuildFights.SendGBGWithTemplate((provId === '' || provId === undefined) ? null : parseInt(provId), tpl.name);
+	},
+
+
+	SendGBGWithTemplate: (provId, templateName) => {
+		if (provId === null) {
+			GuildFights.PrepareForDiscord(null, templateName);
 			return;
 		}
 
-		Discord.sendGBGSectorCustom(parseInt(provId), tpl.name);
+		Discord.sendGBGSectorCustom(provId, templateName);
 	},
 
 
