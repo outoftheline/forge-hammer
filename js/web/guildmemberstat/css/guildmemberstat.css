@@ -320,6 +320,7 @@
     padding: 3px 5px;
     position: relative;
     z-index: 1;
+    width: 150px;
 }
 
 #GuildMemberStat .activeCircle {

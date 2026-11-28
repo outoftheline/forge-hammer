@@ -202,7 +202,8 @@ let GuildMemberStat = {
 				dragdrop: true,
 				resize: true,
 				minimize: true,
-				settings: GuildMemberStat.GuildMemberStatSettings
+				settings: GuildMemberStat.GuildMemberStatSettings,
+				popout: true
 			});
 
 			FH.helper.preloader.show('#GuildMemberStat');
@@ -402,8 +403,15 @@ let GuildMemberStat = {
 			}
 		}
 
+		let memberBoosts = GuildMemberStat.GetMemberBoosts(Member);
+		let contribution = memberBoosts ? {
+			copper: memberBoosts.contribution_boost || 0,
+			gold: memberBoosts.contribution_boost_gold || 0,
+			own: Member.player_id === FH.Player.ID
+		} : null;
+
 		// apply guild goods boosts
-		let guildGoodsBoost = GuildMemberStat.GetGuildGoodsBoost(Member);
+		let guildGoodsBoost = memberBoosts?.guild_goods_production || 0;
 		if (guildGoodsBoost > 0) {
 			for (let building of GuildGoodsBuildings) {
 				if (building.isGreatBuilding || !building.resources) continue;
@@ -419,27 +427,27 @@ let GuildMemberStat = {
 			}
 		}
 
-		let PlayerGuildBuildings = { player_id: Member.player_id, era: Member.era, guildbuildings: GuildPowerBuildings.concat(GuildGoodsBuildings), greatbuildings: LgBuildings, guildGoodsBoost: guildGoodsBoost };
+		let PlayerGuildBuildings = { player_id: Member.player_id, era: Member.era, guildbuildings: GuildPowerBuildings.concat(GuildGoodsBuildings), greatbuildings: LgBuildings, guildGoodsBoost: guildGoodsBoost, contribution: contribution };
 
 		await GuildMemberStat.UpdateData('guildbuildings', PlayerGuildBuildings);
 	},
 
 
-	GetGuildGoodsBoost: (Member) => {
+	GetMemberBoosts: (Member) => {
 		try {
-			if (Member.player_id === FH.Player.ID)
-				return Boosts.Sums.guild_goods_production || 0;
+			if (Member.player_id === FH.Player.ID) 
+				return Boosts.Sums;
 
 			if (FH.ActiveMap !== 'OtherPlayer' || FH.LastMapPlayerID !== Member.player_id || !Object.keys(CityMap.OtherPlayer.mapData || {}).length)
-				return 0;
+				return null;
 
 			CityMap.OtherPlayer.eraName = CityMap.OtherPlayer.eraName || Member.era;
 			let buildings = Object.values(CityBuildings.createBuildings(Object.values(CityMap.OtherPlayer.mapData)));
-			return Profile.getOtherPlayerValues(buildings).guild_goods_production || 0;
+			return Profile.getOtherPlayerValues(buildings);
 		}
 		catch (e) {
-			console.error('GuildMemberStat: guild goods boost could not be calculated', e);
-			return 0;
+			console.error('GuildMemberStat: member boosts could not be calculated', e);
+			return null;
 		}
 	},
 
@@ -660,10 +668,15 @@ let GuildMemberStat = {
 			.first();
 
 		if (CurrentMember !== undefined) {
-			await GuildMemberStat.db.player.update(CurrentMember.id, {
+			let changes = {
 				guildbuildings: { era: era, date: FH.Main.getCurrentDate(), boost: boost, buildings: buildings },
 				greatbuildings: gbs
-			});
+			};
+
+			if (data.contribution)
+				changes.contribution = { ...data.contribution, era: era, date: FH.Main.getCurrentDate() };
+
+			await GuildMemberStat.db.player.update(CurrentMember.id, changes);
 
 			if ($("#GuildMemberStat").length) {
 				GuildMemberStat.CurrentStatGroup = 'Member';
@@ -942,25 +955,27 @@ let GuildMemberStat = {
 			return ` (${start.format(FH.t('Date'))} - ${end.format(FH.t('Date'))})`;
 		};
 
-		h.push('<div class="tabs dark-bg"><ul id="gmsTabs" class="horizontal">');
-		h.push(`<li${GuildMemberStat.CurrentStatGroup === 'Member' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="Member"><span>${FH.t('Boxes.GuildMemberStat.GuildMembers')}</span></a></li>`);
-		h.push(`<li${GuildMemberStat.CurrentStatGroup === 'Eras' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="Eras"><span>${FH.t('Boxes.GuildMemberStat.Eras')}</span></a></li>`);
-		h.push(`<li${GuildMemberStat.CurrentStatGroup === 'GreatBuildings' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GreatBuildings"><span>${FH.t('Boxes.GuildMemberStat.GreatBuildings')}</span></a></li>`);
-		h.push(`<li${GuildMemberStat.CurrentStatGroup === 'GuildBuildings' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GuildBuildings"><span>${FH.t('Boxes.GuildMemberStat.GuildBuildings')}</span></a></li>`);
-		h.push(`<li${GuildMemberStat.CurrentStatGroup === 'GuildGoods' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GuildGoods"><span>${FH.t('Boxes.GuildMemberStat.GuildGoods')}</span></a></li>`);
+		const BoostIconStyle = (suffix) => `background: url(${srcLinks.get(`/city/gui/great_building_bonus_icons/great_building_bonus_contribution_boost${suffix}.png`, true)}) center no-repeat; background-size: contain;`;
+
+		h.push(`<div class="tabs dark-bg"><ul id="gmsTabs" class="horizontal">
+			<li${GuildMemberStat.CurrentStatGroup === 'Member' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="Member"><span>${FH.t('Boxes.GuildMemberStat.GuildMembers')}</span></a></li>
+			<li${GuildMemberStat.CurrentStatGroup === 'Eras' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="Eras"><span>${FH.t('Boxes.GuildMemberStat.Eras')}</span></a></li>
+			<li${GuildMemberStat.CurrentStatGroup === 'GreatBuildings' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GreatBuildings"><span>${FH.t('Boxes.GuildMemberStat.GreatBuildings')}</span></a></li>
+			<li${GuildMemberStat.CurrentStatGroup === 'GuildBuildings' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GuildBuildings"><span>${FH.t('Boxes.GuildMemberStat.GuildBuildings')}</span></a></li>
+			<li${GuildMemberStat.CurrentStatGroup === 'GuildGoods' ? ' class="active"' : ''}><a class="toggle-statistic" data-value="GuildGoods"><span>${FH.t('Boxes.GuildMemberStat.GuildGoods')}</span></a></li>`);
 
 		if (GuildMemberStat.Settings.showSearchbar) {
 			h.push(`<li style="margin-left:auto;background:none;"><input type="search" name="filter" id="gms-filter-input" placeholder="${FH.t('Boxes.GuildMemberStat.Search')}" /></li>`);
 		}
 
-		h.push(`</ul></div>`);
-		h.push(`<div id="gmsContentWrapper">`);
-		h.push('<table id="GuildMemberTable" class="foe-table">');
-		h.push('<thead class="sticky">' +
-			'<tr class="sorter-header">' +
-			`<th class="is-number" data-type="gms-group"></th>` +
-			`<th class="case-sensitive" data-type="gms-group">${FH.t('Boxes.GuildMemberStat.Member')}</th>` +
-			`<th class="is-number" data-type="gms-group">${FH.t('Boxes.GuildMemberStat.Points')}</th>`);
+		h.push(`</ul></div>
+			<div id="gmsContentWrapper">
+			<table id="GuildMemberTable" class="foe-table">
+			<thead class="sticky">
+			<tr class="sorter-header">
+			<th class="is-number" data-type="gms-group"></th>
+			<th class="case-sensitive" data-type="gms-group">${FH.t('Boxes.GuildMemberStat.Member')}</th>
+			<th class="is-number" data-type="gms-group">${FH.t('Boxes.GuildMemberStat.Points')}</th>`);
 
 		if (GuildMemberStat.Settings.showBattlesWon) {
 			h.push(`<th class="is-number" data-type="gms-group">${FH.t('Boxes.GuildMemberStat.Battles')}</th>`);
@@ -972,18 +987,20 @@ let GuildMemberStat = {
 			h.push(`<th class="is-number gms-tooltip tdmin" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.MemberActiviy'))}"><span class="activity"></span></th>`);
 		}
 
-		h.push(`<th class="is-number text-center gms-tooltip" data-type="gms-group"  title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildMessages'))}"><span class="messages"></span></th>` +
-			`<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GexParticipation') + RoundTimespan(LastRounds.gex, 7))}"><span class="gex"></span></th>` +
-			`<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GbgParticipation') + RoundTimespan(LastRounds.gbg, 11))}"><span class="gbg"></span></th>` +
-			`<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.QiParticipation') + RoundTimespan(LastRounds.qi, 11))}"><span class="qi"></span></th>
+		h.push(`<th class="is-number text-center gms-tooltip" data-type="gms-group"  title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildMessages'))}"><span class="messages"></span></th>
+			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GexParticipation') + RoundTimespan(LastRounds.gex, 7))}"><span class="gex"></span></th>
+			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GbgParticipation') + RoundTimespan(LastRounds.gbg, 11))}"><span class="gbg"></span></th>
+			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.QiParticipation') + RoundTimespan(LastRounds.qi, 11))}"><span class="qi"></span></th>
 			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildGoods'))}"><span class="goods"></span></th>
+			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.ContributionBoost'))}"><span style="${BoostIconStyle('')}"></span></th>
+			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.ContributionBoostGold'))}"><span style="${BoostIconStyle('_gold')}"></span></th>
 			</tr>
 			</thead><tbody class="gms-group">`);
 
 		let CurrentMember = await GuildMemberStat.db.player.orderBy('score').reverse().toArray();
 		let exportData = GuildMemberStat.ExportData = [];
 
-		exportData.push(['rank', 'member_id', 'member', 'points', 'eraID', 'eraName', 'guildgoods', 'activity_warnings', 'messages', 'gex_participation', 'gbg_participation', 'qi_participation', 'won_battles', 'guildmember']);
+		exportData.push(['rank', 'member_id', 'member', 'points', 'eraID', 'eraName', 'guildgoods', 'activity_warnings', 'messages', 'gex_participation', 'gbg_participation', 'qi_participation', 'won_battles', 'guildmember', 'contribution_boost', 'contribution_boost_gold']);
 
 		if (CurrentMember === undefined) return;
 
@@ -1129,8 +1146,29 @@ let GuildMemberStat = {
 			let guildGoodsBoost = member['guildbuildings']?.boost;
 			let guildGoodsTooltip = guildGoodsDate
 				? `${FH.t('Boxes.GuildMemberStat.LastUpdate')} ${moment(guildGoodsDate).format(FH.t('DateTime'))} (${moment(guildGoodsDate).fromNow()})` +
-					(guildGoodsBoost !== undefined ? ` | ${FH.t('General.Boost')}: ${Math.round(guildGoodsBoost * 100) / 100}%` : '')
-				: '';
+					(guildGoodsBoost !== undefined ? ` | ${FH.t('General.Boost')}: ${Math.round(guildGoodsBoost * 100) / 100}%` : '') : '';
+			
+			let contributionBoost = null;
+			if (member['contribution']) {
+				let contribution = member['contribution'];
+				contributionBoost = {
+					copper: Math.round((contribution.copper || 0) * 100) / 100,
+					gold: Math.round((contribution.gold || 0) * 100) / 100,
+					goldUncertain: false,
+					date: contribution.date
+				};
+
+				if (!contribution.own) {
+					let memberEra = Technologies.Eras[member['era']] || 0;
+
+					if (memberEra === Technologies.Eras['StellarAgeDiscovery'])
+						contributionBoost.goldUncertain = true; // gold boost in SAD is unknown
+					else if (memberEra > Technologies.Eras['StellarAgeDiscovery'])
+						contributionBoost.gold += 10;
+				}
+			}
+			let contributionTooltip = contributionBoost?.date ? `${FH.t('Boxes.GuildMemberStat.LastUpdate')} ${moment(contributionBoost.date).format(FH.t('DateTime'))} (${moment(contributionBoost.date).fromNow()})` : '';
+			let contributionGoldTooltip = contributionTooltip + (contributionBoost?.goldUncertain ? `<br>* ${FH.t('Boxes.GuildMemberStat.ContributionBoostGoldUncertain')}` : '');
 
 			let deletedMember = (typeof member['deleted'] !== 'undefined' && member['deleted'] !== 0);
 			deletedCount += deletedMember ? 1 : 0;
@@ -1175,14 +1213,16 @@ let GuildMemberStat = {
 				<td class="is-number text-center${gbgTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${gbgFights}"${gbgTooltip !== '' ? ' title="' + FH.HTML.Tooltip(gbgTooltip) + '"' : ''}>${FH.HTML.Format(gbgFights)}</td>
 				<td class="is-number text-center${qiTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${qiProgress}"${qiTooltip !== '' ? ' title="' + FH.HTML.Tooltip(qiTooltip) + '"' : ''}>${FH.HTML.Format(qiProgress)}</td>
 				<td class="is-number text-center${guildGoodsTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${member['guildgoods']}"${guildGoodsTooltip !== '' ? ' title="' + FH.HTML.Tooltip(guildGoodsTooltip) + '"' : ''}>${guildBuildingsCount > 0 ? FH.HTML.Format(member['guildgoods']) : '-'}</td>
+				<td class="is-number text-center${contributionTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${contributionBoost ? contributionBoost.copper : -1}"${contributionTooltip !== '' ? ' title="' + FH.HTML.Tooltip(contributionTooltip) + '"' : ''}>${contributionBoost ? contributionBoost.copper + '%' : '-'}</td>
+				<td class="is-number text-center${contributionGoldTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${contributionBoost ? contributionBoost.gold : -1}"${contributionGoldTooltip !== '' ? ' title="' + FH.HTML.Tooltip(contributionGoldTooltip) + '"' : ''}>${contributionBoost ? contributionBoost.gold + '%' + (contributionBoost.goldUncertain ? '*' : '') : '-'}</td>
 			</tr>`);
 
-			exportData.push([(rank - deletedCount), member['player_id'], member['name'], member['score'], Technologies.Eras[member['era']], FH.t('Eras.' + Technologies.Eras[member['era']]+'.short'), member['guildgoods'], ActWarnCount, forumActivityCount, gexSolved, gbgFights, qiProgress, member['won_battles'], deletedMember ? 0 : 1]);
+			exportData.push([(rank - deletedCount), member['player_id'], member['name'], member['score'], Technologies.Eras[member['era']], FH.t('Eras.' + Technologies.Eras[member['era']]+'.short'), member['guildgoods'], ActWarnCount, forumActivityCount, gexSolved, gbgFights, qiProgress, member['won_battles'], deletedMember ? 0 : 1, contributionBoost ? contributionBoost.copper : '', contributionBoost ? contributionBoost.gold : '']);
 
 		}
 
-		h.push(`</tbody></table>`);
-		h.push(`</div>`); // gmsContentWrapper
+		h.push(`</tbody></table>
+		</div>`); // gmsContentWrapper
 
 		if (GuildMemberStat.Settings.lastupdate !== 0) {
 			let uptodateClass = 'uptodate';
