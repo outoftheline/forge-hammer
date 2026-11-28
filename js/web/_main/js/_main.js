@@ -734,7 +734,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			Parts.IsPreviousLevel = Main.CurrentGB.isPreviousLevel;
 			Main.CurrentGB.FromLevel = Level - 1;
 
-			Main.CurrentGB.Tier = (Main.CurrentGB.Entity.tier === 'gold' && Main.CurrentGB.FromLevel > 100) ? 'gold' : 'copper';
+			Main.CurrentGB.Tier = Parts.GetShownTier();
 			
 			if (!Main.CurrentGB.isPreviousLevel) 
 				Parts.View = '';

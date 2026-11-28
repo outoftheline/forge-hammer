@@ -524,6 +524,8 @@ let Parts = {
 		await FH.StartUpDone;
 		if (FH.Main.CurrentGB.Entity.level === NextLevel) NextLevel = 0;
 
+		FH.Main.CurrentGB.Tier = Parts.GetShownTier(NextLevel);
+
 		Parts.MaezenSlots = (FH.Main.CurrentGB.Tier === 'gold' || GreatBuildings.IsGoldTier(FH.Main.CurrentGB.Entity.cityentity_id, NextLevel || (Parts.IsPreviousLevel ? FH.Main.CurrentGB.FromLevel : FH.Main.CurrentGB.Entity.level))) ? 7 : 5;
 		while (Parts.ArcPercents.length < Parts.MaezenSlots) Parts.ArcPercents.push(Parts.ArcPercents[0] ?? 90);
   		while (Parts.Exts.length < Parts.MaezenSlots) Parts.Exts.push(0);
@@ -1348,6 +1350,13 @@ let Parts = {
 		let IsFavorite = Parts.IsFavorite(PlayerID);
 		return `<span class="set-favorite game-cursor${IsFavorite ? ' active' : ''}" data-player-id="${PlayerID}" title="${FH.t(IsFavorite ? 'Boxes.Calculator.RemoveFavorite' : 'Boxes.Calculator.AddFavorite')}">${IsFavorite ? '★' : '☆'}</span>`;
 	},
+
+	GetShownTier: (NextLevel) => {
+		let GB = FH.Main.CurrentGB;
+		if (NextLevel) return (GreatBuildings.IsGoldTier(GB.Entity.cityentity_id, NextLevel) && NextLevel > 100) ? 'gold' : 'copper';
+		return (GB.Entity.tier === 'gold' && GB.FromLevel > 100) ? 'gold' : 'copper';
+	},
+
 
 	GetContributionBoost: (Tier = FH.Main.CurrentGB.Tier) => {
 		return Tier === 'gold' ? Boosts.Sums.contribution_boost_gold : Boosts.Sums.contribution_boost;
