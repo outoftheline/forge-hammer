@@ -887,7 +887,12 @@ document.addEventListener("DOMContentLoaded", function () {
 	FH.proxy.addHandler('ConversationService', 'getConversation', (data, postData) => {
 		if (data.responseData.adminIds?.length !== 0) { // prevent in private messages
 			Main.OpenConversation = data.responseData;
-			Calculator.ConversationContent = data.responseData.messages[0].text;
+			Calculator.ConversationContent = data.responseData.messages?.[0]?.text ?? null;
+		}
+		else { // forget the previously opened thread
+			Main.OpenConversation = null;
+			Calculator.ConversationContent = null;
+			Calculator.ReadyToOpen = false;
 		}
 	});
 	// Messages: New message in thread
@@ -903,7 +908,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	FH.proxy.addHandler('ConversationService', 'sendMessage', (data, postData) => {
 		if (data.responseData.sender.player_id !== FH.Player.ID) return;
-		
+		if (!Calculator.ConversationContent) return; // private message or empty thread
+
 		Calculator.ConversationContentNew = data.responseData.text;
 		Calculator.ConversationContentBeforeSend = Calculator.ConversationContent;
 		Calculator.ReadyToOpen = true;
