@@ -1201,12 +1201,6 @@ hammerBar */
 	gap: 1px;
 }
 
-#hammerBar .fpContainer {
-	height: inherit;
-	display: inline-flex;
-    align-items: stretch;
-}
-
 #hammerBar div.barItem, #hammerBar span.barItem {
 	background: var(--game-bg-dark);
 	border: 1px solid var(--game-border-bar);
@@ -1266,12 +1260,12 @@ hammerBar */
 	border: 1px solid var(--game-border-bar);
 }
 
-#hammerBar.gg, #hammerBar.stellar_city .fpContainer, #hammerBar.guild_raids .fpContainer, #hammerBar.gex .buyable-fp, #hammerBar.reconstruction .fpContainer, #hammerBar.main .fpbar, #hammerBar.cultural_outpost .fpContainer, #hammerBar.cultural_outpost .fpbar {
+#hammerBar.gg {
 	display: none;
 }
 #hammerBar.gex { margin-left: 354px; }
 #hammerBar.cultural_outpost { margin-left: 311px; }
-#hammerBar.guild_raids { margin-left: 440px; }
+#hammerBar.guild_raids { margin-left: 459px; }
 #hammerBar.stellar_city { margin-left: 298px; }
 #hammerBar.reconstruction { margin-left: 0; }
 

@@ -175,7 +175,7 @@ let CityMap = {
 
 	checkOutpostBuildings: () => {
 		if (FH.ActiveMap !== "cultural_outpost" && FH.ActiveMap !== "guild_raids" && FH.ActiveMap !== "stellar_city") {
-			$('#alertcountdown').remove();
+			FH.HammerBar.removeItem('alertcountdown');
 			return;
 		}
 
@@ -201,9 +201,10 @@ let CityMap = {
 		let buildings = Object.values(CityMap[FH.ActiveMap]?.data || {}).filter(x => x?.state?.next_state_transition_at !== undefined && x.type !== 'main_building' && x?.state?.pausedAt === undefined);
 		buildings = filterByTransitionTime(buildings);
 
+		const map = FH.ActiveMap;
+
 		FH.Alerts.getAll().then(existingAlerts => {
-			$('#alertcountdown').remove();
-			if (FH.ActiveMap !== "cultural_outpost" && FH.ActiveMap !== "guild_raids" && FH.ActiveMap !== "stellar_city") return;
+			if (FH.ActiveMap !== map) return;
 			const alertTitle = FH.t("General."+FH.ActiveMap);
 			const existingExpires = new Set(
 				(existingAlerts || [])
@@ -211,9 +212,6 @@ let CityMap = {
 					.map(a => a.data.expires)
 			);
 
-			let countdownContainer = $(`<div class="barItem" id="alertcountdown"><img class="clickable" src="${FH.extUrl}images/menu/alerts.png" onclick="FH.Alerts.show()" />
-				<ul class="slidedown simpleList"></ul>
-				</div>`);
 			let countdowns = ``;
 			for (let bldg of buildings) {
 				const expiresMs = bldg.state.next_state_transition_at * 1000;
@@ -223,37 +221,42 @@ let CityMap = {
 					${moment.unix(bldg.state.next_state_transition_at).format('HH:mm')} ${title}
 				</li>`;
 			}
-			$('ul',countdownContainer).append(countdowns);
-			$('#hammerBar').append(countdownContainer);
-		});
-		
-		$('#hammerBar').off('click.outpostCountdown').on('click.outpostCountdown', '#alertcountdown li', function (e) {
-			const li = $(this);
-			const alertTitle = FH.t("General." + FH.ActiveMap);
-			const expires = li.data('time') * 1000;
 
-			if (li.hasClass('active')) {
-				FH.Alerts.getAll().then(alerts => {
-					(alerts || [])
-						.filter(a => a.data.title === alertTitle && a.data.expires === expires)
-						.forEach(a => FH.Alerts.delete(a.id));
-					li.removeClass('active');
-				});
-				return;
-			}
+			FH.HammerBar.setItem({
+				id: 'alertcountdown',
+				maps: [map],
+				content: `<img class="clickable" src="${FH.extUrl}images/menu/alerts.png" onclick="FH.Alerts.show()" />
+					<ul class="slidedown simpleList">${countdowns}</ul>`,
+				onClick: (e) => {
+					const li = $(e.target).closest('li');
+					if (li.length === 0) return;
 
-			FH.Alerts.add({
-				title: alertTitle,
-				body: "",
-				expires: expires,
-				repeat: -1,
-				persistent: true,
-				tag: '',
-				category: 'default',
-				vibrate: false,
-				actions: null
+					const expires = li.data('time') * 1000;
+
+					if (li.hasClass('active')) {
+						FH.Alerts.getAll().then(alerts => {
+							(alerts || [])
+								.filter(a => a.data.title === alertTitle && a.data.expires === expires)
+								.forEach(a => FH.Alerts.delete(a.id));
+							li.removeClass('active');
+						});
+						return;
+					}
+
+					FH.Alerts.add({
+						title: alertTitle,
+						body: "",
+						expires: expires,
+						repeat: -1,
+						persistent: true,
+						tag: '',
+						category: 'default',
+						vibrate: false,
+						actions: null
+					});
+					li.addClass('active');
+				}
 			});
-			li.addClass('active');
 		});
 	},
 

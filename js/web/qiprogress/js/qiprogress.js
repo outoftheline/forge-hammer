@@ -1,17 +1,8 @@
 /*
- *
- *  * **************************************************************************************
- *  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
- *  * You may use, distribute and modify this code under the
- *  * terms of the AGPL license.
- *  *
- *  * See file LICENSE.md or go to
- *  * https://github.com/mainIine/foe-helfer-extension/blob/master/LICENSE.md
- *  * for full license details.
- *  *
- *  * **************************************************************************************
- *
- */
+ * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
+ * Licensed under AGPL - see LICENSE.md for details.
+*/
 
 
 FH.proxy.addHandler('GuildRaidsService', 'getMemberActivityOverview', (data, postData) => {
@@ -76,9 +67,6 @@ let QiProgress = {
 	},
 
 
-	/**
-	 * Shows the player overview
-	 */
 	ShowProgressList: () => {
 		if ($('#QiProgressList').length === 0) {
 
@@ -102,15 +90,9 @@ let QiProgress = {
 		QiProgress.BuildProgressList(QiProgress.CurrentQISeason);
 	},
 
-	/**
-	 * Built the player content content
-	 * @param qiRound
-	 * @returns {Promise<void>}
-	 */
-	BuildProgressList: async (qiRound) => {
 
+	BuildProgressList: async (qiRound) => {
 		let newRound = false;
-		let updateDetailView = false;
 
 		await QiProgress.SetBoxNavigation(qiRound);
 

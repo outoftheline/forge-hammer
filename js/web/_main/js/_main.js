@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
- */
+*/
 
 (function () {
 
@@ -108,7 +109,6 @@ FH.Players = {
 FH.RessourceStock = [];
 FH.StartUpDone = new Promise(resolve => 
 		window.addEventListener('forgehammer#StartUpDone', resolve, {once: true, passive: true}));
-FH.possibleMaps = ['main', 'gex', 'gg', 'era_outpost', 'guild_raids', 'cultural_outpost', 'reconstruction', 'stellar_city'];
 
 FH.Links = {
 	Player:{
@@ -438,27 +438,31 @@ document.addEventListener("DOMContentLoaded", function () {
 		Main.BonusService = data.responseData;
 	});
 
-	// Limited Bonus (Archenbonus, Kraken etc.)
+	// Limited Bonus (Kraken etc.)
 	FH.proxy.addHandler('BonusService', 'getLimitedBonuses', (data, postData) => {
 		//Main.SetArkBonus(data.responseData);
 	});
 
-	// --------------------------------------------------------------------------------------------------
-	// Botschafter notieren, enthält Bonus FPs oder Münzen
 	FH.proxy.addHandler('EmissaryService', 'getAssigned', (data, postData) => {
 		Main.EmissaryService = data.responseData;
 	});
 
 	// QI map
 	FH.proxy.addHandler('GuildRaidsMapService', 'getOverview', (data, postData) => {
-		$('#alertcountdown').remove();	
+		FH.HammerBar.removeItem('alertcountdown');
 		QiProgress.QiMap = data.responseData;
+		/*console.log(QiProgress.QiMap.nodes.filter(x => x.state.state === 'open'));
+		FH.HammerBar.setItem({
+			id: 'qiwebhook',
+			maps: ['guild_raids'],
+			content: `<span></span>`,
+			class: `clickable`
+		});*/
 	})
 
-	// -------------------------------------
-	// Karte wird gewechselt zum Außenposten
 	FH.proxy.addHandler('CityMapService', 'getCityMap', (data, postData) => {
 		Main.UpdateActiveMap(data.responseData.gridId);
+		FH.HammerBar.removeItem('qiwebhook');
 
 		if (FH.ActiveMap === 'era_outpost' || FH.ActiveMap === 'cultural_outpost' || FH.ActiveMap === 'stellar_city' || FH.ActiveMap === 'guild_raids') {
 			CityMap[FH.ActiveMap].data = Object.assign({}, ...data.responseData['entities'].map((x) => ({ [x.id]: x })));

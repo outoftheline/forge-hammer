@@ -46,7 +46,6 @@ FH.proxy.addHandler('AutoAidService', 'getStates', (data, postData) => {
     FH.Main.UpdateActiveMap('main');
     $('#ReconstructionList').remove();
     $('#ReconstructionMap').remove();
-    $('#ReconstructionButtons').remove();
     reconstruction.draft = {};
 });
 
@@ -57,7 +56,6 @@ FH.proxy.addHandler('InventoryService', 'getGreatBuildings', (data, postData) =>
     FH.Main.UpdateActiveMap('main');
     $('#ReconstructionList').remove();
     $('#ReconstructionMap').remove();
-    $('#ReconstructionButtons').remove();
 });
 
 FH.proxy.addRequestHandler('CityReconstructionService', 'saveDraft', (data) => {
@@ -252,12 +250,20 @@ let reconstruction = {
     },
     
     addToHammerBar:()=>{
-        if ($('#ReconstructionButtons').length === 0) {
-            $('#hammerBar').append(`<div id="ReconstructionButtons">
-                <span class="barItem" onclick="reconstruction.showTable();">${FH.t('Boxes.ReconstructionList.Button')}</span>
-                <span class="barItem" onclick="reconstruction.showMap();">${FH.t('Boxes.ReconstructionMap.Title')}</span>
-                </div>`);
-        }
+        FH.HammerBar.setItem({
+            id: 'ReconstructionListButton',
+            maps: ['reconstruction'],
+            content: FH.t('Boxes.ReconstructionList.Button'),
+            class: 'clickable',
+            onClick: () => reconstruction.showTable()
+        });
+        FH.HammerBar.setItem({
+            id: 'ReconstructionMapButton',
+            maps: ['reconstruction'],
+            content: FH.t('Boxes.ReconstructionMap.Title'),
+            class: 'clickable',
+            onClick: () => reconstruction.showMap()
+        });
     },
 
     showMap:(stayOpen = false)=>{

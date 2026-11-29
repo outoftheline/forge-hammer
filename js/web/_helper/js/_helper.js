@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
- */
+*/
 
 /*
 Example:
@@ -1189,6 +1190,65 @@ let HTML = {
 		}
 	},
 };
+
+let HammerBar = {
+	// item.id
+	// item.content 
+	// item.maps - activamaps it is visible on
+	//   possible maps: main, gex, gg, era_outpost, guild_raids, cultural_outpost, reconstruction, stellar_city, OtherPlayer
+	// item.title - tooltip
+	// item.class
+	// item.plain - true = without the default item styling
+	// item.order - default 0
+	// item.onClick - click event
+
+	items: {},
+
+	setItem: (item) => {
+		HammerBar.items[item.id] = {...HammerBar.items[item.id], ...item};
+		HammerBar.showItem(item.id);
+	},
+
+	removeItem: (id) => {
+		delete HammerBar.items[id];
+		$('#hammerBar').children('#' + id).remove();
+	},
+
+	showItem: (id, updateContent = true) => {
+		const $bar = $('#hammerBar');
+		if ($bar.length === 0) return;
+
+		const item = HammerBar.items[id];
+		let $item = $bar.children('#' + id);
+
+		if ($item.length === 0) {
+			$item = $('<div />').attr('id', id).on('click', (e) => HammerBar.items[id]?.onClick?.(e));
+			$bar.append($item);
+			updateContent = true;
+		}
+
+		$item.attr({class: `${item.plain ? '' : 'barItem '}${item.class || ''}`, title: item.title || null})
+		.css('order', item.order || 0)
+		.toggle(!item.maps || item.maps.includes(FH.ActiveMap));
+
+		if (updateContent) $item.html(item.content);
+	},
+
+	refresh: () => {
+		$('#hammerBar').attr('class', `game-cursor ${FH.ActiveMap}`);
+		for (let id in HammerBar.items) 
+			HammerBar.showItem(id, false);
+	},
+};
+
+FH.proxy.addCustomHandler('ActiveMapUpdated', () => HammerBar.refresh());
+
+FH.StartUpDone.then(() => {
+	$('body').append('<div id="hammerBar" />');
+	HammerBar.refresh();
+});
+
 FH.helper = helper;
 FH.HTML = HTML;
+FH.HammerBar = HammerBar;
 }

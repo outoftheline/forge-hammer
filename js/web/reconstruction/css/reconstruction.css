@@ -77,9 +77,6 @@
   border-radius: 0 0 5px 0;
   backdrop-filter: blur(2px);
 }
-#ReconstructionButtons {
-  height: inherit;
-}
 .map-grid-wrapper {
   position: relative;
   height: 2000px;

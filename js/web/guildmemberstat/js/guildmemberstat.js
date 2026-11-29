@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
- */
+*/
 
 FH.proxy.addHandler('ClanService', 'getOwnClanData', (data, postData) => {
 	let requestMethod = postData[0]['requestMethod'];

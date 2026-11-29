@@ -357,7 +357,3 @@
 #gb-change-bar.has-change .gb-change-total {
 	color: var(--menu-tooltip-inhabitant);
 }
-
-.reconstruction #gb-change-bar {
-	display: none;
-}

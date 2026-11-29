@@ -916,40 +916,27 @@ let Investment = {
 	 * Small clickable icon on the UI showing the total FP change across my GBs since the last visit. 
 	 * Click opens the Investment box on the My GBs tab.
 	 */
-	RefreshChangeBar: async () => {
+	RefreshChangeBar: () => {
 		let InvestmentSettings = JSON.parse(FH.Storage.getItem('InvestmentSettings') || '{}');
 		let showChangeBar = (InvestmentSettings && InvestmentSettings.showChangeBar !== undefined) ? InvestmentSettings.showChangeBar : 1;
 
 		if (!showChangeBar) {
-			$('#gb-change-bar').remove();
+			FH.HammerBar.removeItem('gb-change-bar');
 			return;
 		}
 
 		let Total = Investment.ProgressTotal || 0;
 
-		if ($('#gb-change-bar').length === 0) {
-			// wait for hammerBar
-			await FH.ExistenceConfirmed(`$('#hammerBar')`);
+		FH.HTML.AddCssFile('investment'); // icon can show before the box is ever opened
 
-			if ($('#gb-change-bar').length === 0) { // re-check: another call may have created it while waiting
-				FH.HTML.AddCssFile('investment'); // icon can show before the box is ever opened
-
-				let $bar = $('<div id="gb-change-bar" />')
-					.attr({ class: 'game-cursor barItem MapActivityHide ActiveOnmain clickable', title: FH.t('Boxes.GreatBuildingsProgress.SubTitle') })
-					.append('<img />')
-					.append('<span class="gb-change-total"></span>')
-					.on('click', () => Investment.BuildBox(true, 'mygbs'));
-				$('#hammerBar').append($bar);
-
-				// Main city only; the ActiveMapUpdated handler shows/hides it on later map changes
-				if (FH.ActiveMap !== 'main') $('#gb-change-bar').hide();
-			}
-		}
-
-		$('#gb-change-bar img').attr('src', srcLinks.get('/shared/icons/great_building.png', true));
-		$('#gb-change-bar')
-			.toggleClass('has-change', Total > 0)
-			.find('.gb-change-total').text(Total > 0 ? '+' + FH.HTML.Format(Total) : '');
+		FH.HammerBar.setItem({
+			id: 'gb-change-bar',
+			maps: ['main'],
+			content: `<img src="${srcLinks.get('/shared/icons/great_building.png', true)}" /><span class="gb-change-total">${Total > 0 ? '+' + FH.HTML.Format(Total) : ''}</span>`,
+			title: FH.t('Boxes.GreatBuildingsProgress.SubTitle'),
+			class: `clickable${Total > 0 ? ' has-change' : ''}`,
+			onClick: () => Investment.BuildBox(true, 'mygbs')
+		});
 	},
 
 

@@ -998,9 +998,10 @@ let GExAttempts = {
 	deactivationTimer:null,
 	activationTimer:null,
 	warningTimer:null,
+	warningClosed:false,
 	last:null,
 
-	refreshGUI: async () => {
+	refreshGUI: () => {
 		//hidenumber when GE completed, not running or out of attempts
 		if (GExAttempts.state.GEprogress === 159 || GExAttempts.count === 0 || !GExAttempts.state.active) {
 			$('#gex-attempt-count').hide();
@@ -1028,16 +1029,21 @@ let GExAttempts = {
 				}, (timeLeft - 86400) * 1000)
 			}
 		}
-		if (showWarning) {
-			if ($('#hammerBar #gexWarning').length === 0) {
-				await FH.ExistenceConfirmed(`$('#hammerBar')`);
-				if ($('#hammerBar #gexWarning').length === 0) 
-					$('#hammerBar').append(`<div id="gexWarning" class="barItem warning" title="${FH.HTML.Tooltip(FH.t('Boxes.GexStat.NotFinishedWarning'))}"><img src="${FH.extUrl}js/web/x_img/ge.png" /></div>`);
-			}
-			$('#gexWarning').show();
+		if (!showWarning || GExAttempts.warningClosed) {
+			FH.HammerBar.removeItem('gexWarning');
 		}
-		else {
-			$('#gexWarning').hide();
+		else if (!FH.HammerBar.items.gexWarning) {
+			FH.HammerBar.setItem({
+				id: 'gexWarning',
+				content: `<img src="${FH.extUrl}js/web/x_img/ge.png" />`,
+				maps: ['main'],
+				title: FH.t('Boxes.GexStat.NotFinishedWarning'),
+				class: 'warning clickable',
+				onClick: () => {
+					GExAttempts.warningClosed = true;
+					FH.HammerBar.removeItem('gexWarning');
+				}
+			});
 		}
 
 		//set timer for GE deactivation if deactivation time known

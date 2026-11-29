@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
- */
+*/
 
 
 FH.proxy.addHandler('ResourceShopService', 'getContexts', (data)=> {
@@ -83,28 +84,19 @@ let StrategyPoints = {
 
 
 	ShowFPBar: ()=>{
-
-		$('#hammerBar').removeClass(FH.possibleMaps).addClass(FH.ActiveMap);
-		if( $('.fpbar').length === 0){
-			$('#hammerBar .fpContainer').addClass(`game-cursor`).append(`<div class="fpbar"><div class="number"></div><div class="bars"></div></div>`);
-		}
-		// necessary to wait for gift in gg + diplomatic gift
+		// necessary to wait for gift in gbg + diplomatic gift
 		setTimeout(()=>{
 			const availableFPs = (FH.RessourceStock['strategy_points'] !== undefined ? FH.RessourceStock['strategy_points'] : 0);
-			const $main = $('.fpbar')
-			$main.find('.number').text(availableFPs);
-			$main.removeClass('full');
-			$main.attr('title',FH.HTML.Tooltip(FH.t('StrategyPoints.FPInBar')));
 
-			const $bar = $main.find('.bars');
-
-			// make empty
-			$bar.find('span').remove();
-			for (let i = 0; i < availableFPs; i++) {
-				$bar.append(`<span />`);
-				if (i === 9) { $('.fpbar').addClass('full'); break; }
-			}
-			
+			FH.HammerBar.setItem({
+				id: 'hammerbar-fp-bar',
+				maps: ['gex', 'era_outpost', 'OtherPlayer'],
+				content: `<div class="number">${availableFPs}</div><div class="bars">${'<span></span>'.repeat(Math.min(availableFPs, 10))}</div>`,
+				title: FH.t('StrategyPoints.FPInBar'),
+				class: `fpbar${availableFPs >= 10 ? ' full' : ''}`,
+				plain: true,
+				order: -2
+			});
 		}, 800);
 
 	},
@@ -134,12 +126,14 @@ let StrategyPoints = {
 			amount++;
 		}
 
-		if($('div.buyable-fp').length === 0) {
-			$('#hammerBar .fpContainer').append(`<div class="buyable-fp barItem" title="${FH.HTML.Tooltip(FH.t('StrategyPoints.BuyableFP'))}">${ FH.HTML.Format(amount)}</div>`);
-
-		} else {
-			$('div.buyable-fp').text(FH.HTML.Format(amount));
-		}
+		FH.HammerBar.setItem({
+			id: 'hammerbar-fp-buyable',
+			maps: ['main', 'era_outpost', 'OtherPlayer'],
+			content: FH.HTML.Format(amount),
+			title: FH.t('StrategyPoints.BuyableFP'),
+			class: 'buyable-fp',
+			order: -1
+		});
 	},
 
 
@@ -150,21 +144,15 @@ let StrategyPoints = {
 	 * @constructor
 	 */
 	RefreshBar: () => {
-		// noch nicht im DOM?
-		if( $('#hammerBar').length < 1 ){
-			let div = $('<div />').attr({
-				id: 'hammerBar',
-				class: `game-cursor ${FH.ActiveMap}`
-			}).append( `<div class="fpContainer"><div class="fp-storage barItem">0</div></div>` );
-
-			$('body').append(div);
-		}
-		let old = StrategyPoints.InventoryFP;
 		StrategyPoints.InventoryFP = Object.values(FH.Main.Inventory).filter(x=>x.item.__class__ == "ForgePointPackagePayload").reduce((total,x) => total + (x.inStock || 0) * (x.item?.resource_package?.gain || 0),0)
 
-		let delimiter = Number(1000).toLocaleString().substring(1,2);
-
-		$('#hammerBar div.fp-storage').text( FH.HTML.Format( StrategyPoints.InventoryFP ) );
+		FH.HammerBar.setItem({
+			id: 'hammerbar-fp-storage',
+			maps: ['main', 'gex', 'era_outpost', 'OtherPlayer'],
+			content: FH.HTML.Format(StrategyPoints.InventoryFP),
+			class: 'fp-storage',
+			order: -3
+		});
 
 		StrategyPoints.ShowFPBar();
 	},
