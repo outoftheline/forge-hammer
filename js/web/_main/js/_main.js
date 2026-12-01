@@ -450,14 +450,6 @@ document.addEventListener("DOMContentLoaded", function () {
 	// QI map
 	FH.proxy.addHandler('GuildRaidsMapService', 'getOverview', (data, postData) => {
 		FH.HammerBar.removeItem('alertcountdown');
-		QiProgress.QiMap = data.responseData;
-		/*console.log(QiProgress.QiMap.nodes.filter(x => x.state.state === 'open'));
-		FH.HammerBar.setItem({
-			id: 'qiwebhook',
-			maps: ['guild_raids'],
-			content: `<span></span>`,
-			class: `clickable`
-		});*/
 	})
 
 	FH.proxy.addHandler('CityMapService', 'getCityMap', (data, postData) => {

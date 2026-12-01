@@ -4,29 +4,57 @@
  * Licensed under AGPL - see LICENSE.md for details.
 */
 
-
 FH.proxy.addHandler('GuildRaidsService', 'getMemberActivityOverview', (data, postData) => {
     QiProgress.HandleQiProgress(data.responseData.rows);
 });
 
 FH.proxy.addHandler('GuildRaidsService', 'getState', (data, postData) => {
 	QiProgress.GlobalRankingTimeout = setTimeout(()=>{
-		if (data.responseData.__class__ == 'GuildRaidsRunningState') {
-			QiProgress.CurrentQISeason = data.responseData.endsAt
-		}
-		else if (data.responseData.__class__ == 'GuildRaidsPendingState') {
-			// 259200 = 3 days
-			QiProgress.CurrentQISeason = data.responseData.startsAt - 259200
-		}
-		else if (data.responseData.__class__ == 'GuildRaidsFinishedState') {
-			QiProgress.CurrentQISeason = data.responseData.nextStartsAt - 259200
-		}
-
+		if (data.responseData.__class__ == 'GuildRaidsRunningState') 
+			QiProgress.CurrentQISeason = data.responseData.endsAt;
+		else if (data.responseData.__class__ == 'GuildRaidsPendingState') 
+			QiProgress.CurrentQISeason = data.responseData.startsAt - 259200; // 259200 = 3 days
+		else if (data.responseData.__class__ == 'GuildRaidsFinishedState') 
+			QiProgress.CurrentQISeason = data.responseData.nextStartsAt - 259200;
+		
 		if (QiProgress.curDateFilter === null || QiProgress.curDateEndFilter === null) {
 			QiProgress.curDateFilter = moment.unix(QiProgress.CurrentQISeason).subtract(11, 'd').format('YYYYMMDD')
 			QiProgress.curDateEndFilter = moment.unix(QiProgress.CurrentQISeason).format('YYYYMMDD')
 		}
 	},500)
+});
+
+FH.proxy.addHandler('GuildRaidsMapService', 'getOverview', (data, postData) => {
+	QiProgress.QiMap = data.responseData;
+	if (Discord.WebHooksUrls.length === 0) return;
+
+	FH.HammerBar.setItem({
+		id: 'qiwebhook',
+		maps: ['guild_raids'],
+		content: `<span title="${FH.HTML.Tooltip(FH.t('Boxes.Discord.SendQI'))}"><img src="${FH.extUrl}images/menu/discord.png" style="height:15px" /></span> <span class="fh-icon-settings webhook-settings" title="${FH.HTML.Tooltip(FH.t('Boxes.Discord.WebhookUrl'))}"></span>`,
+		class: 'clickable',
+		onClick: QiProgress.DiscordClick
+	});
+});
+
+// update node progress or status
+FH.proxy.addWsHandler('GuildRaidsMapService', 'updateNodeCurrentProgress', (data) => {
+	let node = QiProgress.QiMap.nodes?.find(x => x.id === data.responseData.nodeId);
+	if (node) node.state.currentProgress = data.responseData.currentProgress;
+});
+FH.proxy.addWsHandler('GuildRaidsMapService', 'updateState', (data) => {
+	let state = data.responseData.state;
+	let node = QiProgress.QiMap.nodes?.find(x => x.id === state?.nodeId);
+	if (!node) return;
+
+	Object.assign(node.state, state);
+
+	if (state.state === 'finished' && !QiProgress.QiMap.choiceNodeRoutes?.length) {
+		for (let connection of node.connectedNodes || []) {
+			let neighbor = QiProgress.QiMap.nodes.find(x => x.id === connection.targetNodeId);
+			if (neighbor?.state.state === 'blocked') neighbor.state.state = 'open';
+		}
+	}
 });
 
 let QiProgress = {
@@ -47,6 +75,106 @@ let QiProgress = {
 		showOnlyActivePlayers: 0,
 	},
 	QiMap: {},
+
+	DiscordConfig: {
+		icons: {
+			'attacking': '🔴',
+			'defending': '🔵',
+			'regular': ':crossed_swords:',
+			'stronghold': ':european_castle:',
+			'mini-boss': ':military_helmet:',
+			'final-boss': ':crown:',
+			'goods': ':bricks: :bricks:',
+			'resources': ':coin: :hammer_pick:',
+			'finished': ':white_check_mark:',
+			'open': ':arrow_right:',
+			'blocked': ':lock:',
+		},
+
+		armyOrder: ['attacking', 'defending', undefined],
+
+		messages: [
+			{
+				title: 'Boxes.Discord.QIAvailableNodes',
+				filter: node => node.status === 'open',
+				line: (node, icons) => `${icons[node.army] || ''} ${icons[node.kind] || ''} ${node.progress}`,
+			}, {
+				title: 'Boxes.Discord.QIImportantNodes',
+				kinds: ['stronghold', 'garrison', 'final-boss'],
+				line: (node, icons) => `${icons[node.army]} ${icons[node.status]} ${FH.t('Boxes.Discord.QIType.' + node.kind)}${node.status === 'open' ? ': ' + node.progress : ''}`,
+			},
+		],
+	},
+
+	DiscordClick: (e) => {
+		let { webhookIndex, messageIndex } = $(e.target).closest('.custom-option').data() || {};
+		let urls = Discord.WebHooksUrls;
+
+		if (webhookIndex !== undefined) {
+			FH.Storage.setItem('QiProgress.DiscordWebhook', urls[webhookIndex].url);
+			return;
+		}
+
+		let webhook = urls.find(x => x.url === FH.Storage.getItem('QiProgress.DiscordWebhook'));
+
+		if (messageIndex !== undefined) {
+			let { icons, armyOrder, messages } = QiProgress.DiscordConfig;
+			let message = messages[messageIndex];
+			let kinds = message.kinds || [];
+
+			let nodes = QiProgress.QiMap.nodes
+				.map(({ type, state }) => {
+					let current = state.state === 'finished' ? type.requiredProgress : state.currentProgress || 0;
+
+					return {
+						kind: type.fightType || type.type,
+						army: type.armyType,
+						status: state.state,
+						progress: current + '/' + type.requiredProgress
+					};
+				})
+				.filter(node => message.kinds ? kinds.includes(node.kind) : message.filter(node))
+				.sort((a, b) =>
+					armyOrder.indexOf(a.army) - armyOrder.indexOf(b.army)
+					|| kinds.indexOf(a.kind) - kinds.indexOf(b.kind)
+				);
+
+			let lines = nodes.map(node => message.line(node, icons).replace(/ +/g, ' ').trim());
+
+			Discord.PrepareMessageForSend({
+				url: webhook.url,
+				message: lines.join('\n'),
+				user: FH.Player.Name,
+				source: FH.t('Boxes.General.Quantum_Incursion.short')
+			});
+
+			FH.HTML.ShowToastMsg({
+				show: 'force',
+				head: FH.t('General.Success'),
+				text: FH.t('Boxes.Discord.MessageSent'),
+				type: 'success',
+				hideAfter: 2500,
+			});
+			return;
+		}
+
+		if ($('#qiwebhook .custom-select').length > 0) return;
+
+		let headline = 'Boxes.Discord.WebhookUrl', options = '';
+		if (!webhook || $(e.target).is('.webhook-settings')) {
+			options = urls.map((url, i) => `<span class="custom-option${url === webhook ? ' selected' : ''}" data-webhook-index="${i}">${FH.HTML.escapeHtml(url.name)}</span>`);
+		}
+		else {
+			headline = 'Boxes.Discord.SelectMessage';
+			options = QiProgress.DiscordConfig.messages.map((message, i) => `<span class="custom-option" data-message-index="${i}">${FH.t(message.title)}</span>`);
+		}
+
+		e.stopPropagation();
+		$('#qiwebhook').append(`<span class="custom-select dd-open dd-popup dd-below">
+			<span class="custom-options"><b class="custom-headline">${FH.t(headline)}</b>${options.join('')}</span>
+		</span>`);
+		$(document).one('click', () => $('#qiwebhook .custom-select').remove());
+	},
 
 	/**
 	 * @returns {Promise<void>}
@@ -356,14 +484,13 @@ let QiProgress = {
 			dailyProgress.forEach(day => {
 				let id = moment.unix(day.time).format(FH.t('DateTime'));
 				h.push('<tr id="qidetail_' + id + '" data-qiround="' + qiround + '" data-player="' + player_id + '" data-id="' + id + '">');
-				h.push(`<td class="is-number" data-number="${day.time}">${moment.unix(day.time).format(FH.t('Date'))}</td>`);
-				h.push(`<td class="is-number text-center" data-number="${day.actions}">${FH.HTML.Format(day.actions)}</td>`);
-				h.push(`<td class="is-number text-center" data-number="${day.progress}">${FH.HTML.Format(day.progress)}</td>`);
-				h.push('</tr>');
-
+				h.push(`<td class="is-number" data-number="${day.time}">${moment.unix(day.time).format(FH.t('Date'))}</td>
+				<td class="is-number text-center" data-number="${day.actions}">${FH.HTML.Format(day.actions)}</td>
+				<td class="is-number text-center" data-number="${day.progress}">${FH.HTML.Format(day.progress)}</td>
+				</tr>`);
 			});
 
-			h.push('</tbody></table>');
+			h.push(`</tbody></table>`);
 		}
 		else if (content === "filter") {
 			detaildata = await QiProgress.db.snapshots.where({ qiround: qiround }).and(function (item) {
@@ -372,26 +499,26 @@ let QiProgress = {
 
 			detaildata.sort(function (a, b) { return b.time - a.time });
 
-			h.push('<div class="datetimepicker"><button id="qiLogDatepicker" class="btn">' + QiProgress.formatRange() + '</button></div>');
-			h.push('<table id="QiProgressLogTable" class="foe-table qilog"><thead>');
-			h.push('<tr class="sorter-header">');
-			h.push('<th class="is-number" data-type="qi-log-group">' + FH.t('Boxes.QiProgress.Date') + '</th>');
-			h.push('<th class="case-sensitive" data-type="qi-log-group">' + FH.t('Boxes.QiProgress.Player') + '</th>');
-			h.push('<th class="is-number text-center" data-type="qi-log-group">' + FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Actions')) + '</th>');
-			h.push('<th class="is-number text-center" data-type="qi-log-group">' + FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Progress')) + '</th>');
-			h.push('</tr>');
-			h.push('</thead><tbody class="qi-log-group">');
+			h.push(`<div class="datetimepicker"><button id="qiLogDatepicker" class="btn">${QiProgress.formatRange()}</button></div>
+				<table id="QiProgressLogTable" class="foe-table qilog"><thead>
+				<tr class="sorter-header">
+				<th class="is-number" data-type="qi-log-group">${FH.t('Boxes.QiProgress.Date')}</th>
+				<th class="case-sensitive" data-type="qi-log-group">${FH.t('Boxes.QiProgress.Player')}</th>
+				<th class="is-number text-center" data-type="qi-log-group">${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Actions'))}</th>
+				<th class="is-number text-center" data-type="qi-log-group">${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Progress'))}</th>
+				</tr>
+			</thead><tbody class="qi-log-group">`);
 
 			detaildata.forEach(e => {
-				h.push('<tr data-id="' + e.time + '" id="qitime_' + e.time + '">');
-				h.push(`<td class="is-number" data-number="${e.time}">${moment.unix(e.time).format(FH.t('DateTime'))}</td>`);
-				h.push(`<td class="case-sensitive" data-text="${FH.helper.str.cleanup(e.name)}">${e.name}</td>`);
-				h.push(`<td class="is-number text-center" data-number="${e.actions}">${FH.HTML.Format(e.actions)}</td>`);
-				h.push(`<td class="is-number text-center" data-number="${e.progress}">${FH.HTML.Format(e.progress)}</td>`);
-				h.push('</tr>');
+				h.push(`<tr data-id="${e.time}" id="qitime_${e.time}">
+					<td class="is-number" data-number="${e.time}">${moment.unix(e.time).format(FH.t('DateTime'))}</td>
+					<td class="case-sensitive" data-text="${FH.helper.str.cleanup(e.name)}">${e.name}</td>
+					<td class="is-number text-center" data-number="${e.actions}">${FH.HTML.Format(e.actions)}</td>
+					<td class="is-number text-center" data-number="${e.progress}">${FH.HTML.Format(e.progress)}</td>
+				</tr>`);
 			});
 
-			h.push('</tbody></table>');
+			h.push(`</tbody></table>`);
 		}
 
 		$('#QiProgressPlayerDetailsBody').html(h.join('')).promise().done(function () {

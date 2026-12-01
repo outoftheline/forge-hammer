@@ -110,32 +110,31 @@ let Discord = {
 				<strong>${FH.t('Boxes.Discord.WebhookUrlManage')}</strong>
 			</div>
 
-			<div class="fham-accordion-body">
-				<form onsubmit="return false;" autocomplete="off">
-				<table class="foe-table no-hover vertical-middle" style="margin-bottom: 1.5rem;">
-				<thead>
-				<tbody>`);
+		<div class="fham-accordion-body">
+			<form onsubmit="return false;" autocomplete="off">
+			<table class="foe-table no-hover vertical-middle" style="margin-bottom: 1.5rem;">
+			<thead>
+			<tbody>`);
 
-		for(let url of Discord.WebHooksUrls) {
-			h.push(`<tr>
-					<td style="width: 1%;">${url.name}</td>
+			for(let url of Discord.WebHooksUrls) {
+				h.push(`<tr>
+					<td class="tdmin">${url.name}</td>
 					<td style="word-break:break-all;font-size:smaller;">${url.url}</td>
-					<td style="white-space:nowrap;">
-						<button class="btn btn-mid btn-delete" role="button" type="button" onclick="Discord.DeleteWebhookUrl(${Discord.WebHooksUrls.indexOf(url)})">${FH.t('Boxes.Discord.DeleteEntry')}</button>
-					</td>`);
-			h.push(`</tr>`);
-		}
+					<td class="tdmin">
+						<button class="btn btn-mid btn-delete icon" onclick="Discord.DeleteWebhookUrl(${Discord.WebHooksUrls.indexOf(url)})" title="${FH.t('Boxes.Discord.DeleteEntry')}"></button>
+					</td>
+				</tr>`);
+			}
 
 		h.push(`<tr>
 			<td style="width: 1%;"><input style="width:80px" id="webhookUrlName" name="name" type="text" placeholder="Name" spellcheck="false"></td>
 			<td><input id="webhookUrlInput" name="url" placeholder="Webhook-URL" type="text" spellcheck="false" style="width:100%"></td>
-			<td style="white-space:nowrap;" class="text-right"><button class="btn btn-mid" role="button" type="button" onclick="Discord.SaveWebhookUrl()">${FH.t('Boxes.Discord.Save')}</button></td>
-		</tr>`);
-
-		h.push(`</tbody></table>
-			</form>
-			</div>
-			</div>`);
+			<td style="white-space:nowrap;" class="text-right"><button class="btn btn-mid" onclick="Discord.SaveWebhookUrl()">${FH.t('Boxes.Discord.Save')}</button></td>
+		</tr>
+		</tbody></table>
+		</form>
+		</div>
+		</div>`);
 
 		$('#helperWebhook').html(h.join('')).promise().done(function() {
 			document.querySelector('#DiscordBody .fham-accordion-head').addEventListener('click',function (event) {
@@ -251,6 +250,7 @@ let Discord = {
 		let h = [];
 		let currentCategory = data?.category || '';
 		let multiFieldStyle = currentCategory === 'gbgmulti' ? '' : ' style="display:none;"';
+		let gbgFieldStyle = currentCategory.startsWith('gbg') ? '' : ' style="display:none;"';
 
 		h.push(`<div id="discord-template-form" style="display:none;" class="dark-bg discordForm">
 			<h1 class="p5">${FH.t('Boxes.Discord.TitleNewTemplate')}</h1>
@@ -262,8 +262,6 @@ let Discord = {
 				<ul id="category-list" class="clickable selectablelist">
 				<li data-category="gbg" class="discord-cat-item${currentCategory === 'gbg' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Guild_Battlegrounds.short')}</li>
 				<li data-category="gbgmulti" class="discord-cat-item${currentCategory === 'gbgmulti' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.Discord.CategoryGBGMulti')}</li>
-				<li data-category="qi" class="discord-cat-item${currentCategory === 'qi' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Quantum_Incursion.short')}</li>
-				<li data-category="gex" class="discord-cat-item${currentCategory === 'gex' ? ' selected' : ''}" onclick="Discord.SelectCategory(this)">${FH.t('Boxes.General.Guild_Expedition.short')}</li>
 				</ul>
 				<input type="hidden" id="discordcategory" value="${currentCategory}">
 
@@ -277,7 +275,7 @@ let Discord = {
 				<textarea id="discord-template-footer" class="discord-multi-field" spellcheck="false"${multiFieldStyle}>${data?.footer || ''}</textarea>
 
 				<div class="w-full">
-					${FH.t('Boxes.Discord.GBGVariables')}: #name, #battletype, #time, #guild, #vp, #attrition, #neighbors, #progress <br/>
+					<div class="discord-gbg-field"${gbgFieldStyle}>${FH.t('Boxes.Discord.GBGVariables')}: #name, #battletype, #time, #guild, #vp, #attrition, #neighbors, #progress</div>
 					<a class="external-link" href="https://support.discord.com/hc/en-us/articles/210298617-Markdown-Text-101-Chat-Formatting-Bold-Italic-Underline" target="_blank">${FH.t('Boxes.Discord.MarkdownLinkText')}</a>
 				</div>
 				<div>
@@ -476,7 +474,7 @@ let Discord = {
 	PrepareMessageForSend: (e)=> {
 		Discord.SendMessage(
 			e.url, {
-				username: (e.user + ' // Forge Hammer') || 'Forge Hammer',
+				username: [e.user, 'Forge Hammer', e.source].filter(Boolean).join(' // '),
 				content: e.message
 			}
 		)
@@ -506,15 +504,12 @@ let Discord = {
 		let wasSelected = $(el).hasClass('selected');
 		$('#category-list .discord-cat-item').removeClass('selected');
 
-		if (wasSelected) {
-			$('#discordcategory').val('');
-			$('#discord-template-form .discord-multi-field').hide();
-			return;
-		}
+		let category = wasSelected ? '' : $(el).data('category');
 
-		$(el).addClass('selected');
-		$('#discordcategory').val($(el).data('category'));
-		$('#discord-template-form .discord-multi-field').toggle($(el).data('category') === 'gbgmulti');
+		$(el).toggleClass('selected', !wasSelected);
+		$('#discordcategory').val(category);
+		$('#discord-template-form .discord-multi-field').toggle(category === 'gbgmulti');
+		$('#discord-template-form .discord-gbg-field').toggle(category.startsWith('gbg'));
 	},
 
 
