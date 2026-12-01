@@ -220,8 +220,8 @@ let Parts = {
 			$('#OwnPartBox').on('blur', '.arc-percent-input', function () {
 				let ArcPercents = [];
 
-				$('.arc-percent-input').each(function () {
-					let ArkBonus = parseFloat($(this).val());
+				$('.arc-percent-input').each(function (i) {
+					let ArkBonus = parseFloat($(this).prop('readonly') ? Parts.ArcPercents[i] : $(this).val()); // locked places show the paid percentage
 					if(isNaN(ArkBonus)) ArkBonus = 0;
 					ArcPercents.push(ArkBonus);
 				});
@@ -658,6 +658,8 @@ let Parts = {
 			FPRewards = [], // FP Maezenboni pro Platz (0 basiertes Array)
 			MedalRewards = [], // Medaillen Maezenboni pro Platz (0 basiertes Array)
 			BPRewards = [], // Blaupause Maezenboni pro Platz (0 basiertes Array)
+			BaseRewards = [], // rewards per place without boost, current level only
+			ShownPercents = Parts.ArcPercents.slice(),
 			h = [],
 			EigenStart = 0, // Bereits eingezahlter Eigenanteil (wird ausgelesen)
 			Eigens = [], // Feld aller Eigeneinzahlungen pro Platz (0 basiertes Array)
@@ -670,7 +672,8 @@ let Parts = {
 			SelfPlace = -1; // own position, -1 if not in the top 5
 
 		Parts.PlaceAvailables = Array(Parts.MaezenSlots).fill(false); // Wird auf true gesetz, wenn auf einem Platz noch eine (nicht externe) Zahlung einzuzahlen ist (wird in Spalte Einzahlen angezeigt)
-		let LockedPlaces = Array(Parts.MaezenSlots).fill(false);
+		let LockedPlaces = Array(Parts.MaezenSlots).fill(false),
+			LockablePlaces = Array(Parts.MaezenSlots).fill(false);
 		Parts.DangerPlaces = Array(Parts.MaezenSlots).fill(0);; // Feld mit Dangerinformationen. Wenn > 0, dann die gefährdeten FP
 		Parts.LeveltLG = Array(Parts.MaezenSlots).fill(false);
 		Parts.Maezens = [];
@@ -742,6 +745,8 @@ let Parts = {
 						let BlueprintCount = Parts.GetBlueprintReward(FH.Main.CurrentGB.Rankings[i]['reward']);
 						BPRewards[Place] = FH.Main.round(BlueprintCount * arcs[Place]);
 						if (BPRewards[Place] === undefined) BPRewards[Place] = 0;
+
+						if (!Parts.IsPreviousLevel) BaseRewards[Place] = { FP: FPCount, Medals: MedalCount, BPs: BlueprintCount };
 					}
 					else {
 						FPRewards[Place] = 0;
@@ -785,7 +790,35 @@ let Parts = {
 
 		Rest -= ExtTotal;
 
+		let LockedMaezens = Parts.LockedMaezens[Parts.GetLockKey()] ?? [];
+
 		for (let i = 0; i < Parts.MaezenSlots; i++) {
+			let Paid = Parts.Maezens[i],
+				Base = BaseRewards[i];
+
+			// place looks open because less than the expected boost was paid
+			// example: base reward 1000 + boost 40% = 1400. contributions from 1000-1399 can be locked
+			if (FPRewards[i] > Paid && Rest > Paid && Base?.FP > 0 && Paid >= Base.FP) {
+				LockablePlaces[i] = true;
+
+				if (LockedMaezens.includes(i)) {
+					// calculate contribution boost that fits the payment
+					// example: (1350 / 1000 - 1) * 1000 / 10 = 35,0
+					let Percent = Math.round((Paid / Base.FP - 1) * 1000) / 10;
+
+					// the payment itself is the expected payment, makes the place counts as taken
+					FPRewards[i] = Paid;
+
+					// use calculated boost for other stuff aswell
+					arcs[i] = (Percent + 100) / 100;
+					MedalRewards[i] = FH.Main.round(Base.Medals * arcs[i]);
+					BPRewards[i] = FH.Main.round(Base.BPs * arcs[i]);
+					ShownPercents[i] = Percent;
+					LockedPlaces[i] = true;
+				}
+			}
+
+			// enough was paid or place cannot be overtaken
 			if (FPRewards[i] <= Parts.Maezens[i] || Rest <= Parts.Maezens[i]) {
 				if (Parts.LockExistingPlaces) { // Bestehende Einzahlung absichern
 					let NextMaezen = Parts.Maezens[i + 1] !== undefined ? Parts.Maezens[i + 1] : 0;
@@ -812,17 +845,16 @@ let Parts = {
 				}
 			}
 			Parts.Maezens[i] = FPRewards[i];
+
+			// expected payment would level the GB
 			if (Parts.Maezens[i] >= Rest) {
 				Parts.LeveltLG[i] = true;
 				if (Parts.DangerPlaces[i] > 0)
 					Parts.DangerPlaces[i] -= Parts.Maezens[i] - Rest;
 				Parts.Maezens[i] = Rest;
 			}
-			if (Parts.LockedMaezens.includes(i))
-				LockedPlaces[i] = true;
-			else
-				Parts.PlaceAvailables[i] = true;
-			
+			Parts.PlaceAvailables[i] = true;
+
 			MaezenTotal += Parts.Maezens[i];
 			Rest -= Eigens[i] + Parts.Maezens[i];
 		}
@@ -843,13 +875,7 @@ let Parts = {
 		for (let i = BPRewards.length; i < Parts.Maezens; i++)
 			BPRewards[i] = 0;
 
-		let PlayerName = undefined;
-		if (PlayerID === FH.Player.ID) {
-			PlayerName = FH.Player.Name
-		}
-		else { //LG eines anderen Spielers
-			PlayerName = FH.Players.Dict[PlayerID]['PlayerName'];
-		}
+		let PlayerName = (PlayerID === FH.Player.ID) ? FH.Player.Name : FH.Players.Dict[PlayerID]['PlayerName'];
 		
 		for (let i = 0; i < Parts.MaezenSlots; i++) {
 			Parts.CurrentMaezens[i] = Parts.Maezens[i] | 0;
@@ -979,7 +1005,7 @@ let Parts = {
 			// other players contributions
 			let ownSpot = (SelfPlace === i && FH.Main.CurrentGB.Entity?.player_id !== FH.Player.ID);
 			h.push(`<tr ${ownSpot? `class="bg-blue"` : ``}>
-				<td ${Parts.PlaceAvailables[i] ? `class="notTaken clickable" onClick="Parts.reRank(${i})"` : (LockedPlaces[i] ? `class="lockedPlace clickable" onClick="Parts.reRank(${i})"` : '')}><b>` + (i+1) + '</b></td>');
+				<td ${LockedPlaces[i] ? `class="lockedPlace clickable" onClick="Parts.reRank(${i})"` : (LockablePlaces[i] ? `class="notTaken clickable" onClick="Parts.reRank(${i})"` : '')}><b>` + (i+1) + '</b></td>');
 
 			if (Parts.PlaceAvailables[i]) {
 				let copyvalue = Parts.Maezens[i];
@@ -1023,7 +1049,7 @@ let Parts = {
 			if (printsEnabled) h.push('<td class="text-center">' + FH.HTML.Format(BPRewards[i]) + '</td>');
 			if (medalsEnabled) h.push('<td class="text-center">' + FH.HTML.Format(MedalRewards[i]) + '</td>');
 			if (!minView) h.push('<td class="text-center"><input min="0" step="1" type="number" class="ext-part-input' + i + '" value="' + Parts.Exts[i] + '"></td>');
-			if (!minView) h.push('<td class="text-center"><input type="number" class="arc-percent-input" step="0.1" min="12" max="200" value="' + Parts.ArcPercents[i] + '"></td>');
+			if (!minView) h.push('<td class="text-center"><input type="number" class="arc-percent-input' + (LockedPlaces[i] ? ' locked" readonly' : '"') + ' step="0.1" min="12" max="200" value="' + ShownPercents[i] + '"></td>');
 
 			h.push('</tr>');
 		}
@@ -1158,11 +1184,10 @@ let Parts = {
 	},
 
 	reRank: (n) => {
-		if (Parts.LockedMaezens.includes(n))
-			Parts.LockedMaezens = Parts.LockedMaezens.filter(x => x !== n);
-		else
-			Parts.LockedMaezens.push(n);
-		Parts.CalcBody();
+		let Key = Parts.GetLockKey();
+		let Locked = Parts.LockedMaezens[Key] ?? [];
+		Parts.LockedMaezens[Key] = Locked.includes(n) ? Locked.filter(x => x !== n) : [...Locked, n];
+		Parts.CalcBody(Parts.Level);
 	},
 
 
@@ -1336,6 +1361,8 @@ let Parts = {
 	IsCurrentFavorite: () => Parts.IsFavorite(FH.Main.CurrentGB.Entity?.player_id),
 
 	GetFavoriteBoostKey: () => FH.Main.CurrentGB.Entity?.player_id + '_' + FH.Main.CurrentGB.Entity?.id,
+
+	GetLockKey: () => Parts.GetFavoriteBoostKey() + '_' + Parts.Level,
 
 	ToggleFavorite: (PlayerID) => {
 		PlayerID = parseInt(PlayerID);

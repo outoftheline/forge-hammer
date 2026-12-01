@@ -490,6 +490,10 @@
 	bottom: 1px;
 }
 
+#gbCosts .arc-percent-input.locked {
+	font-weight: bold;
+}
+
 .unlock-icon {
 	display: inline-block;
 	width: 16px;
