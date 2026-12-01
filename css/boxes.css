@@ -284,6 +284,18 @@ a[target="_blank"] svg {
 	color: var(--btn-green-color);
 }
 
+.btn.btn-edit {
+    background-image: url('../../../../images/hud/edit.png'), var(--btn-bg);
+    background-size: 13px 13px, cover;
+    background-repeat: no-repeat, repeat;
+    background-position: center;
+    width: 18px;
+}
+
+.btn.btn-edit:hover {
+    background-image: url('../../../../images/hud/edit.png'), var(--btn-bg-active);
+}
+
 .btn-delete:not([disabled]) {
 	background: var(--btn-bg-red-fallback);
 	background: var(--btn-bg-red-moz);
@@ -889,10 +901,6 @@ img.smallIcon { height: 18px; width: auto; }
 }
 [id$=discord-Btn] span {
 	background-image: url('../images/menu/discord.png');
-}
-
-[id$=gbgActionLog-Btn] span {
-	background-image: url('../images/menu/gbg_action_log.png');
 }
 
 /***********************************************************************************/
@@ -1850,6 +1858,13 @@ a:hover, input[type="radio"], .clickable {
 	color: var(--text-dark);
 	line-height: 24px;
 	transition: all 0.5s;
+}
+.custom-headline {
+	display: block;
+	color: var(--text-dark);
+	padding: 0 10px;
+	font-size: 0.8rem;
+	line-height: 24px;
 }
 .custom-option:hover {
 	background-color: var(--table-bg-hover);

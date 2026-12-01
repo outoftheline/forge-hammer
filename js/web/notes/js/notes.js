@@ -103,7 +103,7 @@ let Notes = {
 		$('#noteView').html(`
 			<div class="options p5 dark-bg flex between">
 				<span id="backToList" class="clickable">&larr;</span>
-				<div class="btn-group"><button class="btn btn-mid" id="editNote">${FH.t('Boxes.General.Edit')}</button>
+				<div class="btn-group"><button class="btn btn-mid btn-edit" id="editNote" title="${FH.t('Boxes.General.Edit')}"></button>
 				<button class="btn btn-mid btn-delete icon" id="deleteNote"></button></div>
 			</div>
 			<div class="note-view p5">

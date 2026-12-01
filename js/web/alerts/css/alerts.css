@@ -166,18 +166,6 @@ input.hidden {
     display: block;
 }
 
-#Alerts .btn-edit {
-    background-image: url('../../../../images/hud/edit.png'), var(--btn-bg);
-    background-size: 13px 13px, cover;
-    background-repeat: no-repeat, repeat;
-    background-position: center;
-    width: 18px;
-}
-
-#Alerts .btn-edit:hover {
-    background-image: url('../../../../images/hud/edit.png'), var(--btn-bg-active);
-}
-
 #Alerts .btn-delete {
     width: 18px;
     min-height: unset;
