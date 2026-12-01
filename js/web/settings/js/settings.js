@@ -776,7 +776,8 @@ let Settings = {
 			{name: "Titan", path: "themes/titan"},
 			{name: "Oceanic", path: "themes/oceanic"},
 			{name: "Galactic Horizon", path: "themes/eternal"},
-			{name: "Halloween", path: "themes/halloween"}
+			{name: "Halloween", path: "themes/halloween"},
+			{name: "Happy Holidays", path: "themes/holidays"}
 		];
 
 		let currentSkin = FH.Storage.getItem('HammerSkin')||"themes/hammer";

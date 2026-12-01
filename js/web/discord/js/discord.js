@@ -74,7 +74,7 @@ let Discord = {
 					if (d.type != 'template')
 						h.push(`<button class="btn btn-green btn-slim" role="button" type="button" onclick="event.stopPropagation(); Discord.SendEntry(${i})">${FH.t('General.Send')}</button>`);
 
-					h.push(`<button class="btn btn-slim" role="button" type="button" data-original-title="${FH.t('Boxes.Discord.CopyTitle')}" onclick="event.stopPropagation(); Discord.CopyEntry(${i})"><img src="${FH.extUrl}js/web/discord/images/copy-paste.svg" style="width: 17px;" alt="" /></button>
+					h.push(`<button class="btn btn-slim" role="button" type="button" data-original-title="${FH.t('Boxes.Discord.CopyTitle')}" onclick="event.stopPropagation(); Discord.CopyEntry(${i})"><img class="copy-dc-message" src="${FH.extUrl}js/web/discord/images/copy-paste.svg" style="width: 17px;" /></button>
 					<button class="btn btn-slim btn-delete icon" role="button" type="button" onclick="event.stopPropagation(); Discord.Delete(${i})"></button>
 					
 					</span>
