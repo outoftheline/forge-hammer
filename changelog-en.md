@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 1.13.0
+### New
+- Color for the windows: Happy Holidays!
+- Discord Webhooks for QI: You can post the currently open nodes or the status of the important ones with two clicks!
+
+### Updated
+- Discord Webhooks / GBG: The workflow changed a bit. You can now set up templates for multiple sectors and one sector differently. The progress made by other guilds has been added to the placeholders aswell. Selecting the GBG template you want to use if you set up multiple, is now available in the list itself, no switching templates in the settings necessary anymore.
+- GB Level costs: You can now see the unlock costs up to whatever level you want to see with one click. They will be compared to your inventory, too.
+- GB Calculator: Clicking the number of a place that looks open because the contributor used a lower boost now marks it as taken. The actually paid percentage is calculated and shown for that place, click again to undo.
+
+### Bugfixes
+- GB Calculator: Level 100 to 101 was missing for places 6 7
+- Previous levels of golden GBs did not use the correct tier contribution boost
+
+---
+
 ## Version 1.12.0
 ### New
 - Building Efficiency: Compare stats from other eras for any building that can be downgraded

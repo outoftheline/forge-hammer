@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 1.13.0
+### Neu
+- Aussehen: Happy Holidays!
+- Discord Webhooks für QI: Sende aktuell verfügbare Knoten oder den Status der wichtigsten Knoten mit zwei Klicks an deinen Discord-Server
+
+### Update
+- Discord Webhooks / GG: Man kann jetzt templates für einzelne und mehrere Sektoren seperat anlegen. Außerdem kann man nun direkt das Template auswählen anstatt es in den Einstellungen zu ändern, falls man mehrere hat. Zudem gibt es eine neue Variable: #progress falls der Sektor von anderen Gilden schon Fortschritt hat
+- LG Levelkosten: Man kann jetzt die Freischaltkosten bis zu einem gewünschten Level direkt anzeigen und sie direkt mit dem Inventar vergleichen lassen
+- LG Rechner: Wenn man auf die Zahl eines Platzes, der mit dem aktuell eingestellten Bonus als offen markiert ist, klickt, wird, sofern mindestens der Basiswert eingezahlt wurde, der Platz nun als belegt markiert
+
+### Bugfixes
+- LG Rechner: Für die Stufe 100 bis 101 von Gold-LG haben Plätze 6 und 7 gefehlt
+- Bronze-Stufen von Gold-LG haben nicht den passenden Mäzenbonus genutzt
+
+---
+
 ## Version 1.12.0
 ### New
 - Gebäude Effizienz: Vergleiche Gebäudewerte aus anderen Zeitlatern von allen Gebäuden, die man downgraden kann
