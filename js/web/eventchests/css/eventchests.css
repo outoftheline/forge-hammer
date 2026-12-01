@@ -71,6 +71,10 @@
     height: 26px;
 }
 
+#eventpresentsBody tr.visible {
+    display: table-row;
+}
+
 #eventpresentsBody tr.visible td {
     opacity: 1;
     font-weight: bold;
