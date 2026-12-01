@@ -201,12 +201,23 @@
     "s": "Liste des GM",
     "r": "GB List"
   },
+  "Boxes.Calculator.GBListAutoClose": {
+    "s": "En lien étroit avec la Calculatrice GM",
+    "r": "Close together with the GB Calculator"
+  },
+  "Boxes.Calculator.GBListThreshold": {
+    "s": "S'ouvrir automatiquement lorsqu'il y a ce nombre de lignes modifiées :",
+    "r": "Open automatically when there are this many changed lines:"
+  },
   "Boxes.Calculator.LevelWarning": "ATTENTION : Élévation du GM à son niveau supérieur !",
   "Boxes.Calculator.LGNotConnected": "Ce GM n'est pas relié à une route.",
   "Boxes.Calculator.LGNotOpen": "Le niveau suivant de ce GM est bloqué.",
   "Boxes.Calculator.MaxLevel": "Niveau max",
   "Boxes.Calculator.Meds": "Médailles",
-  "Boxes.Calculator.OwnPartClose": "Fermer la Calculatrice interne quand cette fenêtre s'ouvre automatiquement",
+  "Boxes.Calculator.OwnPartClose": {
+    "s": "Ferme la Calculatrice GM pour ses GM",
+    "r": "-"
+  },
   "Boxes.Calculator.PlayInfoSound": "Jouer un son quand les places peuvent être pris en toute sécurité",
   "Boxes.Calculator.Profit": "Gain",
   "Boxes.Calculator.RemoveFavorite": {
@@ -408,11 +419,27 @@
   "Boxes.DBExport.Type": "Type",
   "Boxes.DBExport.WrongDBPlayerID": "L'ID de joueur de la base de données à importer ne correspond pas au compte actuel.",
   "Boxes.DBExport.WrongDBWorld": "Le monde de la BD à importer ne correspond pas au compte courant.",
+  "Boxes.Discord.Category": {
+    "s": "Catégorie",
+    "r": "Category"
+  },
+  "Boxes.Discord.CategoryGBGMulti": {
+    "s": "CdB (multi)",
+    "r": "GBG (multi)"
+  },
   "Boxes.Discord.CopyTitle": "Copier",
   "Boxes.Discord.DeleteEntry": "Effacer",
   "Boxes.Discord.EditEntry": "Editer",
   "Boxes.Discord.Event": "Événement",
+  "Boxes.Discord.Footer": {
+    "s": "Pied de page",
+    "r": "Footer"
+  },
   "Boxes.Discord.GBGVariables": "Attention : les points de victoire, les guildes voisines et l'attrition peuvent changer avant que la province ne soit réellement disponible. Vous pouvez utiliser ces espaces réservés pour les provinces GBG dans votre modèle :",
+  "Boxes.Discord.Header": {
+    "s": "En-tête",
+    "r": "Header"
+  },
   "Boxes.Discord.MarkdownLinkText": "Formater le texte Discord",
   "Boxes.Discord.Message": "Message",
   "Boxes.Discord.Name": "Nom",
@@ -896,6 +923,18 @@
   "Boxes.GuildFights.DeleteAlert": "Effacer l'alarme",
   "Boxes.GuildFights.DeleteMessage.Desc": "L'alarme pour le secteur __provinceName__ a été effacée !",
   "Boxes.GuildFights.DeleteMessage.Title": "Effacé !",
+  "Boxes.GuildFights.DiscordNoTemplates.Desc": {
+    "s": "Aucun modèle n'a été trouvé dans la catégorie CdB. Créez en un ou attribuez en un dans la",
+    "r": "No templates in the GBG category found. Create/assign one in the"
+  },
+  "Boxes.GuildFights.DiscordNoTemplates.Title": {
+    "s": "Aucun modèle Discord",
+    "r": "No Discord templates"
+  },
+  "Boxes.GuildFights.DiscordNoTemplatesMulti.Desc": {
+    "s": "Aucun modèle n'a été trouvé pour la catégorie CdB (multi). Créez en un ou attribuez en un dans le",
+    "r": "No templates for the GBG (multi) category found. Create/assign one in the"
+  },
   "Boxes.GuildFights.DiscordSend": "Envoyer à Discord",
   "Boxes.GuildFights.DiscordSendCustom": "Envoyer à Discord avec le modèle",
   "Boxes.GuildFights.DiscordSendSelection": "Envoyer les provinces sélectionnées à Discord",
@@ -1020,6 +1059,10 @@
   "Boxes.GuildFights.TimeZoneWarning.Title": "Changement dans le comportement de copie !",
   "Boxes.GuildFights.Title": "Activité de membre",
   "Boxes.GuildFights.Total": "Total",
+  "Boxes.GuildFights.UseDiscordTemplates": {
+    "s": "Utiliser un modèle",
+    "r": "Use templates"
+  },
   "Boxes.GuildMemberStat.AutoStartOnUpdate": "ouvrir l'aperçu après la mise à jour",
   "Boxes.GuildMemberStat.Available": "disponible",
   "Boxes.GuildMemberStat.Battles": "Batailles",
@@ -1027,6 +1070,18 @@
   "Boxes.GuildMemberStat.ChangeView": "Changer la vue",
   "Boxes.GuildMemberStat.ConfirmNo": "Non",
   "Boxes.GuildMemberStat.ConfirmYes": "Oui",
+  "Boxes.GuildMemberStat.ContributionBoost": {
+    "s": "Boost Contribution Cuivre",
+    "r": "Copper contribution boost"
+  },
+  "Boxes.GuildMemberStat.ContributionBoostGold": {
+    "s": "Boost Contribution Or",
+    "r": "Gold contribution boost"
+  },
+  "Boxes.GuildMemberStat.ContributionBoostGoldUncertain": {
+    "s": "Peut être jusqu'à 10 % plus élevé, car le joueur se trouve dans la phase « Découverte de l'Âge stellaire ».",
+    "r": "Can be up to 10% higher, because the player is in Stellar Age Discovery"
+  },
   "Boxes.GuildMemberStat.Date": "Date",
   "Boxes.GuildMemberStat.Days": "jours",
   "Boxes.GuildMemberStat.DeleteDataWarning": "Si vous supprimez des données précédemment enregistrées, elles seront irrémédiablement perdues.",
@@ -1623,6 +1678,22 @@
     "s": "Filtre Dimension",
     "r": "Size Filter"
   },
+  "Boxes.ProductionsRating.AdvancedTraitNo": {
+    "s": "non",
+    "r": "no"
+  },
+  "Boxes.ProductionsRating.AdvancedTraitOff": {
+    "s": "off",
+    "r": "off"
+  },
+  "Boxes.ProductionsRating.AdvancedTraits": {
+    "s": "caractéristiques",
+    "r": "Traits"
+  },
+  "Boxes.ProductionsRating.AdvancedTraitYes": {
+    "s": "oui",
+    "r": "yes"
+  },
   "Boxes.ProductionsRating.AdvancedValues": {
     "s": "filtrer par",
     "r": "Filter by"
@@ -2028,6 +2099,30 @@
     "s": "Cet overlay peut être fermé ou se fermera automatiquement quand cela sera fini.",
     "r": "This overlay may be closed by you or will close automatically, when finished."
   },
+  "DBCreationWarning.LegacyCopyEntries": {
+    "s": "__count__ entrées copiées",
+    "r": "__count__ entries copied"
+  },
+  "DBCreationWarning.LegacyCopyExplanation": {
+    "s": "Forge Hammer utilise désormais ses propres bases de données. Vos données existantes provenant de FoE Helper seront copiées une seule fois. L'extension se chargera une fois cette opération terminée.",
+    "r": "Forge Hammer now uses its own databases. Your existing data from FoE Helper is copied over once. The extension will load once this is finished."
+  },
+  "DBCreationWarning.LegacyCopyIncompleteTitle": {
+    "s": "Toutes les données n'ont pas pu être copiées",
+    "r": "Not all data could be copied"
+  },
+  "DBCreationWarning.LegacyCopyNoSpace": {
+    "s": "L'espace disque disponible est insuffisant pour copier vos données existantes (__dbs__). Libérez de l'espace disque, puis relancez le jeu pour réessayer.",
+    "r": "There is not enough free disk space to copy your existing data (__dbs__). Free up disk space and reload the game to try again."
+  },
+  "DBCreationWarning.LegacyCopyQuota": {
+    "s": "L'espace disponible sur le disque s'est épuisé lors de la copie de vos données existantes (__dbs__). Forge Hammer poursuit l'opération avec les données déjà copiées.",
+    "r": "The disk ran out of space while copying your existing data (__dbs__). Forge Hammer continues with the data copied so far."
+  },
+  "DBCreationWarning.LegacyCopyTitle": {
+    "s": "Copier vos données",
+    "r": "Copying your data"
+  },
   "DBCreationWarning.Title": {
     "s": "Construction de la base de données pour les métadata des bâtiements",
     "r": "Building the database for building metadata"
@@ -2346,7 +2441,10 @@
   "Menu.OutP.DescWarningOutpostData": "<em id=\"outPW\" class=\"tooltip-error\">Désactivé : Démarrez une Colonie et rechargez le jeu [F5]</em>",
   "Menu.OutP.Title": "Colonie",
   "Menu.OwnpartCalculator.Desc": "Crée un plan de pose de PF, calcule les coûts des places externes et copie des valeurs.",
-  "Menu.OwnpartCalculator.Title": "Calculatrice GM interne",
+  "Menu.OwnpartCalculator.Title": {
+    "s": "Calculatrice GM",
+    "r": "GB Calculator"
+  },
   "Menu.OwnpartCalculator.Warning": "Désactivé : Ouvrez d'abord un de vos GM !",
   "Menu.PlayerProfile.Desc": "Aperçu de la plupart des boost, réalisations, objets et autres statistiques de votre cité.",
   "Menu.PlayerProfile.Title": "Profil du joueur",
@@ -2445,6 +2543,34 @@
   "Settings.DateTimeFormat.Title": {
     "s": "Format Date &amp; heure",
     "r": "Date & Time Format"
+  },
+  "Settings.DeleteLegacyData.Button": {
+    "s": "Supprimer les données de FoE Helper",
+    "r": "Delete FoE Helper data"
+  },
+  "Settings.DeleteLegacyData.Confirm": {
+    "s": "Supprimer toutes les bases de données FoE Helper de ce monde ?\n\nSi vous utilisez encore FoE Helper, toutes ces données (statistiques, historique, etc.) seront perdues. Cette action est irréversible.\nLes données propres à Forge Hammer ne sont pas affectées.",
+    "r": "Delete all FoE Helper databases of this world?\n\nIf you still use FoE Helper, it loses all of this data (statistics, history, etc.). This can't be undone.\nForge Hammer's own data is not affected."
+  },
+  "Settings.DeleteLegacyData.Desc": {
+    "s": "Forge Hammer a copié vos données depuis les bases de données de FoE Helper vers les siennes. Les anciennes bases de données sont toujours stockées dans votre navigateur et occupent de l'espace disque.<br><strong>Ne les supprimez que si vous n'utilisez plus FoE Helper</strong> - FoE Helper utilise toujours ces bases de données et perdrait ses données. Les données propres à Forge Hammer ne sont pas concernées.",
+    "r": "Forge Hammer copied your data from the FoE Helper databases into its own. The old databases are still stored in your browser and use disk space.<br><strong>Only delete them if you don't use FoE Helper anymore</strong> - FoE Helper still uses these databases and would lose its data. Forge Hammer's own data is not affected."
+  },
+  "Settings.DeleteLegacyData.Done": {
+    "s": "Les données de FoE Helper ont été supprimées.",
+    "r": "The FoE Helper data was deleted."
+  },
+  "Settings.DeleteLegacyData.Failed": {
+    "s": "Impossible de supprimer : __dbs__",
+    "r": "Could not delete: __dbs__"
+  },
+  "Settings.DeleteLegacyData.NotCopied": {
+    "s": "Avertissement : certaines de vos données n'ont pas encore été copiées sur Forge Hammer (par exemple, en raison d'un manque d'espace disque). Elles seraient perdues.",
+    "r": "Warning: some of your data hasn't been copied to Forge Hammer yet (e.g. because of missing disk space). It would be lost."
+  },
+  "Settings.DeleteLegacyData.Title": {
+    "s": "Delete old FoE Helper data",
+    "r": "Delete old FoE Helper data"
   },
   "Settings.doubleFPtimeout.Desc": "Affiche une case qui couvre temporairement le champ de saisie PF sur un GM après un don. La valeur détermine la durée d'affichage de la boîte en secondes - lorsque 0, la boîte ne s'affiche pas",
   "Settings.doubleFPtimeout.Title": "Bloqueur de double don",
@@ -2635,8 +2761,14 @@
   "Settings.ShowOwnPartIncludeStart.Desc": "Inclure les PF initiaux dans la somme",
   "Settings.ShowOwnPartMedals.Desc": "Afficher les médailles",
   "Settings.ShowOwnPartMinView.Desc": "Masquer la plupart des détails",
-  "Settings.ShowOwnPartOnAllGBs.Desc": "Modifie la 'Calculatrice GM interne' pour les GM des autres joueurs",
-  "Settings.ShowOwnPartOnAllGBs.Title": "Modifie la \"Calculatrice GM interne\" pour tous les GM",
+  "Settings.ShowOwnPartOnAllGBs.Desc": {
+    "s": "Utiliser la vue courante pour voir les GM des autres joueurs",
+    "r": "Use current view for GBs of other players"
+  },
+  "Settings.ShowOwnPartOnAllGBs.Title": {
+    "s": "Modifie la Calculatrice GM pour tous les GM",
+    "r": "Updates the 'GB calculator' for all GBs"
+  },
   "Settings.ShowPlayersMotivation.Desc": "Les activités de motivation doivent-elles être enregistrées via l'historique des événements ?<br><br><em>Recharger le jeu après les modifications</em>",
   "Settings.ShowPlayersMotivation.Title": "Activité PO/MO",
   "Settings.ShowPotions.Desc": "Affiche une icône dans le coin supérieur droit affichant la potion en cours d'exécution la plus courte et donnant une liste d'inventaire des potions au survol. (Dé)L'activation de cette option peut ne pas supprimer/afficher immédiatement l'icône - attendre ou recharger.",
@@ -2940,6 +3072,30 @@
   "XPlan.EraMode.Title": {
     "s": "Mode ère",
     "r": "Era mode"
+  },
+  "XPlan.Expansion.Button": {
+    "s": "Développer",
+    "r": "Expand"
+  },
+  "XPlan.Expansion.NoData": {
+    "s": "Ouvrez votre ville dans le jeu pour charger les données de l'extension.",
+    "r": "Open your city in the game to load the expansion data."
+  },
+  "XPlan.Expansion.RemoveBlockedTitle": {
+    "s": "L'extension n'a pas été supprimée",
+    "r": "Expansion not removed"
+  },
+  "XPlan.Expansion.RemoveDisconnects": {
+    "s": "Les autres extensions prévues ne concerneraient plus votre ville. Supprimez-les d'abord.",
+    "r": "Other planned expansions would no longer touch your city. Remove those first."
+  },
+  "XPlan.Expansion.RemoveHasBuildings": {
+    "s": "Commencez par déplacer ou ranger les bâtiments de cette extension.",
+    "r": "Move or store the buildings on this expansion first."
+  },
+  "XPlan.Expansion.Title": {
+    "s": "Projets d'extension",
+    "r": "Planned expansions"
   },
   "XPlan.Filter.Placeholder": {
     "s": "Trouvez les batiments",
