@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Forge Hammer",
+    "description": "Mejora tu experiencia en Forge of Empires"
+  },
+  "appDesc": {
+    "message": "Pequeñas herramientas para todos los aspectos de Forge of Empires",
+    "description":"Aportes más rápidos a los Grandes Edificios, gestión más sencilla de los campos de batalla, herramientas para tu gremio, revisión de los edificios de tu ciudad y mucho más."
+  }
+}
