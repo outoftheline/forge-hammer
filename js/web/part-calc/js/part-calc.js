@@ -1005,7 +1005,7 @@ let Parts = {
 			// other players contributions
 			let ownSpot = (SelfPlace === i && FH.Main.CurrentGB.Entity?.player_id !== FH.Player.ID);
 			h.push(`<tr ${ownSpot? `class="bg-blue"` : ``}>
-				<td ${LockedPlaces[i] ? `class="lockedPlace clickable" onClick="Parts.reRank(${i})"` : (LockablePlaces[i] ? `class="notTaken clickable" onClick="Parts.reRank(${i})"` : '')}><b>` + (i+1) + '</b></td>');
+				<td ${LockedPlaces[i] ? `class="lockedPlace clickable" onClick="Parts.reRank(${i})"` : (LockablePlaces[i] ? `class="notTaken lockablePlace clickable" onClick="Parts.reRank(${i})"` : '')}><b>` + (i+1) + '</b></td>');
 
 			if (Parts.PlaceAvailables[i]) {
 				let copyvalue = Parts.Maezens[i];

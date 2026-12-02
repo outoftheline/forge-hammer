@@ -480,14 +480,18 @@
 	margin-top: 2px;
 }
 
-.lockedPlace b::after {
+.lockedPlace b::after, .lockablePlace b::after {
 	content: ' 🔒';
 	font-size: 80%;
 	display: inline;
 	opacity: 0.7;
-	filter: saturate(0.1);
+	filter: saturate(0.5);
 	position: relative;
 	bottom: 1px;
+}
+
+.lockablePlace b::after {
+	content: ' 🗝️';
 }
 
 #gbCosts .arc-percent-input.locked {
