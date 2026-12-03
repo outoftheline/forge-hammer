@@ -326,6 +326,7 @@ let Stats = {
 	treasureSources: ['statsTreasureClanH', 'statsTreasureClanD'],
 	unitSources: ['statsUnitsH', 'statsUnitsD'],
 	rewardSources: ['statsRewards'],
+	rewardSourcesGroupedByType: ['autoAid'], // reward source tabs where resources are summed up per subtype
 	gbgSources: [],
 	isSelectedPlayerSources: () => Stats.playerSources.includes(Stats.state.source),
 	isSelectedTreasureSources: () => Stats.treasureSources.includes(Stats.state.source),
@@ -1448,6 +1449,14 @@ let Stats = {
 			let url = '';
 			let text = '';
 			let amount = seriesMapBySource[it] || 1;
+			if (Stats.rewardSourcesGroupedByType.includes(rewardSource) && rewardInfo.type == "resource" && rewardInfo.subType) {
+				return {
+					iconClass,
+					pointImage: `<img src="${srcLinks.getReward(Stats.goodsSubTypes.includes(rewardInfo.subType) ? rewardInfo.subType : (rewardInfo.iconAssetName || rewardInfo.subType))}" />`,
+					name: FH.Goods.Data?.[rewardInfo.subType]?.name || rewardInfo.subType,
+					y: amount * (rewardInfo.amount || 1)
+				};
+			}
 			if (rewardInfo.type == "resource" && Stats.goodsSubTypes.includes(rewardInfo.subType)) rewardInfo.type="good";
 			switch (rewardInfo.type) {
 				case 'unit':
