@@ -26,7 +26,7 @@
 	--window-bg: linear-gradient(#1b251b, #1b251b) padding-box, linear-gradient(45deg, #673710, #664424) border-box;
 
 	--window-head-bg: linear-gradient(to bottom, #3a04044f, #0000 40%, #220202b3), repeating-linear-gradient(45deg, #7a1515, #7a1515 10px, #550c0c 10px, #550c0c 20px);
-	--window-head-text: #ecdcdc;
+	--window-head-text: #dfd4cf;
 	--window-head-shadow: inset 0 -1px 0 0 #4d0909;
 	--window-head-btn-bg: url(../images/hud/box-sprite.png), linear-gradient(to bottom, #7a1515b9, #7a1515b9);
 	--window-head-btn-shadow: 0 0 0 1px #3d0606c9;
@@ -70,9 +70,9 @@
 	--border-tab: #beaa97;
 	--border-tab-vertical: linear-gradient(45deg,#522e0d, var(--text-darker)) 10;
 
-	--border-table-top: #40664054;
-	--border-table-bottom: #0e140ecc;
-	--border-table-bottom-darker: #090e07e5;
+	--border-table-top: #528d522a;
+	--border-table-bottom: #060a068c;
+	--border-table-bottom-darker: #040803e5;
 	--table-bg-hover: #87dd4033;
 	--table-bg-odd: #6fe05309;
 	--table-bg-darker: #113d0d80;
@@ -88,7 +88,7 @@
 	--table-bg-bright: #dd850040;
 	--table-bt-bright: #dd8e1866;
 	--table-bb-bright: #492e0566;
-	--table-bg-highlight: #0f4616cc;
+	--table-bg-highlight: #0f4616ad;
 
 	--hud-border-error: #9c2d18;
 	--hud-border-success: #93c554;
@@ -141,6 +141,7 @@
 	filter: brightness(120%);
 }
 
+.btn.discord:not(.custom) { background-image: url('../../../../images/menu/discord-dark.png'), var(--btn-bg); }
 .btn.btn-edit { background-image: url('../../../../images/hud/edit-dark.png'), var(--btn-bg); }
 .btn.btn-edit:hover { background-image: url('../../../../images/hud/edit-dark.png'), var(--btn-bg-active); }
 img.copy-dc-message { filter: invert(1); }
