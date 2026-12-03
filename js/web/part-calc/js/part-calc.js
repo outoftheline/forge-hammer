@@ -289,7 +289,7 @@ let Parts = {
 				Parts.PowerLevelingIsOwnGB = FH.Main.CurrentGB.Entity.player_id === FH.Player.ID;
 				Parts.PowerLevelingUnlockedLevel = Parts.PowerLevelingIsOwnGB ? (FH.Main.CityMapData[FH.Main.CurrentGB.Entity.id]?.max_level ?? null) : null;
 				Parts.PowerLevelingStartLevel = Parts.Level;
-				Parts.PowerLevelingEndLevel = 300;
+				Parts.PowerLevelingEndLevel = 471;
 				Parts.ShowPowerLeveling(false);
 			});
 
@@ -1677,7 +1677,6 @@ let Parts = {
 			StartLevel = Parts.PowerLevelingStartLevel,
 			EndLevel = (LevelData ? Math.min(Parts.PowerLevelingEndLevel, LevelData.FPCosts.length) : 0);
 
-		// Limit minimum value for the power leveling range
 		StartLevel = StartLevel < 0 ? 0 : StartLevel;
 		EndLevel = EndLevel <= 0 ? 1 : EndLevel;
 
@@ -1779,6 +1778,7 @@ let Parts = {
 
 	CalcTableBodyPowerLeveling: (h) => {
 		const {
+			EntityID,
 			UnlockStartLevel,
 			HasDoubleCollection,
 			SpotCount,
@@ -1792,11 +1792,12 @@ let Parts = {
 			UnlockCosts
 		} = Parts.PowerLevelingData;
 
-		let OwnPartCumulative = 0;
+		let OwnPartCumulative = 0,
+			TargetLevels = GreatBuildings.Levels[EntityID]?.TargetLevels || [];
 
 		for (let i = StartLevel; i < EndLevel; i++) {
 			OwnPartCumulative += EigenNettos[i];
-			h.push('<tr>');
+			h.push(TargetLevels.includes(i + 1) ? '<tr class="bg-blue">' : '<tr>');
 			let UnlockTT = HasUnlockCosts && UnlockCosts[i]?.length ? Parts.GetUnlockTooltipHTML(UnlockCosts[i]) : '';
 			h.push('<td class="bright' + (UnlockTT ? ' pl-unlock-tooltip' : '') + '" style="white-space:nowrap"' + (UnlockTT ? ' data-original-title="' + FH.HTML.Tooltip(UnlockTT) + '"' : '') + '>' + i + ' → ' + (i + 1) + '</td>');
 			for (let s = 0; s < SpotCount; s++) {
