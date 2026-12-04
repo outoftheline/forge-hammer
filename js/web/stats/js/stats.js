@@ -875,7 +875,7 @@ let Stats = {
 			let days = (Stats.DatePickerTo - Stats.DatePickerFrom)/60/60/24/1000;
 
 			let matchingDB = 'statsUnitsD';
-			if (days <= 7) 
+			if (days <= IndexDB.GetKeepDays('hourlyStats'))
 				matchingDB = 'statsUnitsH';
 
 			data = await IndexDB.db[matchingDB].where('date').between(Stats.DatePickerFrom, Stats.DatePickerTo).sortBy('date');
@@ -929,7 +929,7 @@ let Stats = {
 			let days = (Stats.DatePickerTo - Stats.DatePickerFrom)/60/60/24/1000;
 
 			let matchingDB = 'statsTreasureClanD';
-			if (days <= 7) 
+			if (days <= IndexDB.GetKeepDays('hourlyStats'))
 				matchingDB = 'statsTreasureClanH';
 
 			data = await IndexDB.db[matchingDB].where('date').between(Stats.DatePickerFrom, Stats.DatePickerTo).sortBy('date');
@@ -963,7 +963,7 @@ let Stats = {
 			let days = (Stats.DatePickerTo - Stats.DatePickerFrom)/60/60/24/1000;
 
 			let matchingDB = 'statsTreasureClanD';
-			if (days <= 7) 
+			if (days <= IndexDB.GetKeepDays('hourlyStats'))
 				matchingDB = 'statsTreasureClanH';
 
 			data = await IndexDB.db[matchingDB].where('date').between(Stats.DatePickerFrom, Stats.DatePickerTo).sortBy('date');
@@ -1021,7 +1021,7 @@ let Stats = {
 			let days = (Stats.DatePickerTo - Stats.DatePickerFrom)/60/60/24/1000;
 
 			let matchingDB = 'statsTreasurePlayerD';
-			if (days <= 7) 
+			if (days <= IndexDB.GetKeepDays('hourlyStats'))
 				matchingDB = 'statsTreasurePlayerH';
 
 			data = await IndexDB.db[matchingDB].where('date').between(Stats.DatePickerFrom, Stats.DatePickerTo).sortBy('date');
@@ -1055,7 +1055,7 @@ let Stats = {
 			let days = (Stats.DatePickerTo - Stats.DatePickerFrom)/60/60/24/1000;
 
 			let matchingDB = 'statsTreasurePlayerD';
-			if (days <= 7) 
+			if (days <= IndexDB.GetKeepDays('hourlyStats'))
 				matchingDB = 'statsTreasurePlayerH';
 
 			data = await IndexDB.db[matchingDB].where('date').between(Stats.DatePickerFrom, Stats.DatePickerTo).sortBy('date');

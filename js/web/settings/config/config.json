@@ -256,6 +256,12 @@
 		"sort": 25
 	},
 	{
+		"name": "DataManagement",
+		"callback": "DataManagementView",
+		"group": "About",
+		"sort": 26
+	},
+	{
 		"name": "LoadBeta2",
 		"callback": "LoadBeta",
 		"group": "About",

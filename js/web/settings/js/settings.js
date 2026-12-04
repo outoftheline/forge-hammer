@@ -397,6 +397,144 @@ let Settings = {
 	},
 
 
+	DataManagementView: () => {
+		const optionsHtml = (options, selected) => options.map(days =>
+			`<option value="${days}"${days === selected ? ' selected' : ''}>${Settings.KeepLabel(days)}</option>`
+		).join('');
+
+		const rows = IndexDB.DataCategories.map(category => {
+			const current = IndexDB.GetKeepDays(category.id);
+
+			return `<tr data-id="${category.id}">
+				<td>${Settings.CategoryName(category.id)}</td>
+				<td class="text-right data-count">…</td>
+				<td><select class="setting-dropdown data-keep" data-current="${current}">${optionsHtml(category.options || IndexDB.KeepOptions, current)}</select></td>
+			</tr>`;
+		});
+
+		const cleanupCategories = IndexDB.DataCategories.map(category =>
+			`<option value="${category.id}">${Settings.CategoryName(category.id)}</option>`
+		);
+
+		setTimeout(Settings.FillDataCounts);
+
+		$('#SettingsBoxBody').off('change.dataManagement click.dataManagement')
+			.on('change.dataManagement', 'select.data-keep', async function () {
+				const $select = $(this),
+					id = $select.closest('tr').data('id'),
+					category = IndexDB.DataCategories.find(c => c.id === id),
+					oldDays = parseInt($select.data('current')),
+					days = parseInt($select.val()),
+					deletes = days > 0 && (oldDays === 0 || days < oldDays);
+
+				if (deletes && !window.confirm(FH.helper.str.Replacer(FH.t('Settings.DataManagement.ConfirmKeep'), {
+					category: Settings.CategoryName(id),
+					period: Settings.KeepLabel(days)
+				}))) {
+					return $select.val(oldDays);
+				}
+
+				IndexDB.SetKeepDays(id, days);
+				$select.data('current', days);
+
+				if (deletes) {
+					await IndexDB.CleanupCategory(category, days);
+					Settings.FillDataCounts();
+				}
+			})
+			.on('click.dataManagement', '.data-cleanup-button', async function () {
+				const id = $('#DataCleanupCategory').val(),
+					days = parseInt($('#DataCleanupPeriod').val()),
+					categories = IndexDB.DataCategories.filter(c => id === 'all' || c.id === id);
+
+				if (!window.confirm(FH.helper.str.Replacer(FH.t('Settings.DataManagement.ConfirmCleanup'), {
+					category: id === 'all' ? FH.t('Settings.DataManagement.AllCategories') : Settings.CategoryName(id),
+					period: Settings.KeepLabel(days)
+				}))) return;
+
+				$(this).prop('disabled', true);
+
+				for (const category of categories) {
+					await IndexDB.CleanupCategory(category, days);
+				}
+
+				$(this).prop('disabled', false);
+				Settings.FillDataCounts();
+
+				FH.HTML.ShowToastMsg({
+					head: FH.t('Settings.DataManagement.Title'),
+					text: FH.t('Settings.DataManagement.CleanupDone'),
+					type: 'success',
+					hideAfter: 4000
+				});
+			});
+
+		return `<table class="styled-table data-management">
+				<thead><tr>
+					<th>${FH.t('Settings.DataManagement.Data')}</th>
+					<th class="text-right">${FH.t('Settings.DataManagement.Entries')}</th>
+					<th class="tdmin">${FH.t('Settings.DataManagement.KeepFor')}</th>
+				</tr></thead>
+				<tbody>${rows.join('')}</tbody>
+			</table>
+			<h2>${FH.t('Settings.DataManagement.CleanupTitle')}</h2>
+			<p class="data-cleanup flex gap itemscenter">
+				<select class="setting-dropdown" id="DataCleanupCategory">
+					<option value="all">${FH.t('Settings.DataManagement.AllCategories')}</option>
+					${cleanupCategories.join('')}
+				</select>
+				${FH.t('Settings.DataManagement.OlderThan')}
+				<select class="setting-dropdown" id="DataCleanupPeriod">${optionsHtml(IndexDB.KeepOptions.filter(days => days > 0), 30)}</select>
+				<button class="btn btn-delete data-cleanup-button">${FH.t('Settings.DataManagement.CleanupButton')}</button>
+			</p>`;
+	},
+
+
+	/**
+	 * Number of entries of every data category
+	 */
+	FillDataCounts: async () => {
+		for (const category of IndexDB.DataCategories) {
+			const $count = $(`#SettingsBoxBody .data-management tr[data-id="${category.id}"] .data-count`),
+				db = category.db?.() ?? IndexDB.db;
+
+			if (!$count.length) return;
+			if (!db) {
+				$count.text('-');
+				continue;
+			}
+
+			let count = 0;
+
+			try {
+				for (const table of Object.keys(category.tables)) {
+					count += await db[table].count();
+				}
+			} catch (e) {
+				console.warn(`Forge Hammer: entries of "${category.id}" could not be counted`, e);
+				$count.text('-');
+				continue;
+			}
+
+			$count.text(count.toLocaleString());
+		}
+	},
+
+
+	CategoryName: (id) => {
+		const category = IndexDB.DataCategories.find(c => c.id === id);
+
+		return FH.t(category.name || 'Settings.DataManagement.Category.' + id);
+	},
+
+
+	KeepLabel: (days) => {
+		if (days === 0) return FH.t('Settings.DataManagement.Forever');
+
+		return moment.duration(days, 'days').humanize({d: 7, w: 4});
+	},
+
+
 	ExportSettings: () => {
 		let settings = {};
 
