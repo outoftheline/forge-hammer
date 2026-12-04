@@ -123,28 +123,30 @@ let shopAssist = {
 	
 	updateDialog: () => {
 		shopAssist.allTTContent = {};
-        if ($('#shopAssist').length === 0) return
+        if ($('#shopAssist').length === 0) return;
 
-		let h = `<table class="shopAssistTable foe-table" style="width:100%">`
 		let resources = "";
 		let newFilter = {};
+		
 		for (let res of shopAssist.shopMeta[shopAssist.storeId].resources) {
 			newFilter[res] = shopAssist.currencyfilter[res] ?? true;
 			resources += `<span class="shopResource ${newFilter[res]?"active":""} clickable" data-original-title="${FH.t('Boxes.ShopAssist.filterCurrency')}" data-currency="${res}">${FH.HTML.Format(FH.RessourceStock[res]||0)}${srcLinks.icons(res)}</span>`
 		}
 		shopAssist.currencyfilter = newFilter;
-		h += `<thead>
-				<tr>
-					<th colspan=5>
-						<input type="checkbox" id="shopAssistFav" class="clickable"><label for="shopAssistFav" class="clickable">&nbsp;${FH.t("Boxes.ShopAssist.onlyFavourites")}</label>
-						<input type="checkbox" id="shopAssistUnlock" class="clickable"><label for="shopAssistUnlock" class="clickable">&nbsp;${FH.t("Boxes.ShopAssist.onlyUnlocked")}</label>
-						<input type="text" id="shopAssistSearch" placeholder="${FH.t('General.Search')}">
-						<button id="shopAssistRateBuildings" class="btn btn-slim" data-original-title="${FH.t('Boxes.ShopAssist.RateBuildingsDesc')}">${FH.t('Boxes.ShopAssist.RateBuildings')}</button>
-					</th>
-					<th colspan=3>
-						${resources}
-					</th>
-				</tr>
+
+		let h = `<div class="flex between p5 dark-bg">
+			<div>
+				<input type="checkbox" id="shopAssistFav" class="clickable"><label for="shopAssistFav" class="clickable">&nbsp;${FH.t("Boxes.ShopAssist.onlyFavourites")}</label>
+				<input type="checkbox" id="shopAssistUnlock" class="clickable"><label for="shopAssistUnlock" class="clickable">&nbsp;${FH.t("Boxes.ShopAssist.onlyUnlocked")}</label>
+				<input type="text" id="shopAssistSearch" placeholder="${FH.t('General.Search')}">
+				<button id="shopAssistRateBuildings" class="btn btn-slim" data-original-title="${FH.t('Boxes.ShopAssist.RateBuildingsDesc')}">${FH.t('Boxes.ShopAssist.RateBuildings')}</button>
+			</div>
+			<div>
+				${resources}
+			</div>
+		</div>
+		<table class="shopAssistTable foe-table" style="width:100%">
+			<thead>
 				<tr>
 					<th>★</th>
 					<th></th>
