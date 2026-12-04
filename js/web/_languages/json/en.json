@@ -775,6 +775,7 @@
   "Boxes.InactivesSettings.Toggle": "Click to toggle:",
   "Boxes.Infobox.Filter": "Filter",
   "Boxes.Infobox.FilterAuction": "Auction",
+  "Boxes.Infobox.FilterFavorites": "Favorites only",
   "Boxes.Infobox.FilterGex": "GE",
   "Boxes.Infobox.FilterGuildFights": "GBG",
   "Boxes.Infobox.FilterLevel": "GB",
