@@ -57,6 +57,22 @@
 *   resources: Object,
 *   clandId: number
 * }
+* Structure of "statsGuildMembersD" DB
+* {
+*   date: Date,
+*   clanId: number,
+*   members: {
+*       [player_id]: {
+*           s: number, // ranking points
+*           b: number, // won battles
+*       }
+*   }
+* }
+* Structure of "statsBoostsD" DB
+* {
+*   date: Date,
+*   boosts: Object, // key - boost type (Boosts.Sums), value - sum with multipliers applied
+* }
 */
 
 /**
@@ -413,6 +429,12 @@ let IndexDB = {
         db.version(3).stores({
             buildingMeta: 'id, hash, json',
         });
+        db.version(4).stores({
+            statsGuildMembersD: 'date, clanId',
+        });
+        db.version(5).stores({
+            statsBoostsD: 'date',
+        });
     },
 
     /**
@@ -489,6 +511,16 @@ let IndexDB = {
         {
             id: 'dailyStats',
             tables: {statsUnitsD: 'date', statsTreasurePlayerD: 'date', statsTreasureClanD: 'date'},
+            def: 365
+        },
+        {
+            id: 'guildMembers',
+            tables: {statsGuildMembersD: 'date'},
+            def: 365
+        },
+        {
+            id: 'boosts',
+            tables: {statsBoostsD: 'date'},
             def: 365
         },
         {

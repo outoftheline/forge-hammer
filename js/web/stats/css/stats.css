@@ -107,51 +107,30 @@
 	background-repeat: no-repeat;
 	background-position: center;
 }
-#stats .tabs ul li.statsTreasurePlayerD a span {
-	background-image: url(../../x_img/resources.png);
-}
-#stats .tabs ul li.statsTreasureClanD a span {
-	background-image: url(../../x_img/guildGoods.png);
-}
-#stats .tabs ul li.statsUnitsD a span {
-	background-image: url(../../x_img/units.png);
-}
-#stats .tabs ul li.statsRewards a span {
-	background-image: url(../../x_img/event.png);
-}
-#stats .tabs ul li.statsGBGPlayers a span {
-	background-image: url(../../x_img/gbg.png);
-}
-#stats .tabs ul li.diplomatic_gifts a span {
-	background-image: url(../../x_img/diplomatic_gifts.png);
-}
-#stats .tabs ul li.spoils_of_war a span {
-	background-image: url(../../x_img/spoils_of_war.png);
-}
-#stats .tabs ul li.guildExpedition a span {
-	background-image: url(../../x_img/ge.png);
-}
-#stats .tabs ul li.battlegrounds_conquest a span {
-	background-image: url(../../x_img/gbg-gray.png);
-}
-#stats .tabs ul li.__event a span {
-	background-image: url(../../x_img/event.png);
-}
-#stats .tabs ul li.hidden_reward a span {
-	background-image: url(../../x_img/incident.png);
-}
-#stats .tabs ul li.pvp_arena a span {
-	background-image: url(../../x_img/pvp_arena.png);
-}
-#stats .tabs ul li.guild_raids a span {
-	background-image: url(../../x_img/guild_raids.png);
-}
-#stats .tabs ul li.shards a span {
-	background-image: url(../../x_img/shards.png);
-}
-#stats .tabs ul li.autoAid a span {
-	background-image: url(../../x_img/aid_goods.png);
-}
+#stats .tabs ul li.statsTreasurePlayerD a span { background-image: url(../../x_img/resources.png); }
+#stats .tabs ul li.statsTreasureClanD a span { background-image: url(../../x_img/guildGoods.png); }
+#stats .tabs ul li.statsUnitsD a span { background-image: url(../../x_img/units.png); }
+#stats .tabs ul li.statsRewards a span { background-image: url(../../x_img/event.png); }
+#stats .tabs ul li.statsGuild a span { background-image: url(../../x_img/guild.png); background-size: 80%; }
+#stats .tabs ul li.guildMemberScore a span { background-image: url(../../x_img/ranking.png); }
+#stats .tabs ul li.guildMemberBattles a span { background-image: url(../../x_img/fight.png); background-size: 80%; }
+#stats .tabs ul li.statsBoosts a span { background-image: url(../../x_img/prodboosts.png); }
+#stats .tabs ul li.boostsProduction a span { background-image: url(../../x_img/resources.png); }
+#stats .tabs ul li.boostsMilitary a span { background-image: url(../../x_img/units.png); }
+#stats .tabs ul li.boostsGBG a span { background-image: url(../../x_img/gbg-green.png); }
+#stats .tabs ul li.boostsGE a span { background-image: url(../../x_img/ge.png); }
+#stats .tabs ul li.boostsQI a span { background-image: url(../../x_img/qi.png); }
+#stats .tabs ul li.statsGBGPlayers a span { background-image: url(../../x_img/gbg.png); }
+#stats .tabs ul li.diplomatic_gifts a span { background-image: url(../../x_img/diplomatic_gifts.png); }
+#stats .tabs ul li.spoils_of_war a span { background-image: url(../../x_img/spoils_of_war.png); }
+#stats .tabs ul li.guildExpedition a span { background-image: url(../../x_img/ge.png); }
+#stats .tabs ul li.battlegrounds_conquest a span { background-image: url(../../x_img/gbg-gray.png); }
+#stats .tabs ul li.__event a span { background-image: url(../../x_img/event.png); }
+#stats .tabs ul li.hidden_reward a span { background-image: url(../../x_img/incident.png); }
+#stats .tabs ul li.pvp_arena a span { background-image: url(../../x_img/pvp_arena.png); }
+#stats .tabs ul li.guild_raids a span { background-image: url(../../x_img/guild_raids.png); }
+#stats .tabs ul li.shards a span { background-image: url(../../x_img/shards.png); }
+#stats .tabs ul li.autoAid a span { background-image: url(../../x_img/aid_goods.png); }
 
 #LowStock .options {
 	border: 3px solid transparent;

@@ -249,3 +249,18 @@
 #SettingsBoxBody .data-management tr[data-id="gbgActionLog"], #SettingsBoxBody .data-management tr[data-id="gbgLeaderboard"] {
 	display: none;
 }
+#SettingsBoxBody .data-management td:first-child::before {
+	content: '';
+	display: inline-block;
+	width: 20px;
+	height: 20px;
+	background: url(../../../../images/menu/stats.png) no-repeat center / contain;
+	margin-right: 5px;
+	vertical-align: middle;
+}
+#SettingsBoxBody .data-management tr[data-id="fpCollector"] td:first-child::before { background-image: url(../../../../images/menu/forgepoints.png); }
+#SettingsBoxBody .data-management tr[data-id="events"] td:first-child::before { background-image: url(../../../../images/menu/polivation.png); }
+#SettingsBoxBody .data-management tr[data-id="guildOverview"] td:first-child::before { background-image: url(../../../../images/menu/guildmemberstat.png); }
+#SettingsBoxBody .data-management tr[data-id="gbgHistory"] td:first-child::before { background-image: url(../../../../images/menu/gbg.png); }
+#SettingsBoxBody .data-management tr[data-id="qiHistory"] td:first-child::before { background-image: url(../../../../images/menu/qimap.png); }
+#SettingsBoxBody .data-management tr[data-id="gexStat"] td:first-child::before { background-image: url(../../../../images/menu/gex.png); }

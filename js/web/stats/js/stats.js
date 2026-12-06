@@ -228,6 +228,30 @@ FH.proxy.addHandler('ClanService', 'getTreasuryBag', async (data, postData) => {
 	StockAlarm.checkTreasury();
 });
 
+// Guild member ranking points and battles log
+FH.proxy.addHandler('ClanService', 'getOwnClanData', async (data, postData) => {
+	const r = data.responseData;
+	if (!r?.id || !Array.isArray(r.members)) {
+		return;
+	}
+
+	const members = r.members.reduce((acc, it) => {
+		acc[it.player_id] = {
+			s: it.score || 0,
+			b: it.won_battles || 0
+		};
+		return acc;
+	}, {});
+
+	await IndexDB.getDB();
+
+	await IndexDB.db.statsGuildMembersD.put({
+		date: moment().startOf('day').toDate(),
+		clanId: r.id,
+		members
+	});
+});
+
 // Player Army log
 FH.proxy.addHandler('ArmyUnitManagementService', 'getArmyInfo', async (data, postData) => {
 	if (FH.ActiveMap !== 'main') {
@@ -328,11 +352,22 @@ let Stats = {
 	rewardSources: ['statsRewards'],
 	rewardSourcesGroupedByType: ['autoAid'], // reward source tabs where resources are summed up per subtype
 	gbgSources: [],
+	guildMemberSources: ['guildMemberScore', 'guildMemberBattles'],
+	boostSources: {
+		boostsProduction: ['forge_points_production', 'goods_production', 'special_goods_production', 'guild_goods_production', 'coin_production', 'supply_production', 'medal_production', 'contribution_boost', 'contribution_boost_gold'],
+		boostsQI: ['guild_raids-att_boost_attacker', 'guild_raids-def_boost_attacker', 'guild_raids-att_boost_defender', 'guild_raids-def_boost_defender', 'guild_raids_action_points_collection', 'guild_raids_action_points_capacity', 'guild_raids_coins_production', 'guild_raids_supplies_production', 'guild_raids_coins_start', 'guild_raids_supplies_start', 'guild_raids_goods_start', 'guild_raids_units_start'],
+		boostsMilitary: ['att_boost_attacker', 'def_boost_attacker', 'att_boost_defender', 'def_boost_defender', 'critical_hit_chance'],
+		boostsGBG: ['battleground-att_boost_attacker', 'battleground-def_boost_attacker', 'battleground-att_boost_defender', 'battleground-def_boost_defender'],
+		boostsGE: ['guild_expedition-att_boost_attacker', 'guild_expedition-def_boost_attacker', 'guild_expedition-att_boost_defender', 'guild_expedition-def_boost_defender'],
+	},
 	isSelectedPlayerSources: () => Stats.playerSources.includes(Stats.state.source),
 	isSelectedTreasureSources: () => Stats.treasureSources.includes(Stats.state.source),
 	isSelectedUnitSources: () => Stats.unitSources.includes(Stats.state.source),
 	isSelectedRewardSources: () => Stats.rewardSources.includes(Stats.state.source),
 	isSelectedGBGSources: () => Stats.gbgSources.includes(Stats.state.source),
+	isSelectedGuildMemberSources: () => Stats.guildMemberSources.includes(Stats.state.source),
+	isSelectedGuildSources: () => Stats.isSelectedTreasureSources() || Stats.isSelectedGuildMemberSources(),
+	isSelectedBoostSources: () => Object.hasOwn(Stats.boostSources, Stats.state.source),
 
 
 	/**
@@ -352,9 +387,12 @@ let Stats = {
 			//moment.locale(18n('Local'));
 			FH.HTML.AddCssFile('stats');
 			FH.HTML.AddCssFile('unit');
+
+			$('#stats').on('click', '#statsclose', Stats.Destroy);
 		}
 		else if (!event)
 		{
+			Stats.Destroy();
 			FH.HTML.CloseOpenBox('stats');
 			return;
 		}
@@ -404,10 +442,13 @@ let Stats = {
 					break;
 
 				case 'selectSource':
-					const isChangedToUnit = Stats.unitSources.includes(value) && !Stats.isSelectedUnitSources();
-					const isChangedToPlayerSource = ['statsTreasurePlayerH', 'statsTreasurePlayerD'].includes(value) && !Stats.isSelectedPlayerSources();
-					const isChangedToClanTreasure = ['statsTreasureClanH', 'statsTreasureClanD'].includes(value) && !Stats.isSelectedTreasureSources();
-					const isChangedToReward = Stats.rewardSources.includes(value) && !Stats.isSelectedRewardSources();
+					const source = value === 'statsGuild' ? (Stats.isSelectedGuildSources() ? Stats.state.source : 'statsTreasureClanD')
+						: value === 'statsBoosts' ? (Stats.isSelectedBoostSources() ? Stats.state.source : 'boostsProduction')
+						: value;
+					const isChangedToUnit = Stats.unitSources.includes(source) && !Stats.isSelectedUnitSources();
+					const isChangedToPlayerSource = ['statsTreasurePlayerH', 'statsTreasurePlayerD'].includes(source) && !Stats.isSelectedPlayerSources();
+					const isChangedToClanTreasure = ['statsTreasureClanH', 'statsTreasureClanD'].includes(source) && !Stats.isSelectedTreasureSources();
+					const isChangedToReward = Stats.rewardSources.includes(source) && !Stats.isSelectedRewardSources();
 
 					if (isChangedToUnit) {
 						// if Changed to units than select all eras by default
@@ -434,7 +475,7 @@ let Stats = {
 
 					}
 
-					Stats.state.source = value || 'statsTreasurePlayerD';
+					Stats.state.source = source || 'statsTreasurePlayerD';
 					break;
 
 				case 'setChartType':
@@ -456,9 +497,15 @@ let Stats = {
 	},
 
 
-	/**
-	 * Remove previous data-table
-	 */
+	Destroy: () => {
+		Stats._chartInstance?.destroy();
+		Stats._chartInstance = null;
+		Stats._lastSeries = null;
+		Stats.DatePickerObj?.destroy();
+		Stats.DatePickerObj = null;
+	},
+
+
 	RemoveTable: () => {
 		$('.stats-data-table').remove();
 	},
@@ -628,30 +675,37 @@ let Stats = {
 			dataType: 'renormalizeToggle',
 		});
 
-		const sourceBtns = [
-			'statsTreasurePlayerD',
-			'statsTreasureClanD',
-			'statsUnitsD',
-			'statsRewards'
-		].map(source => Stats.RenderTab({
-			name: FH.t('Boxes.Stats.BtnSource.' + source),
-			title: FH.t('Boxes.Stats.SourceTitle.' + source),
-			isActive: Stats.state.source === source,
-			dataType: 'selectSource',
-			value: source
-		}));
+		const renderSourceTabs = (sources) => `<div class="tabs">
+				<ul class="horizontal">
+				${sources.map(source => Stats.RenderTab({
+					title: FH.t('Boxes.Stats.SourceTitle.' + source),
+					isActive: source === 'statsGuild' ? Stats.isSelectedGuildSources()
+						: source === 'statsBoosts' ? Stats.isSelectedBoostSources()
+						: Stats.state.source === source,
+					dataType: 'selectSource',
+					value: source
+				})).join('')}
+				</ul>
+			</div>`;
 
 		const chartTypes = ['line', 'delta'].map(it => Stats.RenderButton({
 			name: FH.t('Boxes.Stats.BtnChartType.' + it),
 			title: FH.t('Boxes.Stats.BtnChartTypeTitle.' + it),
 			isActive: Stats.state.chartType === it,
 			dataType: 'setChartType',
-			disabled: !Stats.isSelectedPlayerSources() && !Stats.isSelectedTreasureSources() && !Stats.isSelectedUnitSources(),
+			disabled: Stats.isSelectedRewardSources(),
 			value: it
 		}));
 
 		let moreOptions = ``;
-		if (Stats.isSelectedRewardSources()) {
+		if (Stats.isSelectedGuildMemberSources() || Stats.isSelectedBoostSources()) {
+			moreOptions = `<div class="option-era-dropdown" style="visibility:hidden">${Stats.RenderEraSwitchers()}</div>
+			<div class="option-era-wrap text-center" style="visibility:hidden"><span class="btn-group">${btnSelectAllEra}${btnSelectMyEra}${Technologies.EraNames[FH.CurrentEraID + 1] ? btnSelectNextEra : ''}${FH.CurrentEraID > 2 ? btnSelectTwoLastEra : ''}${btnSelectAll}${btnSelectNoEra}</span></div>
+			<div class="option-chart-type-wrap text-center">
+				<span class="btn-group">${chartTypes.join('')}</span>
+			</div>`;
+		}
+		else if (Stats.isSelectedRewardSources()) {
 			const btnsRewardSelect = [
 				'hidden_reward', //incidents
 				'__event', //event rewards
@@ -664,7 +718,6 @@ let Stats = {
 				'autoAid', // Anything from aiding
 				'shards', //Flying Island
 			].map(it => Stats.RenderTab({
-				name: FH.t('Boxes.Stats.Rewards.Source.' + it),
 				title: FH.t('Boxes.Stats.Rewards.SourceTitle.' + it),
 				isActive: Stats.state.rewardSource === it,
 				dataType: 'setRewardSource',
@@ -702,11 +755,9 @@ let Stats = {
 		}
 
 
-		return `<div class="tabs">
-					<ul class="horizontal">
-					${sourceBtns.join('')}
-					</ul>
-				</div>`
+		return renderSourceTabs(['statsTreasurePlayerD', 'statsBoosts', 'statsUnitsD', 'statsRewards', 'statsGuild'])
+				+ (Stats.isSelectedGuildSources() ? renderSourceTabs(['statsTreasureClanD', ...Stats.guildMemberSources]) : '')
+				+ (Stats.isSelectedBoostSources() ? renderSourceTabs(Object.keys(Stats.boostSources)) : '')
 				+ moreOptions;
 	},
 
@@ -819,7 +870,6 @@ let Stats = {
 	/**
 	 * Render a tab
 	 *
-	 * @param name		Name
 	 * @param isActive	Activated
 	 * @param dataType	Typ
 	 * @param value		Default Value
@@ -827,7 +877,7 @@ let Stats = {
 	 * @param disabled	Disabled button
 	 * @returns {string}
 	 */
-	RenderTab: ({ name, isActive, dataType, value, title, disabled }) => `<li ${disabled ? 'disabled' : ''} class="${value} ${!disabled && isActive ? 'active' : ''}" data-type="${dataType}" data-value="${value}" title="${(title || '').replace(/"/g, '&quot;')}"><a><span>&nbsp;</span></a></li>`,
+	RenderTab: ({ isActive, dataType, value, title, disabled }) => `<li ${disabled ? 'disabled' : ''} class="${value} ${!disabled && isActive ? 'active' : ''}" data-type="${dataType}" data-value="${value}" title="${(title || '').replace(/"/g, '&quot;')}"><a><span>&nbsp;</span></a></li>`,
 
 
 	/**
@@ -855,6 +905,20 @@ let Stats = {
 			} else {
 				return await Stats.updateCommonChart(Stats.applyDeltaToSeriesIfNeed(await Stats.createPlayerSourcesSeries()));
 			}
+		}
+
+		if (Stats.isSelectedGuildMemberSources()) {
+			return await Stats.updateCommonChart(Stats.applyDeltaToSeriesIfNeed(await Stats.createGuildMemberSeries()));
+		}
+
+		if (Stats.isSelectedBoostSources()) {
+			const data = await IndexDB.db.statsBoostsD.orderBy('date').toArray();
+			const series = Stats.boostSources[Stats.state.source].map(boost => ({
+				name: FH.t(/^(.*-)?(att|def)_boost_/.test(boost) ? 'Boxes.Productions.' + boost.replace(/^.*-/, '') : 'XPlan.Compare.Boost.' + boost),
+				data: data.filter(it => it.boosts[boost] !== undefined).map(it => [+it.date, it.boosts[boost]]),
+			})).filter(it => it.data.length);
+
+			return await Stats.updateCommonChart(Stats.applyDeltaToSeriesIfNeed({series}));
 		}
 
 		if (Stats.isSelectedRewardSources) {
@@ -1102,6 +1166,25 @@ let Stats = {
 	},
 
 
+	// Ranking points or won battles per guild member, sorted by latest value
+	createGuildMemberSeries: async () => {
+		const key = Stats.state.source === 'guildMemberBattles' ? 'b' : 's';
+		const data = FH.Guild.ID ? await IndexDB.db.statsGuildMembersD.where('clanId').equals(FH.Guild.ID).sortBy('date') : [];
+		const currentMembers = GuildMemberStat.db ? await GuildMemberStat.db.player.where({ deleted: 0 }).toArray() : [];
+
+		const series = currentMembers.map(member => ({
+			name: member.name,
+			avatarUrl: member.avatar ? srcLinks.GetPortrait(member.avatar) : '',
+			data: data.filter(it => it.members[member.player_id]).map(it => [+it.date, it.members[member.player_id][key]]),
+		})).filter(it => it.data.length).sort((a, b) => b.data.at(-1)[1] - a.data.at(-1)[1]);
+
+		return {
+			series,
+			colors: series.map((it, index) => `hsl(${(index * 137.5) % 360}, 65%, 55%)`),
+		};
+	},
+
+
 	/**
 	 * Calculate diff between points and use it as 'y', change chartType to 'bar'
 	 *
@@ -1125,7 +1208,7 @@ let Stats = {
 				return s;
 			});
 			series = series.filter(s => (s.data?.length | 0) > 0);
-		} else if (Stats.state.isRenormalize) {
+		} else if (Stats.state.isRenormalize && (Stats.isSelectedPlayerSources() || Stats.isSelectedTreasureSources())) {
 			series = series.map(s => {
 				let vals = s.data.map(x=>x[1])
 				let min = Math.min(...vals);
