@@ -61,13 +61,13 @@
     --input-color: #3a2210;
     --input-border: 1px solid #351f0f;
 
-	--tabs-bg: linear-gradient(#351e0a, #241a10);
-	--text-tab: #98a096;
+	--tabs-bg: linear-gradient(#412706, #341e07);
+	--text-tab: #b9b1a1;
 	--tabs-bg-active: linear-gradient(#cfbcad, #beaa97);
 	--tabs-bg-shadow: none;
 	--tabs-bg-shadow-active: none;
 	--tabs-border: 2px solid #beaa97;
-	--text-tab-active: #3b2a09;
+	--text-tab-active: #2c1f06;
 	--border-tab: #beaa97;
 	--border-tab-vertical: linear-gradient(45deg,#522e0d, var(--text-darker)) 10;
 

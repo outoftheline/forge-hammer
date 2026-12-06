@@ -1806,7 +1806,7 @@
   "Settings.DeleteLegacyData.Title": "Delete old FoE Helper data",
   "Settings.DataManagement.AllCategories": "All data",
   "Settings.DataManagement.Category.boosts": "Statistics: boosts",
-  "Settings.DataManagement.Category.dailyStats": "Statistics: units and treasury",
+  "Settings.DataManagement.Category.dailyStats": "Statistics: resources, units & treasury",
   "Settings.DataManagement.Category.events": "Events (Motivate/Polish Tracker, Trades)",
   "Settings.DataManagement.Category.gbgActionLog": "GBG Action log",
   "Settings.DataManagement.Category.gbgLeaderboard": "GBG leaderboard statistics",

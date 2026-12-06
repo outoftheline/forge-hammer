@@ -1798,7 +1798,7 @@
   "Settings.DeleteLegacyData.Title": "Alte FoE Helper Daten löschen",
   "Settings.DataManagement.AllCategories": "Alle Daten",
   "Settings.DataManagement.Category.boosts": "Statistiken: Boosts",
-  "Settings.DataManagement.Category.dailyStats": "Statistiken: Einheiten & Gildenkasse",
+  "Settings.DataManagement.Category.dailyStats": "Statistiken: Resourcen, Einheiten & Gildenkasse",
   "Settings.DataManagement.Category.events": "Ereignisse (Moppelassistent/Handel)",
   "Settings.DataManagement.Category.gbgActionLog": "GG Aktionslog",
   "Settings.DataManagement.Category.gbgLeaderboard": "GG Ranglisten Statistiken",
