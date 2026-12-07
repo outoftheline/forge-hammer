@@ -634,7 +634,7 @@ let ShopLog = {
 		for (let entry of log) {
 			if (ShopLog.shopFilter !== "all" && entry.shopId !== ShopLog.shopFilter) continue;
 			o += `<tr>
-				<td exportvalue="${moment(entry.date).format('YYYY-MM-DD HH:mm:ss')}">${FH.DateFormat.format(entry.date, 'dateTimeShort')}</td>
+				<td exportvalue="${moment(entry.date).format('YYYY-MM-DD HH:mm:ss')}">${FH.DateFormat.format(entry.date, 'dateTimeLong')}</td>
 				<td>${entry.shopName}</td>
 				<td>${entry.reward.name}</td>
 				<td class="text-right" exportvalue="${entry.amount}">${FH.HTML.Format(entry.amount)}x</td>
