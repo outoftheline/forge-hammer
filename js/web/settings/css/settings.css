@@ -258,6 +258,7 @@
 	margin-right: 5px;
 	vertical-align: middle;
 }
+#SettingsBoxBody .data-management tr[data-id="shopLog"] td:first-child::before { background-image: url(../../../../images/menu/store.png); }
 #SettingsBoxBody .data-management tr[data-id="fpCollector"] td:first-child::before { background-image: url(../../../../images/menu/forgepoints.png); }
 #SettingsBoxBody .data-management tr[data-id="events"] td:first-child::before { background-image: url(../../../../images/menu/polivation.png); }
 #SettingsBoxBody .data-management tr[data-id="guildOverview"] td:first-child::before { background-image: url(../../../../images/menu/guildmemberstat.png); }

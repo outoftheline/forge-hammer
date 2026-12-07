@@ -352,8 +352,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		}
 	});
 
-	// --------------------------------------------------------------------------------------------------
-	// Player- und Gilden-ID setzen
+
 	FH.proxy.addHandler('StartupService', 'getData', (data, postData) => {
         	
 		moment.locale(FH.t('Local'));
@@ -362,7 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			e.preventDefault();
 		});
 
-		// Player-ID, Gilden-ID und Name setzen
+		// set Player-ID, Guild-ID and name
 		Main.StartUp(data.responseData.user_data);
 
 		// check if DB exists
@@ -394,14 +393,10 @@ document.addEventListener("DOMContentLoaded", function () {
 			Object.keys(vals).reduce((a, b) => vals[a] > vals[b] ? a : b)
 		);
 
-		// Alle Gebäude sichern
 		FH.LastMapPlayerID = FH.Player.ID;
 		Main.CityMapData = Object.assign({}, ...data.responseData.city_map.entities.map((x) => ({ [x.id]: x })));
-		// Main.SetArkBonus2();
-		// Güterliste
-		FH.Goods.List = data.responseData.goodsList
+		FH.Goods.List = data.responseData.goodsList;
 
-		// freigeschaltete Erweiterungen sichern
 		CityMap.Main.unlockedAreas = data.responseData.city_map.unlocked_areas;
 		CityMap.Main.blockedAreas = data.responseData.city_map.blocked_areas;
 

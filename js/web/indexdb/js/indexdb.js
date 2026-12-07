@@ -73,6 +73,17 @@
 *   date: Date,
 *   boosts: Object, // key - boost type (Boosts.Sums), value - sum with multipliers applied
 * }
+* Structure of "shopLog" DB
+* {
+*   id: number, // auto increment
+*   date: Date,
+*   shopId: string,
+*   shopName: string,
+*   slotId: string,
+*   reward: {id: string, name: string, amount: number}, // amount per purchase
+*   amount: number, // purchases made with this request
+*   costs: Object, // key - resource, value - total paid (discount applied)
+* }
 */
 
 /**
@@ -435,6 +446,9 @@ let IndexDB = {
         db.version(5).stores({
             statsBoostsD: 'date',
         });
+        db.version(6).stores({
+            shopLog: '++id, date, shopId',
+        });
     },
 
     /**
@@ -505,7 +519,7 @@ let IndexDB = {
         {
             id: 'hourlyStats',
             tables: {statsUnitsH: 'date', statsTreasurePlayerH: 'date', statsTreasureClanH: 'date'},
-            def: 7,
+            def: 14,
             options: [1, 7, 14, 30, 60]
         },
         {
@@ -526,6 +540,11 @@ let IndexDB = {
         {
             id: 'rewards',
             tables: {statsRewards: 'date'},
+            def: 365
+        },
+        {
+            id: 'shopLog',
+            tables: {shopLog: 'date'},
             def: 365
         },
         {
@@ -572,7 +591,7 @@ let IndexDB = {
             db: () => typeof GuildFights !== 'undefined' && GuildFights.db,
             tables: {history: 'gbground', guildHistory: 'gbground'},
             type: 'unix',
-            def: 0
+            def: 730
         },
         {
             id: 'qiHistory',

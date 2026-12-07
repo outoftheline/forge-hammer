@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
  */
 
@@ -21,12 +22,29 @@ FH.proxy.addHandler('ItemStoreService', 'getStore', (data, postData) => {
 	shopAssist.Show();
 });
 
-FH.proxy.addHandler('ItemStoreService', 'purchaseSlot', (data, postData) => {
-	let i = shopAssist.slots.findIndex(x=>x.slotId === data.responseData.slot.slotId);
-	shopAssist.slots[i] = data.responseData.slot;
+FH.proxy.addHandler('ItemStoreService', 'purchaseSlot', async (data, postData) => {
+	let slot = data.responseData.slot;
+	let i = shopAssist.slots.findIndex(x=>x.slotId === slot.slotId);
+	// response holds the costs of the next purchase for increasingCosts, so the costs paid come from the slot before the purchase
+	let paidSlot = shopAssist.slots[i] || slot;
+	// requestData: [shopId, slotId, amount]
+	let amount = postData?.find(x => x.requestMethod === "purchaseSlot" && x.requestData?.[1] === slot.slotId)?.requestData?.[2] || 1;
+	let entry = {
+		date: new Date(),
+		shopId: data.responseData.id,
+		shopName: shopAssist.shopMeta?.[data.responseData.id]?.name || data.responseData.id,
+		slotId: slot.slotId,
+		reward: {id: slot.reward.id, name: slot.reward.name, amount: slot.reward.amount || 1},
+		amount: amount,
+		costs: Object.fromEntries(Object.entries(paidSlot.baseCost?.resources || {}).map(([res, cost]) => [res, amount * Math.ceil(cost*(1-(paidSlot.discount||0)))]))
+	};
 
-	if ($('#shopAssist').length === 0) return;
-	shopAssist.Show();
+	shopAssist.slots[i] = slot;
+	if ($('#shopAssist').length > 0) shopAssist.Show();
+
+	await IndexDB.getDB();
+	await IndexDB.db.shopLog.add(entry);
+	if ($('#shopLog').length > 0) ShopLog.BuildContent();
 });
 
 FH.proxy.addHandler('ItemStoreService', 'refreshStore', (data, postData) => {
@@ -140,6 +158,7 @@ let shopAssist = {
 				<input type="checkbox" id="shopAssistUnlock" class="clickable"><label for="shopAssistUnlock" class="clickable">&nbsp;${FH.t("Boxes.ShopAssist.onlyUnlocked")}</label>
 				<input type="text" id="shopAssistSearch" placeholder="${FH.t('General.Search')}">
 				<button id="shopAssistRateBuildings" class="btn btn-slim" data-original-title="${FH.t('Boxes.ShopAssist.RateBuildingsDesc')}">${FH.t('Boxes.ShopAssist.RateBuildings')}</button>
+				<button id="openShopLog" class="btn btn-slim">${FH.t('Boxes.ShopLog.Title')}</button>
 			</div>
 			<div>
 				${resources}
@@ -402,6 +421,9 @@ let shopAssist = {
 		$("#shopAssistRateBuildings").off().on("click",function(){
 			Productions.addAdditionalBuildings(shopAssist.getAllBuildingIds());
 		});
+		$("#openShopLog").off().on("click",function(){
+			ShopLog.Show();
+		});
 		$(".shopFavourite").on("click",function(e){
 			let id = e.currentTarget.dataset.id;
 			if (!shopAssist.favourites?.[shopAssist.storeId]) shopAssist.favourites[shopAssist.storeId] = {}
@@ -564,5 +586,75 @@ let shopAssist = {
 		$(`#shopAssistSettingsBox`).remove();
     },
 };
+
 FH.Tooltips.addCallback('shopAssistSingle', shopAssist.TT);
 FH.Tooltips.addCallback('shopAssistAll', shopAssist.allTT);
+
+let ShopLog = {
+	shopFilter: "all",
+
+	Show: () => {
+        if ($('#shopLog').length === 0) {
+			FH.HTML.Box({
+				id: 'shopLog',
+				title: FH.t('Boxes.ShopLog.Title'),
+				auto_close: true,
+				dragdrop: true,
+				minimize: true,
+				resize : true,
+				settings: ShopLog.ShowSettings,
+			});
+		}
+		
+		ShopLog.BuildContent();
+    },
+
+	BuildContent: async () => {
+		await IndexDB.getDB();
+		let log = await IndexDB.db.shopLog.orderBy('date').reverse().toArray();
+
+		let shops = Object.fromEntries(log.map(x => [x.shopId, x.shopName]));
+		if (!shops[ShopLog.shopFilter]) ShopLog.shopFilter = "all";
+
+		let o = `<div class="p5 dark-bg">
+			<select id="shopLogFilter" class="clickable">
+				<option value="all">${FH.t('Boxes.ShopLog.AllShops')}</option>
+				${Object.entries(shops).map(([id, name]) => `<option value="${id}" ${id === ShopLog.shopFilter ? "selected" : ""}>${name}</option>`).join("")}
+			</select>
+		</div>
+		<table class="foe-table exportable" style="width:100%">
+			<thead><tr>
+				<th data-export="${FH.t('General.Date')}">${FH.t('General.Date')}</th>
+				<th data-export="${FH.t('Boxes.ShopLog.Shop')}">${FH.t('Boxes.ShopLog.Shop')}</th>
+				<th data-export="${FH.t('Boxes.ShopAssist.Item')}">${FH.t('Boxes.ShopAssist.Item')}</th>
+				<th data-export="${FH.t('Boxes.ShopLog.Amount')}">${FH.t('Boxes.ShopLog.Amount')}</th>
+				<th data-export="${FH.t('Boxes.ShopAssist.Costs')}">${FH.t('Boxes.ShopAssist.Costs')}</th>
+			</tr></thead>
+		<tbody>`;
+		for (let entry of log) {
+			if (ShopLog.shopFilter !== "all" && entry.shopId !== ShopLog.shopFilter) continue;
+			o += `<tr>
+				<td exportvalue="${moment(entry.date).format('YYYY-MM-DD HH:mm:ss')}">${FH.DateFormat.format(entry.date, 'dateTimeShort')}</td>
+				<td>${entry.shopName}</td>
+				<td>${entry.reward.name}</td>
+				<td class="text-right" exportvalue="${entry.amount}">${FH.HTML.Format(entry.amount)}x</td>
+				<td class="text-right" exportvalue="${Object.entries(entry.costs).map(([res, cost]) => cost + " " + res).join(", ")}">${Object.entries(entry.costs).map(([res, cost]) => `<div>${FH.HTML.Format(cost)}${srcLinks.icons(res)}</div>`).join("")}</td>
+			</tr>`;
+		}
+		o += `</tbody></table>`;
+		$(`#shopLogBody`).html(o);
+
+		$("#shopLogFilter").on("change", function () {
+			ShopLog.shopFilter = this.value;
+			ShopLog.BuildContent();
+		});
+	},
+
+	ShowSettings: () => {
+		let h = `<p class="text-left">${FH.t('Boxes.General.Export')}: 
+		<button class="btn" onclick="FH.HTML.ExportTable($('#shopLogBody').find('.foe-table.exportable'), 'csv', 'ShopLog')">CSV</button>
+		<button class="btn" onclick="FH.HTML.ExportTable($('#shopLogBody').find('.foe-table.exportable'), 'json', 'ShopLog')">JSON</button>
+		</p>`;
+		$('#shopLogSettingsBox').html(h);
+	}
+};
