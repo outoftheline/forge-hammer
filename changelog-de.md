@@ -1,5 +1,22 @@
 # Changelog
 
+## Version 1.14.0
+### Neu
+- Statistiken: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde
+- Einstellungen: Es gibt einen neuen Punkt "Datenverwaltung", wo man einstellen kann wie lange einzelne Daten gespeichert werden sollen
+- Shop-Log: Erfasst alle Käufe in den Item-Shops
+- Die Spanische Sprachversion ist Dank Zelda-Sky jetzt verfügbar - lieben Dank!
+
+### Update
+- LG Rechner: Die neue Funktion Plätze mit einem Klick zu "sichern" ist jetzt nicht mehr komplett versteckt
+- LG Level Kosten: Bei einigen LG werden jetzt Reihen mit Prozentpunkt-Erhöhungen hervorgehoben
+- Statistiken: Auto-Helfen und GG-Münzen werden jetzt nach Typ zusammengefasst
+
+### Bugfixes
+- Stadtübersicht: Gebäude, die auf neuen Erweiterungen platziert wurden, wurden nicht angezeigt
+
+---
+
 ## Version 1.13.0
 ### Neu
 - Aussehen: Happy Holidays!

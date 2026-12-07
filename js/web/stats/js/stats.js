@@ -350,7 +350,7 @@ let Stats = {
 	treasureSources: ['statsTreasureClanH', 'statsTreasureClanD'],
 	unitSources: ['statsUnitsH', 'statsUnitsD'],
 	rewardSources: ['statsRewards'],
-	rewardSourcesGroupedByType: ['autoAid'], // reward source tabs where resources are summed up per subtype
+	rewardSourcesGroupedByType: ['autoAid', 'battlegrounds_conquest'], // reward source tabs where resources are summed up per subtype
 	gbgSources: [],
 	guildMemberSources: ['guildMemberScore', 'guildMemberBattles'],
 	boostSources: {

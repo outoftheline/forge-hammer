@@ -627,7 +627,7 @@ let ShopLog = {
 				<th data-export="${FH.t('General.Date')}">${FH.t('General.Date')}</th>
 				<th data-export="${FH.t('Boxes.ShopLog.Shop')}">${FH.t('Boxes.ShopLog.Shop')}</th>
 				<th data-export="${FH.t('Boxes.ShopAssist.Item')}">${FH.t('Boxes.ShopAssist.Item')}</th>
-				<th data-export="${FH.t('Boxes.ShopLog.Amount')}">${FH.t('Boxes.ShopLog.Amount')}</th>
+				<th class="tdmin" data-export="${FH.t('Boxes.ShopLog.Amount')}">${FH.t('Boxes.ShopLog.Amount')}</th>
 				<th data-export="${FH.t('Boxes.ShopAssist.Costs')}">${FH.t('Boxes.ShopAssist.Costs')}</th>
 			</tr></thead>
 		<tbody>`;
