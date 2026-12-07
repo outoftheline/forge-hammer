@@ -1057,7 +1057,7 @@ let Main = {
 			FH.HTML.ShowToastMsg({
 				show: true,
 				head: FH.t('Menu.NewVersion.Title'),
-				text: FH.t('Menu.NewVersion.Desc') + ' <a href="https://github.com/outoftheline/forge-hammer/blob/main/changelog-en.md" target="_blank">ChangeLog</a>',
+				text: FH.t('Menu.NewVersion.Desc') + ' <a class="clickable" onclick="Settings.BuildBox(1, 2)">ChangeLog</a>',
 				type: 'success',
 				allowToastClose: true,
 				hideAfter: 30000,

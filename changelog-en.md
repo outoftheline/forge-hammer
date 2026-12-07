@@ -1,13 +1,14 @@
 # Changelog
 
 ## Version 1.14.0
-### Neu
+### New
 - Stats: More data tracked: own boosts and guild member ranking points + battles
 - Settings: Added "Data management" where you can customize how long entries should be stored
+- Settings: Added "Latest Updates", so you can read about changes directly in the extension
 - Shop Log: Track all item store purchases
 - The Spanish translations have received a massive update thanks to Zelda-Sky!
 
-### Update
+### Updated
 - GB Calculator: The new functionality to lock spots that haven't fully been paid is now actually visible
 - GB level costs: Added some row highlighting to a few GBs to easily see important stat increases
 - Stats: Auto-Aid and GBG Coins are now summed up by type

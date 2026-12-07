@@ -54,7 +54,8 @@
 		"js/foeproxy.js",
 		"planner/*.html",
 		"planner/*.js",
-		"planner/*.css"
+		"planner/*.css",
+		"changelog-*.md"
 	],
 
 	"content_scripts": [

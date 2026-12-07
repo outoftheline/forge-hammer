@@ -259,9 +259,39 @@
 	vertical-align: middle;
 }
 #SettingsBoxBody .data-management tr[data-id="shopLog"] td:first-child::before { background-image: url(../../../../images/menu/store.png); }
+#SettingsBoxBody .data-management tr[data-id="rewards"] td:first-child::before { background-image: url(../../x_img/event.png); }
 #SettingsBoxBody .data-management tr[data-id="fpCollector"] td:first-child::before { background-image: url(../../../../images/menu/forgepoints.png); }
 #SettingsBoxBody .data-management tr[data-id="events"] td:first-child::before { background-image: url(../../../../images/menu/polivation.png); }
 #SettingsBoxBody .data-management tr[data-id="guildOverview"] td:first-child::before { background-image: url(../../../../images/menu/guildmemberstat.png); }
 #SettingsBoxBody .data-management tr[data-id="gbgHistory"] td:first-child::before { background-image: url(../../../../images/menu/gbg.png); }
 #SettingsBoxBody .data-management tr[data-id="qiHistory"] td:first-child::before { background-image: url(../../../../images/menu/qimap.png); }
 #SettingsBoxBody .data-management tr[data-id="gexStat"] td:first-child::before { background-image: url(../../../../images/menu/gex.png); }
+
+#changelog-content {
+	line-height: 150%;
+	user-select: text;
+}
+#changelog-content h2 {
+	text-transform: uppercase;
+	letter-spacing: 1px;
+}
+
+#changelog-content h3 {
+	font-size: 100%;
+	font-weight: 700;
+	margin: 8px 0 3px;
+}
+
+#changelog-content ul {
+	margin: 0 0 7px;
+}
+
+#changelog-content ul + h2 {
+	margin-top: 20px;
+	border-top: 2px solid var(--border-medium);
+	padding-top: 15px;
+}
+
+#changelog-content li {
+	margin-bottom: 3px;
+}

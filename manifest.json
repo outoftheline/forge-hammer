@@ -37,7 +37,8 @@
 				"css/*",
 				"images/*",
 				"content/*",
-				"planner/*"
+				"planner/*",
+				"changelog-*.md"
 			],
 			"matches": [ "https://*/*" ]
 		}

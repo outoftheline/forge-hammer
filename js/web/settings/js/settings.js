@@ -146,7 +146,8 @@ let Settings = {
 					)
 				}
 
-				cd.html(FH.t(`Settings.${d['name']}.Desc`));
+				let desc = FH.t(`Settings.${d['name']}.Desc`);
+				if (desc !== `Settings.${d['name']}.Desc`) cd.html(desc);
 				ct.text(FH.t(`Settings.${d['name']}.Title`));
 
 				childLis.push(`<li class="${d['cssClass']||""}">`);
@@ -265,9 +266,8 @@ let Settings = {
 	},
 
 	VersionInfo: () => {
-		let v = '<ul>';
-		v +=	FH.BaseData.extVersion.includes('beta') ? `` : `<li><b>${FH.t('Settings.Version.Link').replace('__version__', '')}</b></li>`;
-		v +=	`<li><a href="${FH.extUrl}content/about.html" target="_blank">${FH.t('Settings.About.Title')}</a></li>
+		let v = `<ul>
+				<li><a href="${FH.extUrl}content/about.html" target="_blank">${FH.t('Settings.About.Title')}</a></li>
 				<li><a href="${FH.extUrl}content/help.html" target="_blank">${FH.t('Settings.Help.Title')}</a></li>
 				</ul>
 				<p>${FH.t('Settings.Version.Donate')}</p> <a class="kofi" href="https://ko-fi.com/forgehammer" target="_blank"><img src="${FH.extUrl}images/kofi.png" height="22" /> Support us on Ko-fi! </a>
@@ -279,6 +279,46 @@ let Settings = {
 					<span><small><code>${navigator.userAgent}</code></small></span>
 				</div>`;
 		return v;
+	},
+
+
+	Changelog: () => {
+		const lang = FH.BaseData.GuiLng === 'de' ? 'de' : 'en';
+
+		fetch(`${FH.extUrl}changelog-${lang}.md`)
+			.then(response => response.text())
+			.then(md => {
+				// split via ---, show 3 latest versions
+				const lines = md.replace(/^# Changelog\s*/, '').split(/\r?\n---\r?\n/).slice(0, 3).join('\n').split(/\r?\n/);
+				let html = '',
+					inList = false;
+
+				for (const raw of lines) {
+					const line = raw.trim(),
+						text = line.replace(/^(#+|-)\s*/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+					if (inList && !line.startsWith('- ')) {
+						html += '</ul>';
+						inList = false;
+					}
+
+					if (!line) continue;
+
+					if (line.startsWith('### ')) html += `<h3>${text}</h3>`;
+					else if (line.startsWith('## ')) html += `<h2>${text}</h2>`;
+					else if (line.startsWith('- ')) {
+						if (!inList) html += '<ul>';
+						inList = true;
+						html += `<li>${text}</li>`;
+					}
+					else html += `<p>${text}</p>`;
+				}
+
+				$('#changelog-content').html(html + (inList ? '</ul>' : ''));
+			});
+
+		return `<div id="changelog-content"></div>
+				<p><a href="https://github.com/outoftheline/forge-hammer/blob/main/changelog-${lang}.md" target="_blank">${FH.t('Settings.Changelog.Full')}</a></p>`;
 	},
 
 

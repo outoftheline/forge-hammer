@@ -4,8 +4,9 @@
 ### Neu
 - Statistiken: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde
 - Einstellungen: Es gibt einen neuen Punkt "Datenverwaltung", wo man einstellen kann wie lange einzelne Daten gespeichert werden sollen
+- Einstellungen: Letzte Änderungen können jetzt direkt in der Erweiterung eingesehen werden
 - Shop-Log: Erfasst alle Käufe in den Item-Shops
-- Die Spanische Sprachversion ist Dank Zelda-Sky jetzt verfügbar - lieben Dank!
+- Die Spanische Sprachversion ist Dank Zelda-Sky jetzt aktuell - lieben Dank!
 
 ### Update
 - LG Rechner: Die neue Funktion Plätze mit einem Klick zu "sichern" ist jetzt nicht mehr komplett versteckt
