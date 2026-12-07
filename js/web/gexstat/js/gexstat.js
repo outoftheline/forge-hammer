@@ -45,7 +45,6 @@ let GexStat = {
 	TrailCosts: null,
 	GexData: null,
 	Settings: {
-		deleteOlderThan: 20,
 		showAxisLabel: true,
 		chartSeries: ['encounters', 'member', 'participants', 'rank'],
 		showRoundLimit: 10,
@@ -662,41 +661,15 @@ let GexStat = {
 	},
 
 
-	DeleteOldData: async (deleteOlderThan) => {
-
-		let oldWeekTime = Math.floor(+FH.Main.getCurrentDate() / 1000) - deleteOlderThan * 604800;
-		let db = GexStat.db;
-
-		db.transaction("rw", db.ranking, db.participation, async () => {
-
-			await GexStat.db.ranking.where('gexweek').below(oldWeekTime).delete();
-			await GexStat.db.participation.where('gexweek').below(oldWeekTime).delete();
-
-		});
-
-	},
-
-
 	GexStatSettings: () => {
 
 		let c = [];
-		let deleteAfterWeeks = [5, 10, 20, 30, 52, 0];
 		let showRounds = [3, 5, 10, 15, 20, 25, 30];
 		let exportLimits = [1, 2, 3, 5, 10, 15, 20, 25, 30];
 		let GESettings = GexStat.Settings;
 
 		c.push(`<p class="text-left"><span class="settingtitle">${FH.t('Boxes.GexStat.General')}</span>
-		<input id="gexAutoOpen" name="gexAutoOpen" type="checkbox" ${Settings.GetSetting('GexStatAutoOpen') ? 'checked' : ''}/> <label for="gexAutoOpen">${FH.t('Boxes.General.AutoOpen')}</label><br />
-		${FH.t('Boxes.GexStat.DeleteDataOlderThan')} <select id="gexsDeleteOlderThan" name="deleteolderthan">`);
-		deleteAfterWeeks.forEach(weeks => {
-			let option = '';
-			if (weeks === 0) { option = FH.t('Boxes.GexStat.Never'); }
-			else { option = weeks + ' ' + FH.t('Boxes.GexStat.Weeks'); }
-
-			c.push(`<option value="${weeks}" ${GESettings.deleteOlderThan === weeks ? ' selected="selected"' : ''}>${option}</option>`);
-		});
-
-		c.push(`</select>`);
+		<input id="gexAutoOpen" name="gexAutoOpen" type="checkbox" ${Settings.GetSetting('GexStatAutoOpen') ? 'checked' : ''}/> <label for="gexAutoOpen">${FH.t('Boxes.General.AutoOpen')}</label></p>`);
 		c.push(`<hr><p class="text-left"><span class="settingtitle">${FH.t('Boxes.GexStat.Course')}</span></p>`);
 		c.push(`<p class="text-left">${FH.t('Boxes.GexStat.CompareLast')} <select id="gexsShowRoundLimit" name="showroundlimit">`);
 		showRounds.forEach(round => {
@@ -725,18 +698,10 @@ let GexStat = {
 
 
 	SettingsSaveValues: async () => {
-		let tmpDeleteOlder = parseInt($('#gexsDeleteOlderThan').val());
 		let showRoundLimit = parseInt($('#gexsShowRoundLimit').val());
 		let exportLimit = parseInt($('#gexsExportLimit').val());
 		let gexAutoOpen = $('#gexAutoOpen').is(':checked');
 
-		if (GexStat.Settings.deleteOlderThan !== tmpDeleteOlder && tmpDeleteOlder > 0) {
-			GexStat.showPreloader('#GexStat');
-
-			await GexStat.DeleteOldData(tmpDeleteOlder);
-		}
-
-		GexStat.Settings.deleteOlderThan = tmpDeleteOlder;
 		GexStat.Settings.showRoundLimit = showRoundLimit;
 		GexStat.Settings.exportLimit = exportLimit;
 		GexStat.Settings.showAxisLabel = true;

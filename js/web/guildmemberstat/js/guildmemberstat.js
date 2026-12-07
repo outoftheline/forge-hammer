@@ -148,7 +148,6 @@ let GuildMemberStat = {
 		showBattlesWon: 0,
 		gexgbgDateFormat: 'week',
 		showZeroValues: 0,
-		deleteOlderThan: 14,
 		lastupdate: 0
 	},
 	MemberDict: {},
@@ -473,9 +472,6 @@ let GuildMemberStat = {
 				if (!localClanId)
 					localClanId = currentClanId;
 
-				// set after how many days ex members are deleted ( -1 : instantly after guild change )
-				let deleteOlderThan = localClanId !== currentClanId ? -1 : GuildMemberStat.Settings.deleteOlderThan;
-
 				GuildMemberStat.hasUpdateProgress = true;
 
 				for (let i in memberdata) {
@@ -525,10 +521,8 @@ let GuildMemberStat = {
 				// Array with all valid player_id is send to mark all player_id which ar not in this array as deleted
 				await GuildMemberStat.MarkMemberAsDeleted(ActiveMembers);
 
-				//Delete ex members which delete data is older than the given days [ 0 = no deletion ]
-				if (deleteOlderThan > 0 || deleteOlderThan === -1) {
-					await GuildMemberStat.DeleteExMembersOlderThan(deleteOlderThan);
-				}
+				// ex members are deleted after 14 days, instantly after a guild change
+				await GuildMemberStat.DeleteExMembersOlderThan(localClanId !== currentClanId ? -1 : 14);
 
 				if (GuildMemberStat.hasGuildMemberRights && GuildMemberStat.Settings.autoStartOnUpdate) {
 					GuildMemberStat.CurrentStatGroup = 'Member';
@@ -867,14 +861,14 @@ let GuildMemberStat = {
 		if (currentExMembers === undefined || currentExMembers.length <= 0)
 			return;
 
-		currentExMembers.forEach(member => {
+		for (const member of currentExMembers) {
 
 			let time = +moment(member.deleted);
 
 			if (Math.floor((+FH.Main.getCurrentDate() - time) / 86400000) > days) {
 				let db = GuildMemberStat.db;
 
-				db.transaction("rw", db.player, db.gex, db.gbg, db.activity, db.warning, db.forum, async () => {
+				await db.transaction("rw", db.player, db.gex, db.gbg, db.activity, db.warning, db.forum, async () => {
 
 					await GuildMemberStat.db.player.where('id').equals(member.id).delete();
 					await GuildMemberStat.db.gex.where('player_id').equals(member.player_id).delete();
@@ -885,7 +879,7 @@ let GuildMemberStat = {
 
 				});
 			}
-		});
+		}
 	},
 
 
@@ -2353,7 +2347,6 @@ let GuildMemberStat = {
 
 		GuildMemberStat.Settings.lastupdate = (Settings.lastupdate !== undefined) ? Settings.lastupdate : 0;
 		GuildMemberStat.Settings.showDeletedMembers = (Settings.showDeletedMembers !== undefined) ? Settings.showDeletedMembers : GuildMemberStat.Settings.showDeletedMembers;
-		GuildMemberStat.Settings.deleteOlderThan = (Settings.deleteOlderThan !== undefined) ? Settings.deleteOlderThan : GuildMemberStat.Settings.deleteOlderThan;
 		GuildMemberStat.Settings.autoStartOnUpdate = (Settings.autoStartOnUpdate !== undefined) ? Settings.autoStartOnUpdate : GuildMemberStat.Settings.autoStartOnUpdate;
 		GuildMemberStat.Settings.showSearchbar = (Settings.showSearchbar !== undefined) ? Settings.showSearchbar : GuildMemberStat.Settings.showSearchbar;
 		GuildMemberStat.Settings.showBattlesWon = (Settings.showBattlesWon !== undefined) ? Settings.showBattlesWon : GuildMemberStat.Settings.showBattlesWon;
@@ -2366,7 +2359,6 @@ let GuildMemberStat = {
 
 	GuildMemberStatSettings: () => {
 		let c = [];
-		let deleteAfterDays = [-1, 3, 7, 14, 31, 0]
 		let Settings = GuildMemberStat.Settings;
 
 		c.push(`<p class="text-left"><input id="gmsAutoStartOnUpdate" name="autostartonupdate" value="1" type="checkbox" ${(Settings.autoStartOnUpdate === 1) ? ' checked="checked"' : ''} /> <label for="gmsAutoStartOnUpdate">${FH.t('Boxes.GuildMemberStat.AutoStartOnUpdate')}</label></p>`);
@@ -2379,19 +2371,6 @@ let GuildMemberStat = {
 			`<option value="date" ${Settings.gexgbgDateFormat === 'date' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.StartDate')}</option>` +
 			`<option value="enddate" ${Settings.gexgbgDateFormat === 'enddate' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.EndDate')}</option>` +
 			`</select></p>`);
-		c.push(`<p class="text-left">${FH.t('Boxes.GuildMemberStat.DeleteExMembersAfter')} <select id="gmsDeleteOlderThan" name="deleteolderthan">`);
-
-		deleteAfterDays.forEach(days => {
-			let option = '';
-
-			if (days === -1) { option = FH.t('Boxes.GuildMemberStat.Instantly'); }
-			else if (days === 0) { option = FH.t('Boxes.GuildMemberStat.Never'); }
-			else { option = days + ' ' + FH.t('Boxes.GuildMemberStat.Days'); }
-
-			c.push(`<option value="${days}" ${Settings.deleteOlderThan === days ? ' selected="selected"' : ''}>${option}</option>`);
-		});
-
-		c.push(`</select>`);
 		c.push(`<p class="text-left">${FH.t('Boxes.GuildMemberStat.ResetMessageCounter')} ` +
 			`<select id="gmsResetMessageCounter" name="resetmessagecounter">`);
 			c.push(`<option value="0">${FH.t('Boxes.GuildMemberStat.ConfirmNo')}</option>`);
@@ -2407,7 +2386,6 @@ let GuildMemberStat = {
 
 	SettingsSaveValues: async () => {
 
-		let tmpDeleteOlder = parseInt($('#gmsDeleteOlderThan').val());
 		let resetMessageCounter = $('#gmsResetMessageCounter').val();
 
 		GuildMemberStat.Settings.showDeletedMembers = $("#gmsShowDeletedMembers").is(':checked') ? 1 : 0;
@@ -2416,14 +2394,6 @@ let GuildMemberStat = {
 		GuildMemberStat.Settings.showBattlesWon = $("#gmsShowBattlesWon").is(':checked') ? 1 : 0;
 		GuildMemberStat.Settings.showZeroValues = $("#gmsShowZeroValues").is(':checked') ? 1 : 0;
 		GuildMemberStat.Settings.gexgbgDateFormat = $('#gmsGexGbgDateFormat').val() || 'week';
-
-		if (GuildMemberStat.Settings.deleteOlderThan !== tmpDeleteOlder && (tmpDeleteOlder > 0 || tmpDeleteOlder === -1)) {
-			FH.helper.preloader.show('#GuildMemberStat');
-
-			await GuildMemberStat.DeleteExMembersOlderThan(tmpDeleteOlder);
-		}
-
-		GuildMemberStat.Settings.deleteOlderThan = tmpDeleteOlder;
 
 		FH.Storage.setItem('GuildMemberStatSettings', JSON.stringify(GuildMemberStat.Settings));
 

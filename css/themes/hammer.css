@@ -47,6 +47,7 @@
 
 	--text-btn-disabled: #999;
 	--text-btn: #f3D6A0;
+	--text-btn-red: #f3dbce;
 	--btn-bg: linear-gradient(to bottom, #a75920, #773714);
 	--btn-bg-disabled: linear-gradient(to bottom, #444444 1%,#2c2c2c 30%,#2d2d2d 99%);
 	--btn-bg-active: linear-gradient(to bottom, #c76f2c,#924715);

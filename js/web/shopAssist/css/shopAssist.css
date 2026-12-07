@@ -14,13 +14,6 @@
 	overflow: auto;
 }
 
-.shopAssistTable div.flexbetween {
-	display:flex;
-	justify-content: space-between;
-	width:100%;
-	gap:5px;	
-}
-
 
 .shopAssistTable thead tr:last-child {
 	position: sticky;
@@ -37,14 +30,14 @@
 .shopAssistTable thead tr:nth-child(1) th:nth-child(2){ 
 	text-align: right;
 }
-.shopAssistTable .shopResource {
+#shopAssist .shopResource {
 	margin-right: 10px;
 	opacity: 0.5;
 }
-.shopAssistTable .shopResource.active {
+#shopAssist .shopResource.active {
 	opacity: 1;
 }
-.shopAssistTable .shopResource:hover {
+#shopAssist .shopResource:hover {
 	filter: drop-shadow(0px 0px 4px goldenrod);
 }
 .shopAssistTable td {

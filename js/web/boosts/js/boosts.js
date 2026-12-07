@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 FoE-Helper team - All Rights Reserved
+ * Copyright (C) 2026 Forge Hammer
  * Licensed under AGPL - see LICENSE.md for details.
  */
 
@@ -115,6 +116,7 @@ let Boosts = {
         'guild_raids_units_start': 0,
     },
     multipliers: {},
+    statsTimeout: null,
     noSettlement: {
         'guild_raids_action_points_collection': 0,
         'guild_raids_action_points_capacity': 0,
@@ -226,6 +228,16 @@ let Boosts = {
                 }
             }
         }
+
+        // daily stats
+        clearTimeout(Boosts.statsTimeout);
+        Boosts.statsTimeout = setTimeout(async () => {
+            await IndexDB.getDB();
+            await IndexDB.db.statsBoostsD.put({
+                date: moment().startOf('day').toDate(),
+                boosts: Object.fromEntries(Object.entries(Boosts.applyMultipliers()).map(([boost, value]) => [boost, Math.round(value * 100) / 100]))
+            });
+        }, 5000);
     },
     applyMultipliers: () => {
         let newBoosts = {};

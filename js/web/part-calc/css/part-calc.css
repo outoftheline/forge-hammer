@@ -489,6 +489,9 @@
 	position: relative;
 	bottom: 1px;
 }
+.lockedPlace:hover, .lockablePlace:hover {
+	color: var(--text-highlight);
+}
 
 .lockablePlace b::after {
 	content: ' 🗝️';

@@ -2,7 +2,7 @@
 	"name": "__MSG_appName__",
 	"description": "__MSG_appDesc__",
 	"default_locale": "en",
-	"version": "1.13.0",
+	"version": "1.14.0",
 
 	"manifest_version": 2,
 	"permissions": [
@@ -54,7 +54,8 @@
 		"js/foeproxy.js",
 		"planner/*.html",
 		"planner/*.js",
-		"planner/*.css"
+		"planner/*.css",
+		"changelog-*.md"
 	],
 
 	"content_scripts": [

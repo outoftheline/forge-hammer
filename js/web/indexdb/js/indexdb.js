@@ -57,6 +57,33 @@
 *   resources: Object,
 *   clandId: number
 * }
+* Structure of "statsGuildMembersD" DB
+* {
+*   date: Date,
+*   clanId: number,
+*   members: {
+*       [player_id]: {
+*           s: number, // ranking points
+*           b: number, // won battles
+*       }
+*   }
+* }
+* Structure of "statsBoostsD" DB
+* {
+*   date: Date,
+*   boosts: Object, // key - boost type (Boosts.Sums), value - sum with multipliers applied
+* }
+* Structure of "shopLog" DB
+* {
+*   id: number, // auto increment
+*   date: Date,
+*   shopId: string,
+*   shopName: string,
+*   slotId: string,
+*   reward: {id: string, name: string, amount: number}, // amount per purchase
+*   amount: number, // purchases made with this request
+*   costs: Object, // key - resource, value - total paid (discount applied)
+* }
 */
 
 /**
@@ -413,6 +440,15 @@ let IndexDB = {
         db.version(3).stores({
             buildingMeta: 'id, hash, json',
         });
+        db.version(4).stores({
+            statsGuildMembersD: 'date, clanId',
+        });
+        db.version(5).stores({
+            statsBoostsD: 'date',
+        });
+        db.version(6).stores({
+            shopLog: '++id, date, shopId',
+        });
     },
 
     /**
@@ -469,35 +505,170 @@ let IndexDB = {
 
 
     /**
-    * Remove old records from db to avoid overflow
-    *
-    * @returns {Promise<void>}
-    */
+     * Data a user can manage in the settings
+     *  db: database of a module
+     *  name: language key of the name
+     *  tables: index the age is read from
+     *  type: format of the index value - date (default): Date, unix: seconds, day: 'YYYY-MM-DD'
+     *  def: default days to keep, 0 = forever
+     *  options: days to keep
+     *  legacy: days to keep stored by the module
+     *  cleanup: happens after deleting by the index
+     */
+    DataCategories: [
+        {
+            id: 'hourlyStats',
+            tables: {statsUnitsH: 'date', statsTreasurePlayerH: 'date', statsTreasureClanH: 'date'},
+            def: 14,
+            options: [1, 7, 14, 30, 60]
+        },
+        {
+            id: 'dailyStats',
+            tables: {statsUnitsD: 'date', statsTreasurePlayerD: 'date', statsTreasureClanD: 'date'},
+            def: 365
+        },
+        {
+            id: 'guildMembers',
+            tables: {statsGuildMembersD: 'date'},
+            def: 365
+        },
+        {
+            id: 'boosts',
+            tables: {statsBoostsD: 'date'},
+            def: 365
+        },
+        {
+            id: 'rewards',
+            tables: {statsRewards: 'date'},
+            def: 365
+        },
+        {
+            id: 'shopLog',
+            tables: {shopLog: 'date'},
+            def: 365
+        },
+        {
+            id: 'gbgLeaderboard',
+            tables: {statsGBGPlayers: 'date', statsGBGPlayerCache: 'date'},
+            def: 14
+        },
+        {
+            id: 'fpCollector',
+            name: 'Menu.fpCollector.Title',
+            db: () => typeof StrategyPoints !== 'undefined' && StrategyPoints.db,
+            tables: {ForgePointsStats: 'date'},
+            type: 'day',
+            def: 365
+        },
+        {
+            id: 'events',
+            db: () => typeof EventHandler !== 'undefined' && EventHandler.db,
+            tables: {Events: 'date'},
+            def: 0
+        },
+        {
+            id: 'guildOverview',
+            name: 'Menu.GuildMemberStat.Title',
+            db: () => typeof GuildMemberStat !== 'undefined' && GuildMemberStat.db,
+            tables: {gex: 'gexweek', gbg: 'gbgid'},
+            type: 'unix',
+            def: 365,
+            // the activity warnings are a dated list per member
+            cleanup: (db, cutoff) => db.activity.toCollection().modify(member => {
+                member.warnings = member.warnings.filter(warning => moment(warning.date).isSameOrAfter(cutoff));
+            })
+        },
+        {
+            id: 'gbgActionLog',
+            db: () => typeof GBGActionLog !== 'undefined' && GBGActionLog.db,
+            tables: {ActionLog: 'actionUTCTimestamp', ActionLogBatch: 'logDate'},
+            type: 'unix',
+            def: 14
+        },
+        {
+            id: 'gbgHistory',
+            name: 'Boxes.GuildFights.Title',
+            db: () => typeof GuildFights !== 'undefined' && GuildFights.db,
+            tables: {history: 'gbground', guildHistory: 'gbground'},
+            type: 'unix',
+            def: 730
+        },
+        {
+            id: 'qiHistory',
+            name: 'Boxes.QiProgress.Title',
+            db: () => typeof QiProgress !== 'undefined' && QiProgress.db,
+            tables: {history: 'qiround'},
+            type: 'unix',
+            def: 365
+        },
+        {
+            id: 'gexStat',
+            name: 'Menu.GexStat.Title',
+            db: () => typeof GexStat !== 'undefined' && GexStat.db,
+            tables: {ranking: 'gexweek', participation: 'gexweek'},
+            type: 'unix',
+            def: 180,
+            legacy: () => {
+                const weeks = JSON.parse(FH.Storage.getItem('GexStatSettings'))?.deleteOlderThan;
+                return weeks === undefined ? undefined : weeks * 7;
+            }
+        }
+    ],
+
+    KeepOptions: [7, 14, 30, 90, 180, 365, 730, 0],
+    GetKeepDays: (id) => {
+        const category = IndexDB.DataCategories.find(c => c.id === id);
+        const options = category.options || IndexDB.KeepOptions;
+        const stored = JSON.parse(FH.Storage.getItem('DataKeepDays') || '{}')[id];
+        // a stored value that is no longer allowed for the category falls back to the default
+        if (stored !== undefined) return options.includes(stored) ? stored : category.def;
+
+        // manage old settings that used to be in the module
+        let legacy = category.legacy?.();
+        if (legacy === undefined) return category.def;
+        // use a setting thats closest to the old one
+        if (legacy !== 0) legacy = options.filter(days => days > 0).reduce((a, b) => Math.abs(b - legacy) < Math.abs(a - legacy) ? b : a);
+
+        IndexDB.SetKeepDays(id, legacy);
+        return legacy;
+    },
+
+
+    SetKeepDays: (id, days) => {
+        const stored = JSON.parse(FH.Storage.getItem('DataKeepDays') || '{}');
+        stored[id] = days;
+        FH.Storage.setItem('DataKeepDays', JSON.stringify(stored));
+    },
+
+
+    CleanupCategory: async (category, days) => {
+        const db = category.db?.() ?? IndexDB.db;
+        if (!db || days === 0) return;
+
+        const cutoff = moment(FH.Main.getCurrentDate()).subtract(days, 'days');
+        const value = {date: cutoff.toDate(), unix: cutoff.unix(), day: cutoff.format('YYYY-MM-DD')}[category.type || 'date'];
+
+        try {
+            for (const [table, index] of Object.entries(category.tables)) {
+                await db[table].where(index).below(value).delete();
+            }
+
+            await category.cleanup?.(db, cutoff);
+        } catch (e) {
+            console.warn(`Forge Hammer: cleanup of "${category.id}" failed`, e);
+        }
+    },
+
+
+    // Remove old records from db to avoid overflow
     GarbageCollector: async () => {
-        // Expiry time for db with 1 record per day
-        const daylyExpiryTime = moment().subtract(1, 'years').toDate();
-
-        // Expiry time for db with 1 record per hour
-        const hourlyExpiryTime = moment().subtract(8, 'days').toDate();
-
-        // Keep logs for guild battlegrounds for 2 weeks
-        const gbgExpiryTime = moment().subtract(2, 'weeks').toDate();
-
         await IndexDB.getDB();
         await IndexDB.db.pvpActions.clear();
         await IndexDB.db.players.clear();
         await IndexDB.db.greatbuildings.clear();
 
-        for (const table of ['statsRewards', 'statsUnitsD', 'statsTreasurePlayerD', 'statsTreasureClanD']) {
-            await IndexDB.db[table].where('date').below(daylyExpiryTime).delete();
-        }
-
-        for (const table of ['statsUnitsH', 'statsTreasurePlayerH', 'statsTreasureClanH']) {
-            await IndexDB.db[table].where('date').below(hourlyExpiryTime).delete();
-        }
-
-        for (const table of ['statsGBGPlayers', 'statsGBGPlayerCache']) {
-            await IndexDB.db[table].where('date').below(gbgExpiryTime).delete();
+        for (const category of IndexDB.DataCategories) {
+            await IndexDB.CleanupCategory(category, IndexDB.GetKeepDays(category.id));
         }
     },
 

@@ -23,9 +23,6 @@
 	--text-tab-active: #e2e8f0;
 	--text-tab: #8fa3b8;
 
-	--text-btn-disabled: #899aaa;
-	--text-btn: #c8dff0;
-
 	--border-medium: #4a6a82;
 	--bg-light: #e2ebf3;
 	--bg-medium: #6e8fa8;
@@ -56,6 +53,9 @@
 	--btn-green-color: #c6fde1;
 	--btn-border: 1px solid #1a3e60;
 	--btn-border-active-color: #0a5b81;
+	--text-btn-disabled: #899aaa;
+	--text-btn: #c8dff0;
+	--text-btn-red: #f0d7c8;
 
 	--btn-bg-red: linear-gradient(to bottom, #7a1a1a 0%,#3d0a0a 100%);
 	--btn-bg-red-active: linear-gradient(to bottom, #9e2a2a 0%,#520e0e 100%);

@@ -2,7 +2,7 @@
 	"name": "__MSG_appName__",
 	"description": "__MSG_appDesc__",
 	"default_locale": "en",
-	"version": "1.13.0",
+	"version": "1.14.0",
 
 	"manifest_version": 3,
 	"permissions": [
@@ -37,7 +37,8 @@
 				"css/*",
 				"images/*",
 				"content/*",
-				"planner/*"
+				"planner/*",
+				"changelog-*.md"
 			],
 			"matches": [ "https://*/*" ]
 		}

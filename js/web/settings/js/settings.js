@@ -146,7 +146,8 @@ let Settings = {
 					)
 				}
 
-				cd.html(FH.t(`Settings.${d['name']}.Desc`));
+				let desc = FH.t(`Settings.${d['name']}.Desc`);
+				if (desc !== `Settings.${d['name']}.Desc`) cd.html(desc);
 				ct.text(FH.t(`Settings.${d['name']}.Title`));
 
 				childLis.push(`<li class="${d['cssClass']||""}">`);
@@ -265,9 +266,8 @@ let Settings = {
 	},
 
 	VersionInfo: () => {
-		let v = '<ul>';
-		v +=	FH.BaseData.extVersion.includes('beta') ? `` : `<li><b>${FH.t('Settings.Version.Link').replace('__version__', '')}</b></li>`;
-		v +=	`<li><a href="${FH.extUrl}content/about.html" target="_blank">${FH.t('Settings.About.Title')}</a></li>
+		let v = `<ul>
+				<li><a href="${FH.extUrl}content/about.html" target="_blank">${FH.t('Settings.About.Title')}</a></li>
 				<li><a href="${FH.extUrl}content/help.html" target="_blank">${FH.t('Settings.Help.Title')}</a></li>
 				</ul>
 				<p>${FH.t('Settings.Version.Donate')}</p> <a class="kofi" href="https://ko-fi.com/forgehammer" target="_blank"><img src="${FH.extUrl}images/kofi.png" height="22" /> Support us on Ko-fi! </a>
@@ -279,6 +279,46 @@ let Settings = {
 					<span><small><code>${navigator.userAgent}</code></small></span>
 				</div>`;
 		return v;
+	},
+
+
+	Changelog: () => {
+		const lang = FH.BaseData.GuiLng === 'de' ? 'de' : 'en';
+
+		fetch(`${FH.extUrl}changelog-${lang}.md`)
+			.then(response => response.text())
+			.then(md => {
+				// split via ---, show 3 latest versions
+				const lines = md.replace(/^# Changelog\s*/, '').split(/\r?\n---\r?\n/).slice(0, 3).join('\n').split(/\r?\n/);
+				let html = '',
+					inList = false;
+
+				for (const raw of lines) {
+					const line = raw.trim(),
+						text = line.replace(/^(#+|-)\s*/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+					if (inList && !line.startsWith('- ')) {
+						html += '</ul>';
+						inList = false;
+					}
+
+					if (!line) continue;
+
+					if (line.startsWith('### ')) html += `<h3>${text}</h3>`;
+					else if (line.startsWith('## ')) html += `<h2>${text}</h2>`;
+					else if (line.startsWith('- ')) {
+						if (!inList) html += '<ul>';
+						inList = true;
+						html += `<li>${text}</li>`;
+					}
+					else html += `<p>${text}</p>`;
+				}
+
+				$('#changelog-content').html(html + (inList ? '</ul>' : ''));
+			});
+
+		return `<div id="changelog-content"></div>
+				<p><a href="https://github.com/outoftheline/forge-hammer/blob/main/changelog-${lang}.md" target="_blank">${FH.t('Settings.Changelog.Full')}</a></p>`;
 	},
 
 
@@ -394,6 +434,144 @@ let Settings = {
 		});
 
 		Settings.FillLegacyData();
+	},
+
+
+	DataManagementView: () => {
+		const optionsHtml = (options, selected) => options.map(days =>
+			`<option value="${days}"${days === selected ? ' selected' : ''}>${Settings.KeepLabel(days)}</option>`
+		).join('');
+
+		const rows = IndexDB.DataCategories.map(category => {
+			const current = IndexDB.GetKeepDays(category.id);
+
+			return `<tr data-id="${category.id}">
+				<td>${Settings.CategoryName(category.id)}</td>
+				<td class="text-right data-count">…</td>
+				<td><select class="setting-dropdown data-keep" data-current="${current}">${optionsHtml(category.options || IndexDB.KeepOptions, current)}</select></td>
+			</tr>`;
+		});
+
+		const cleanupCategories = IndexDB.DataCategories.map(category =>
+			`<option value="${category.id}">${Settings.CategoryName(category.id)}</option>`
+		);
+
+		setTimeout(Settings.FillDataCounts);
+
+		$('#SettingsBoxBody').off('change.dataManagement click.dataManagement')
+			.on('change.dataManagement', 'select.data-keep', async function () {
+				const $select = $(this),
+					id = $select.closest('tr').data('id'),
+					category = IndexDB.DataCategories.find(c => c.id === id),
+					oldDays = parseInt($select.data('current')),
+					days = parseInt($select.val()),
+					deletes = days > 0 && (oldDays === 0 || days < oldDays);
+
+				if (deletes && !window.confirm(FH.helper.str.Replacer(FH.t('Settings.DataManagement.ConfirmKeep'), {
+					category: Settings.CategoryName(id),
+					period: Settings.KeepLabel(days)
+				}))) {
+					return $select.val(oldDays);
+				}
+
+				IndexDB.SetKeepDays(id, days);
+				$select.data('current', days);
+
+				if (deletes) {
+					await IndexDB.CleanupCategory(category, days);
+					Settings.FillDataCounts();
+				}
+			})
+			.on('click.dataManagement', '.data-cleanup-button', async function () {
+				const id = $('#DataCleanupCategory').val(),
+					days = parseInt($('#DataCleanupPeriod').val()),
+					categories = IndexDB.DataCategories.filter(c => id === 'all' || c.id === id);
+
+				if (!window.confirm(FH.helper.str.Replacer(FH.t('Settings.DataManagement.ConfirmCleanup'), {
+					category: id === 'all' ? FH.t('Settings.DataManagement.AllCategories') : Settings.CategoryName(id),
+					period: Settings.KeepLabel(days)
+				}))) return;
+
+				$(this).prop('disabled', true);
+
+				for (const category of categories) {
+					await IndexDB.CleanupCategory(category, days);
+				}
+
+				$(this).prop('disabled', false);
+				Settings.FillDataCounts();
+
+				FH.HTML.ShowToastMsg({
+					head: FH.t('Settings.DataManagement.Title'),
+					text: FH.t('Settings.DataManagement.CleanupDone'),
+					type: 'success',
+					hideAfter: 4000
+				});
+			});
+
+		return `<table class="styled-table data-management">
+				<thead><tr>
+					<th>${FH.t('Settings.DataManagement.Data')}</th>
+					<th class="text-right">${FH.t('Settings.DataManagement.Entries')}</th>
+					<th class="tdmin">${FH.t('Settings.DataManagement.KeepFor')}</th>
+				</tr></thead>
+				<tbody>${rows.join('')}</tbody>
+			</table>
+			<h2>${FH.t('Settings.DataManagement.CleanupTitle')}</h2>
+			<p class="data-cleanup flex gap itemscenter">
+				<select class="setting-dropdown" id="DataCleanupCategory">
+					<option value="all">${FH.t('Settings.DataManagement.AllCategories')}</option>
+					${cleanupCategories.join('')}
+				</select>
+				${FH.t('Settings.DataManagement.OlderThan')}
+				<select class="setting-dropdown" id="DataCleanupPeriod">${optionsHtml(IndexDB.KeepOptions.filter(days => days > 0), 30)}</select>
+				<button class="btn btn-delete data-cleanup-button">${FH.t('Settings.DataManagement.CleanupButton')}</button>
+			</p>`;
+	},
+
+
+	/**
+	 * Number of entries of every data category
+	 */
+	FillDataCounts: async () => {
+		for (const category of IndexDB.DataCategories) {
+			const $count = $(`#SettingsBoxBody .data-management tr[data-id="${category.id}"] .data-count`),
+				db = category.db?.() ?? IndexDB.db;
+
+			if (!$count.length) return;
+			if (!db) {
+				$count.text('-');
+				continue;
+			}
+
+			let count = 0;
+
+			try {
+				for (const table of Object.keys(category.tables)) {
+					count += await db[table].count();
+				}
+			} catch (e) {
+				console.warn(`Forge Hammer: entries of "${category.id}" could not be counted`, e);
+				$count.text('-');
+				continue;
+			}
+
+			$count.text(count.toLocaleString());
+		}
+	},
+
+
+	CategoryName: (id) => {
+		const category = IndexDB.DataCategories.find(c => c.id === id);
+
+		return FH.t(category.name || 'Settings.DataManagement.Category.' + id);
+	},
+
+
+	KeepLabel: (days) => {
+		if (days === 0) return FH.t('Settings.DataManagement.Forever');
+
+		return moment.duration(days, 'days').humanize({d: 7, w: 4});
 	},
 
 

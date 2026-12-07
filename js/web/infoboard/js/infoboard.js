@@ -103,7 +103,7 @@ let Infoboard = {
 
         h.push('<ul>');
         h.push('<li><label><input type="text" data-type="text" placeholder="1.9|A1: M" class="textfilter filter-msg" value=' + (Infoboard.SavedFilter.includes("text") ? Infoboard.SavedTextFilter : "") + '></label></li>');
-        h.push('<li><label><input type="checkbox" data-type="favorites" class="filter-msg" ' + (Infoboard.SavedFilter.includes("favorites") ? "checked" : "") + '> ' + FH.t('Boxes.General.Favorites') + '</label></li>');
+        h.push('<li><label><input type="checkbox" data-type="favorites" class="filter-msg" ' + (Infoboard.SavedFilter.includes("favorites") ? "checked" : "") + '> ' + FH.t('Boxes.Infobox.FilterFavorites') + '</label></li>');
         h.push('<li><label><input type="checkbox" data-type="msg" class="filter-msg" ' + (Infoboard.SavedFilter.includes("msg") ? "checked" : "") + '> ' + FH.t('Boxes.Infobox.FilterMessage') + '</label></li>');
         h.push('<li><label><input type="checkbox" data-type="level" class="filter-msg" ' + (Infoboard.SavedFilter.includes("level") ? "checked" : "") + '> ' + FH.t('Boxes.Infobox.FilterLevel') + '</label></li>');
         h.push('<li><label><input type="checkbox" data-type="ge" class="filter-msg" ' + (Infoboard.SavedFilter.includes("ge") ? "checked" : "") + '> ' + FH.t('Boxes.General.Guild_Expedition.short') + '</label></li>');

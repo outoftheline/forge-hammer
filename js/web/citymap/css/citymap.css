@@ -275,8 +275,8 @@
 #map-grid {
 	display: flex;
 	flex-wrap: wrap;
-	width: 68.1em;
-	height: 72em;
+	width: 92.1em;
+	height: 92em;
 }
 
 #map-grid span[data-grid] {

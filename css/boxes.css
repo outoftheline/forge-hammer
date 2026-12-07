@@ -301,6 +301,7 @@ a[target="_blank"] svg {
 	background: var(--btn-bg-red-moz);
 	background: var(--btn-bg-red-webkit);
 	background: var(--btn-bg-red);
+	color: var(--text-btn-red);
 }
 
 .btn-delete.icon:not([disabled]) {
@@ -538,7 +539,7 @@ table {
     border-collapse: separate;
 }
 
-.foe-table, table.foe-table, ul.foe-table {
+.foe-table, table.foe-table, ul.foe-table, .styled-table {
 	border-spacing: 0;
 	border-collapse: separate;
 	width: 100%;
@@ -595,7 +596,7 @@ table.foe-table tbody tr:nth-child(odd), ul.foe-table > li:nth-child(odd) {
 	background-color: var(--table-bg-odd);
 }
 
-table.foe-table:not(.no-hover) tbody tr:hover {
+table.foe-table:not(.no-hover) tbody tr:hover, table.styled-table:not(.no-hover) tbody tr:hover {
 	background-color: var(--table-bg-hover);
 }
 
@@ -607,7 +608,7 @@ table.foe-table.vertical-top td {
 	vertical-align: top;
 }
 
-table.foe-table tr th, table.foe-table tr td, ul.foe-table li {
+table.foe-table tr th, table.foe-table tr td, ul.foe-table li, .styled-table td, .styled-table th {
 	padding: 3px 4px;
 }
 
@@ -660,7 +661,7 @@ table.foe-table td .error {
 }
 
 table.foe-table .tdmin,
-table.foe-table .tdmin {
+.styled-table .tdmin {
 	width: 1%;
 	white-space: nowrap;
 }

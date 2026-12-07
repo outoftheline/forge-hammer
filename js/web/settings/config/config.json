@@ -7,22 +7,28 @@
 		"sort": 1
 	},
 	{
+		"name": "CalcGBReminder",
+		"status": true,
+		"group": "Auto",
+		"sort": 2
+	},
+	{
 		"name": "BlockCollectAll",
 		"status": false,
 		"group": "Auto",
-		"sort": 2
+		"sort": 3
 	},
 	{
 		"name": "ShowReconstructionList",
 		"status": true,
 		"group": "Auto",
-		"sort": 4
+		"sort": 5
 	},
 	{
 		"name": "AutoOpenCloseBox",
 		"status": false,
 		"group": "Auto",
-		"sort": 6
+		"sort": 8
 	},
 	{
 		"name": "ShowScoutingTimes",
@@ -92,12 +98,6 @@
 		"callback": "GexStockWarning",
 		"group": "Auto",
 		"sort": 40
-	},
-	{
-		"name": "CalcGBReminder",
-		"status": true,
-		"group": "Boxes",
-		"sort": 1
 	},
 	{
 		"name": "ShowPlayersMotivation",
@@ -217,8 +217,15 @@
 		"sort": 1
 	},
 	{
+		"name": "Changelog",
+		"callback": "Changelog",
+		"group": "About",
+		"sort": 2
+	},
+	{
 		"name": "ChangeLanguage",
 		"callback": "LanguageDropdown",
+		"cssClass": "spacer",
 		"group": "About",
 		"sort": 10
 	},
@@ -254,6 +261,12 @@
 		"cssClass": "spacer",
 		"group": "About",
 		"sort": 25
+	},
+	{
+		"name": "DataManagement",
+		"callback": "DataManagementView",
+		"group": "About",
+		"sort": 26
 	},
 	{
 		"name": "LoadBeta2",
