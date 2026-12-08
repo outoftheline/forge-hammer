@@ -79,7 +79,15 @@
   "Boxes.AllyList.Ally": "Sojusznik",
   "Boxes.AllyList.Boosts": "Bonusy",
   "Boxes.AllyList.Building": "Budynek",
+  "Boxes.AllyList.HideFragments": {
+    "s": "Pokaż fragmenty",
+    "r": "Show fragments"
+  },
   "Boxes.AllyList.Level": "Poziom",
+  "Boxes.AllyList.ShowFragments": {
+    "s": "Ukryj fragmenty",
+    "r": "Hide Fragments"
+  },
   "Boxes.AllyList.Title": "Przegląd sojuszników",
   "Boxes.AuctionSettings.Add": "Dodaj",
   "Boxes.AuctionSettings.Bid": "Oferta",
@@ -222,6 +230,10 @@
   "Boxes.BoostList.open": "Źródła Bonusów",
   "Boxes.BoostList.Title": "Źródła Bonusów",
   "Boxes.Calculator.ActiveRecurringQuest": "Bieżące zadanie powtarzalne:",
+  "Boxes.Calculator.AddFavorite": {
+    "s": "Oznacz jako ulubione (zawsze wykorzystuje to twój własny bonus za wkład)",
+    "r": "Mark as favorite (always uses your own contribution boost)"
+  },
   "Boxes.Calculator.ArkBonus": "Aktualny bonus Arki",
   "Boxes.Calculator.AvailableFP": "PR w paczkach",
   "Boxes.Calculator.BPs": "Plany",
@@ -233,6 +245,14 @@
   "Boxes.Calculator.GBList": {
     "s": "Lista PA",
     "r": "GB List"
+  },
+  "Boxes.Calculator.GBListAutoClose": {
+    "s": "Zamknij razem z kalkulatorem PA",
+    "r": "Close together with the GB Calculator"
+  },
+  "Boxes.Calculator.GBListThreshold": {
+    "s": "Otwórz automatycznie, gdy liczba zmienionych wierszy osiągnie tę wartość:",
+    "r": "Open automatically when there are this many changed lines:"
   },
   "Boxes.Calculator.LevelWarning": {
     "s": "UWAGA! Zamniesz tę PA!",
@@ -251,6 +271,10 @@
     "r": "Play sound when spots can be taken safely"
   },
   "Boxes.Calculator.Profit": "Zysk",
+  "Boxes.Calculator.RemoveFavorite": {
+    "s": "Usuń z ulubionych",
+    "r": "Remove from favorites"
+  },
   "Boxes.Calculator.Settings.newValue": "Nowa wartość",
   "Boxes.Calculator.Settings.Save": "Zapisz",
   "Boxes.Calculator.Step": "Poziom ",
@@ -509,21 +533,69 @@
   "Boxes.DBExport.Type": "Typ",
   "Boxes.DBExport.WrongDBPlayerID": "Identyfikator gracza bazy danych, która ma zostać zaimportowana, nie pasuje do bieżącego konta.",
   "Boxes.DBExport.WrongDBWorld": "Świat DB do zaimportowania nie pasuje do rachunku bieżącego.",
+  "Boxes.Discord.Category": {
+    "s": "Kategoria",
+    "r": "Category"
+  },
+  "Boxes.Discord.CategoryGBGMulti": {
+    "s": "GPCh (multi)",
+    "r": "GBG (multi)"
+  },
   "Boxes.Discord.CopyTitle": "Kopiuj",
   "Boxes.Discord.DeleteEntry": "Usuń",
   "Boxes.Discord.EditEntry": "Edytuj",
   "Boxes.Discord.Event": "Wydarzenie",
+  "Boxes.Discord.Footer": {
+    "s": "Stopka",
+    "r": "Footer"
+  },
   "Boxes.Discord.GBGVariables": {
     "s": "Uwaga: Liczba punktów chwały, sąsiednie gildie oraz opór mogą ulec zmianie, zanim prowincja stanie się faktycznie dostępna. W swoim szablonie możesz użyć następujących symboli zastępczych dla prowincji GPCh:",
     "r": "Attention: Victory points, neighboring guilds and attrition can change before the province is actually available. You can use these placeholders for GBG provinces in your template:"
+  },
+  "Boxes.Discord.Header": {
+    "s": "Nagłówek",
+    "r": "Header"
   },
   "Boxes.Discord.MarkdownLinkText": {
     "s": "Formatowanie tekstu w Discordzie",
     "r": "Discord text formatting"
   },
   "Boxes.Discord.Message": "Wiadomość",
+  "Boxes.Discord.MessageSent": {
+    "s": "Wiadomość została wyśłana.",
+    "r": "The message was sent."
+  },
   "Boxes.Discord.Name": "Nazwa",
+  "Boxes.Discord.QIAvailableNodes": {
+    "s": "Otwarte węzły",
+    "r": "Open nodes"
+  },
+  "Boxes.Discord.QIImportantNodes": {
+    "s": "Ważne węzły",
+    "r": "Important nodes"
+  },
+  "Boxes.Discord.QIType.final-boss": {
+    "s": "Boss",
+    "r": "Boss"
+  },
+  "Boxes.Discord.QIType.garrison": {
+    "s": "Garnizon",
+    "r": "Garrison"
+  },
+  "Boxes.Discord.QIType.stronghold": {
+    "s": "Twierdza",
+    "r": "Stronghold"
+  },
   "Boxes.Discord.Save": "Zapisz",
+  "Boxes.Discord.SelectMessage": {
+    "s": "Wybierz wiadomość",
+    "r": "Select message"
+  },
+  "Boxes.Discord.SendQI": {
+    "s": "Wyślij postęp NK do Discorda",
+    "r": "Send QI progress to Discord"
+  },
   "Boxes.Discord.TestEntry": "Testowanie",
   "Boxes.Discord.Title": "Discord Webhooki",
   "Boxes.Discord.TitleEntries": {
@@ -957,6 +1029,10 @@
     "s": "Nigdy",
     "r": "never"
   },
+  "Boxes.GexStat.NotFinishedWarning": {
+    "s": "Nie skończyłeś jeszcze Wypraw Gildyjnych!",
+    "r": "You haven't finished Guild Expedition yet!"
+  },
   "Boxes.GexStat.Participant": "Uczestniczący",
   "Boxes.GexStat.ParticipationNoData": "Brak dostępnych danych! <br>Odwiedź stronę wkładu w ekspedycje gildii w przeglądzie ekspedycji gildii, aby zaktualizować dane.",
   "Boxes.GexStat.Player": "Gracz",
@@ -1069,6 +1145,18 @@
   "Boxes.GuildFights.DeleteAlert": "Usuń powiadomienie",
   "Boxes.GuildFights.DeleteMessage.Desc": "Powiadomienie dla prowincji __provinceName__ zostało usunięte!",
   "Boxes.GuildFights.DeleteMessage.Title": "Usunięto!",
+  "Boxes.GuildFights.DiscordNoTemplates.Desc": {
+    "s": "Nie znaleziono żadnych szablonów w kategorii GPCh. Utwórz lub przypisz szablon",
+    "r": "No templates in the GBG category found. Create/assign one in the"
+  },
+  "Boxes.GuildFights.DiscordNoTemplates.Title": {
+    "s": "Brak szablonów Discorda",
+    "r": "No Discord templates"
+  },
+  "Boxes.GuildFights.DiscordNoTemplatesMulti.Desc": {
+    "s": "Nie znaleziono szablonów dla kategorii GPCh (multi). Utwórz lub przypisz szablon",
+    "r": "No templates for the GBG (multi) category found. Create/assign one in the"
+  },
   "Boxes.GuildFights.DiscordSend": {
     "s": "Wyślij na Discord",
     "r": "Send to Discord"
@@ -1226,6 +1314,10 @@
   "Boxes.GuildFights.TimeZoneWarning.Title": "Zmiana w zachowaniu kopiowania!",
   "Boxes.GuildFights.Title": "Przegląd aktywności graczy",
   "Boxes.GuildFights.Total": "Całkowity",
+  "Boxes.GuildFights.UseDiscordTemplates": {
+    "s": "Korzystaj z szablonów",
+    "r": "Use templates"
+  },
   "Boxes.GuildMemberStat.AutoStartOnUpdate": {
     "s": "Otwórz przegląd po aktualizacji",
     "r": "open overview after update"
@@ -1242,6 +1334,18 @@
   "Boxes.GuildMemberStat.ChangeView": "Zmień widok",
   "Boxes.GuildMemberStat.ConfirmNo": "Nie",
   "Boxes.GuildMemberStat.ConfirmYes": "Tak",
+  "Boxes.GuildMemberStat.ContributionBoost": {
+    "s": "Miedziany bonus za wkład",
+    "r": "Copper contribution boost"
+  },
+  "Boxes.GuildMemberStat.ContributionBoostGold": {
+    "s": "Złoty bonus za wkład",
+    "r": "Gold contribution boost"
+  },
+  "Boxes.GuildMemberStat.ContributionBoostGoldUncertain": {
+    "s": "Może być nawet o 10% wyższy, ponieważ gracz znajduje się w Epoce Gwiezdnej Odkrycie",
+    "r": "Can be up to 10% higher, because the player is in Stellar Age Discovery"
+  },
   "Boxes.GuildMemberStat.Date": "Data",
   "Boxes.GuildMemberStat.Days": "dni",
   "Boxes.GuildMemberStat.DeleteDataWarning": "Jeśli skasujesz zapisane dane, zostaną one bezpowrotnie utracone.",
@@ -1388,6 +1492,10 @@
   "Boxes.InactivesSettings.Toggle": "Kliknij, aby przełączyć:",
   "Boxes.Infobox.Filter": "Filtr",
   "Boxes.Infobox.FilterAuction": "Aukcje",
+  "Boxes.Infobox.FilterFavorites": {
+    "s": "Tylko ulubione",
+    "r": "Favorites only"
+  },
   "Boxes.Infobox.FilterGex": "Wyprawy",
   "Boxes.Infobox.FilterGuildFights": "GPCh",
   "Boxes.Infobox.FilterLevel": "Perły Architektury",
@@ -1723,6 +1831,14 @@
   "Boxes.OwnpartCalculator.OptionsDescending": "Malejąco",
   "Boxes.OwnpartCalculator.OptionsFP": "Punkty rozwoju",
   "Boxes.OwnpartCalculator.OptionsGB": "Nazwa budynku",
+  "Boxes.OwnpartCalculator.OptionsGoldTier": {
+    "s": "Złoty poziom",
+    "r": "Gold tier"
+  },
+  "Boxes.OwnpartCalculator.OptionsGoldTierMarker": {
+    "s": "Znacznik",
+    "r": "Marker"
+  },
   "Boxes.OwnpartCalculator.OptionsLevel": "Poziom",
   "Boxes.OwnpartCalculator.OptionsLevelUp": "Poziom wyżej",
   "Boxes.OwnpartCalculator.OptionsOwnPart": "Wpłata własna",
@@ -1781,8 +1897,80 @@
   "Boxes.PowerLeveling.P3": "Miejsce 3",
   "Boxes.PowerLeveling.P4": "Miejsce 4",
   "Boxes.PowerLeveling.P5": "Miejsce 5",
+  "Boxes.PowerLeveling.P6": {
+    "s": "Miejsce 6",
+    "r": "P6"
+  },
+  "Boxes.PowerLeveling.P7": {
+    "s": "Miejsce 7",
+    "r": "P7"
+  },
   "Boxes.PowerLeveling.StartLevel": "Początkowy poziom",
   "Boxes.PowerLeveling.Title": "Kalkulator maratonów",
+  "Boxes.PowerLeveling.Unlock.Coins": {
+    "s": "Monety",
+    "r": "Coins"
+  },
+  "Boxes.PowerLeveling.Unlock.CopperBlueprints": {
+    "s": "Plany",
+    "r": "Blueprints"
+  },
+  "Boxes.PowerLeveling.Unlock.GoldBlueprints": {
+    "s": "Złote plany",
+    "r": "Gold blueprints"
+  },
+  "Boxes.PowerLeveling.Unlock.Goods": {
+    "s": "Towary",
+    "r": "Goods"
+  },
+  "Boxes.PowerLeveling.Unlock.GoodsTT": {
+    "s": "5 towarów z epoki × __amount__ każdego",
+    "r": "5 goods of the era × __amount__ each"
+  },
+  "Boxes.PowerLeveling.Unlock.Medals": {
+    "s": "Medale",
+    "r": "Medals"
+  },
+  "Boxes.PowerLeveling.Unlock.SetsTT": {
+    "s": "__sets__ zestawów × 9 sztuk",
+    "r": "__sets__ sets × 9 pieces"
+  },
+  "Boxes.PowerLeveling.Unlock.Supplies": {
+    "s": "Zaopatrzenie",
+    "r": "Supplies"
+  },
+  "Boxes.PowerLeveling.UnlockCosts": {
+    "s": "Koszt odblokowania",
+    "r": "Unlock costs"
+  },
+  "Boxes.PowerLeveling.UnlockCostsSum": {
+    "s": "Łączny koszt odblokowania",
+    "r": "Unlock costs sum"
+  },
+  "Boxes.PowerLeveling.UnlockTT.Coins": {
+    "s": "__amount__ monet",
+    "r": "__amount__ coins"
+  },
+  "Boxes.PowerLeveling.UnlockTT.CopperBlueprints": {
+    "s": "__amount__x miedzianych zestawów",
+    "r": "__amount__x copper sets"
+  },
+  "Boxes.PowerLeveling.UnlockTT.GoldBlueprints": {
+    "s": "__amount__x złotych zestawów",
+    "r": "__amount__x gold sets"
+  },
+  "Boxes.PowerLeveling.UnlockTT.Goods": {
+    "s": "5x __amount__",
+    "r": "5x __amount__"
+  },
+  "Boxes.PowerLeveling.UnlockTT.Medals": {
+    "s": "__amount__ medali",
+    "r": "__amount__ medals"
+  },
+  "Boxes.PowerLeveling.UnlockTT.Supplies": {
+    "s": "__amount__ zaopatrzenia",
+    "r": "__amount__ supplies"
+  },
   "Boxes.Productions.AllyRarity.common": {
     "s": "Pospolity",
     "r": "common"
@@ -1902,12 +2090,32 @@
     "s": "Filtr rozmiaru",
     "r": "Size Filter"
   },
+  "Boxes.ProductionsRating.AdvancedTraitNo": {
+    "s": "nie",
+    "r": "no"
+  },
+  "Boxes.ProductionsRating.AdvancedTraitOff": {
+    "s": "wył",
+    "r": "off"
+  },
+  "Boxes.ProductionsRating.AdvancedTraits": {
+    "s": "Cechy",
+    "r": "Traits"
+  },
+  "Boxes.ProductionsRating.AdvancedTraitYes": {
+    "s": "tak",
+    "r": "yes"
+  },
   "Boxes.ProductionsRating.AdvancedValues": {
     "s": "Filtruj według",
     "r": "Filter by"
   },
   "Boxes.ProductionsRating.Best": "Najlepszy",
   "Boxes.ProductionsRating.BuildingName": "Budynki",
+  "Boxes.ProductionsRating.ClearBuildingSelection": {
+    "s": "Wyczyść wybór",
+    "r": "Clear selection"
+  },
   "Boxes.ProductionsRating.ColumnFilter": {
     "s": "Filtr",
     "r": "Filter"
@@ -2164,9 +2372,33 @@
   "Boxes.ShopAssist.Missing": "Brakujące",
   "Boxes.ShopAssist.onlyFavourites": "Tylko ulubione",
   "Boxes.ShopAssist.onlyUnlocked": "Tylko odblokowane",
+  "Boxes.ShopAssist.RateBuildings": {
+    "s": "Efektywność budynków",
+    "r": "Building Efficiency"
+  },
+  "Boxes.ShopAssist.RateBuildingsDesc": {
+    "s": "Dodaj wszystkie budynki dostępne w tym sklepie (w tym budynki z zestawów ulepszeń i zestawów do wyboru) do rankingu efektywności budynków",
+    "r": "Add all buildings available in this shop (incl. buildings from upgrade and selection kits) to the Building Efficiency Rating"
+  },
   "Boxes.ShopAssist.Shop": "Sklep z przedmiotami",
   "Boxes.ShopAssist.Single": "Pojedyńczy",
   "Boxes.ShopAssist.Title": "Asystent sklepu",
+  "Boxes.ShopLog.AllShops": {
+    "s": "Wszystkie sklepy",
+    "r": "All shops"
+  },
+  "Boxes.ShopLog.Amount": {
+    "s": "Ilość",
+    "r": "Amount"
+  },
+  "Boxes.ShopLog.Shop": {
+    "s": "Sklep",
+    "r": "Shop"
+  },
+  "Boxes.ShopLog.Title": {
+    "s": "Dziennik sklepu",
+    "r": "Shop Log"
+  },
   "Boxes.Stats.BtnAll": "Wszystkie",
   "Boxes.Stats.BtnAllPlayableEras": "Wszystkie epoki",
   "Boxes.Stats.BtnAllPlayableErasTitle": "Wybiera wszystkie grywalne epoki (bez: \"bez epoki\", specjalnych)",
@@ -2214,6 +2446,10 @@
   "Boxes.Stats.Rewards.Source.shards": "Odłamki",
   "Boxes.Stats.Rewards.Source.spoils_of_war": "Łupy wojenne",
   "Boxes.Stats.Rewards.SourceTitle.__event": "Nagrody z eventów (okresowych i specjalnych)",
+  "Boxes.Stats.Rewards.SourceTitle.autoAid": {
+    "s": "Automatyczne wsparcie: Nagrody za Bank Nasion lub Truce Tower (z wyłączeniem wszelkich monet)",
+    "r": "Auto-Aid: Seed Vault or Truce Tower Rewards (excluding any coins)"
+  },
   "Boxes.Stats.Rewards.SourceTitle.battlegrounds_conquest": "Nagrody z Gildyjnych Pól Chwały",
   "Boxes.Stats.Rewards.SourceTitle.diplomatic_gifts": "Dary dyplomacji (Kosmiczny Transporter)",
   "Boxes.Stats.Rewards.SourceTitle.guild_raids": "Nagrody Najazdów Kwantowych",
@@ -2222,7 +2458,43 @@
   "Boxes.Stats.Rewards.SourceTitle.pvp_arena": "Nagrody areny PvP",
   "Boxes.Stats.Rewards.SourceTitle.shards": "Tajemnicze odłamki (Latająca wyspa)",
   "Boxes.Stats.Rewards.SourceTitle.spoils_of_war": "Łupy wojenne (Zamek Himeji)",
+  "Boxes.Stats.SourceTitle.boostsGBG": {
+    "s": "Bonus - walka GPCh",
+    "r": "Boosts - GBG Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsGE": {
+    "s": "Bonus - walka WG",
+    "r": "Boosts - GE Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsMilitary": {
+    "s": "Bonus - walka ogólna",
+    "r": "Boosts - General Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsProduction": {
+    "s": "Bonus - produkcja",
+    "r": "Boosts - Production"
+  },
+  "Boxes.Stats.SourceTitle.boostsQI": {
+    "s": "Bonus - Najazdy Kwantowe",
+    "r": "Boosts - Quantum Incursions"
+  },
+  "Boxes.Stats.SourceTitle.guildMemberBattles": {
+    "s": "Bitwy członków gildii",
+    "r": "Guild Members Battles"
+  },
+  "Boxes.Stats.SourceTitle.guildMemberScore": {
+    "s": "Punkty rankingowe członków gildii",
+    "r": "Guild Members Ranking points"
+  },
+  "Boxes.Stats.SourceTitle.statsBoosts": {
+    "s": "Twoje bonusy",
+    "r": "Your Boosts"
+  },
   "Boxes.Stats.SourceTitle.statsGBGPlayers": "Tablica wyników graczy na Gildyjnych Polach Chwały",
+  "Boxes.Stats.SourceTitle.statsGuild": {
+    "s": "Gildia",
+    "r": "Guild"
+  },
   "Boxes.Stats.SourceTitle.statsRewards": "Twoje nagrody z Zamku Himeji, Kosmicznego Transportera, Świątyni Reliktów, Pól Chwały",
   "Boxes.Stats.SourceTitle.statsTreasureClanD": "Skarbiec - dziennie",
   "Boxes.Stats.SourceTitle.statsTreasureClanH": "Skarbiec - godzinowo",
@@ -2436,6 +2708,30 @@
     "s": "Możesz zamknąć to okienko samodzielnie lub zamknie się ono automatycznie po zakończeniu.",
     "r": "This overlay may be closed by you or will close automatically, when finished."
   },
+  "DBCreationWarning.LegacyCopyEntries": {
+    "s": "__count__ skopiowanych wpisów",
+    "r": "__count__ entries copied"
+  },
+  "DBCreationWarning.LegacyCopyExplanation": {
+    "s": "Forge Hammer korzysta teraz z własnych baz danych. Twoje dotychczasowe dane z FoE Helper zostaną skopiowane jednorazowo. Rozszerzenie uruchomi się po zakończeniu tego procesu.",
+    "r": "Forge Hammer now uses its own databases. Your existing data from FoE Helper is copied over once. The extension will load once this is finished."
+  },
+  "DBCreationWarning.LegacyCopyIncompleteTitle": {
+    "s": "Nie udało się skopiować wszystkich danych",
+    "r": "Not all data could be copied"
+  },
+  "DBCreationWarning.LegacyCopyNoSpace": {
+    "s": "Nie ma wystarczającej ilości wolnego miejsca na dysku, aby skopiować istniejące dane (__dbs__). Zwolnij miejsce na dysku i uruchom grę ponownie, aby spróbować jeszcze raz.",
+    "r": "There is not enough free disk space to copy your existing data (__dbs__). Free up disk space and reload the game to try again."
+  },
+  "DBCreationWarning.LegacyCopyQuota": {
+    "s": "Podczas kopiowania istniejących danych (__dbs__) zabrakło miejsca na dysku. Program Forge Hammer kontynuuje pracę, wykorzystując dane skopiowane do tej pory.",
+    "r": "The disk ran out of space while copying your existing data (__dbs__). Forge Hammer continues with the data copied so far."
+  },
+  "DBCreationWarning.LegacyCopyTitle": {
+    "s": "Kopiowanie danych",
+    "r": "Copying your data"
+  },
   "DBCreationWarning.Title": {
     "s": "Tworzenie bazy danych zawierającej metadane dotyczące budynków",
     "r": "Building the database for building metadata"
@@ -2585,6 +2881,10 @@
     "r": "Details"
   },
   "General.Disclaimer": "Zastrzeżenie",
+  "General.Dismiss": {
+    "s": "Odrzuć",
+    "r": "Dismiss"
+  },
   "General.Efficiency": {
     "s": "Wydajność",
     "r": "Efficiency"
@@ -2898,7 +3198,103 @@
     "s": "Sami możemy zapewnić tłumaczenia wyłącznie z języka Angielskiego i Niemieckiego. Jeśli chodzi o inne języki, możesz nam pomóc korzystając z modułu tłumaczeniowego:",
     "r": "We can only provide translations for English and German ourselves. You can help with other languages by using the translation module:"
   },
+  "Settings.Changelog.Full": {
+    "s": "Pełna lista zmian na GitHubie",
+    "r": "Full changelog on GitHub"
+  },
+  "Settings.Changelog.Title": {
+    "s": "Ostatnie zmiany",
+    "r": "Recent changes"
+  },
   "Settings.CountRelics": "Wyświetlaj liczbę reliktów obok ikony w menu",
+  "Settings.DataManagement.AllCategories": {
+    "s": "Wszystkie dane",
+    "r": "All data"
+  },
+  "Settings.DataManagement.Category.boosts": {
+    "s": "Statystyki: bonusy",
+    "r": "Statistics: boosts"
+  },
+  "Settings.DataManagement.Category.dailyStats": {
+    "s": "Statystyki: zasoby, jednostki i skarbiec",
+    "r": "Statistics: resources, units & treasury"
+  },
+  "Settings.DataManagement.Category.events": {
+    "s": "Wydarzenia (Motywacja/Odrestaurowania, Handel)",
+    "r": "Events (Motivate/Polish Tracker, Trades)"
+  },
+  "Settings.DataManagement.Category.gbgActionLog": {
+    "s": "Dziennik działań GPCh",
+    "r": "GBG Action log"
+  },
+  "Settings.DataManagement.Category.gbgLeaderboard": {
+    "s": "Statystyki tabeli wyników GPCh",
+    "r": "GBG leaderboard statistics"
+  },
+  "Settings.DataManagement.Category.guildMembers": {
+    "s": "Statystyki: ranking członków gildii i bitwy",
+    "r": "Statistics: guild members' ranking and battles"
+  },
+  "Settings.DataManagement.Category.hourlyStats": {
+    "s": "Statystyki: jednostki i skarbiec (godzinowo)",
+    "r": "Statistics: units and treasury (hourly)"
+  },
+  "Settings.DataManagement.Category.rewards": {
+    "s": "Statystyki: nagrody",
+    "r": "Statistics: rewards"
+  },
+  "Settings.DataManagement.Category.shopLog": {
+    "s": "Dziennik sklepu (zakupy)",
+    "r": "Shop log (purchases)"
+  },
+  "Settings.DataManagement.CleanupButton": {
+    "s": "Usuń",
+    "r": "Delete"
+  },
+  "Settings.DataManagement.CleanupDone": {
+    "s": "Stare dane zostały usunięte.",
+    "r": "The old data was deleted."
+  },
+  "Settings.DataManagement.CleanupTitle": {
+    "s": "Usuń stare dane teraz",
+    "r": "Delete old data now"
+  },
+  "Settings.DataManagement.ConfirmCleanup": {
+    "s": "Usunąć \"__category__\" starsze niż __period__?\n\nTo nie może być cofnięte.",
+    "r": "Delete \"__category__\" older than __period__?\n\nThis can't be undone."
+  },
+  "Settings.DataManagement.ConfirmKeep": {
+    "s": "\"__category__\" starsze niż __period__ zostaną usunięte teraz i od tej pory.\n\nNie można cofnąć tej czynności. Kontynuować?",
+    "r": "\"__category__\" older than __period__ will be deleted now and from then on.\n\nThis can't be undone. Continue?"
+  },
+  "Settings.DataManagement.Data": {
+    "s": "Dane",
+    "r": "Data"
+  },
+  "Settings.DataManagement.Desc": {
+    "s": "Forge Hammer przechowuje statystyki i logi w Twojej przeglądarce. Wybierz, jak długo mają być przechowywane poszczególne rodzaje danych: starsze dane są automatycznie usuwane przy każdym uruchomieniu gry.",
+    "r": "Forge Hammer stores statistics and logs in your browser. Choose how long each kind of data is kept: older data is deleted automatically each time the game loads."
+  },
+  "Settings.DataManagement.Entries": {
+    "s": "Wpisy",
+    "r": "Entries"
+  },
+  "Settings.DataManagement.Forever": {
+    "s": "na zawsze",
+    "r": "forever"
+  },
+  "Settings.DataManagement.KeepFor": {
+    "s": "Przechowywać przez",
+    "r": "Keep for"
+  },
+  "Settings.DataManagement.OlderThan": {
+    "s": "starsze niż",
+    "r": "older than"
+  },
+  "Settings.DataManagement.Title": {
+    "s": "Zarządzanie zapisanymi danymi",
+    "r": "Manage stored data"
+  },
   "Settings.DateTimeFormat.Custom": {
     "s": "Własny wzór...",
     "r": "Custom pattern..."
@@ -2935,6 +3331,34 @@
     "s": "Format daty i godziny",
     "r": "Date & Time Format"
   },
+  "Settings.DeleteLegacyData.Button": {
+    "s": "Usuń dane FoE Helper",
+    "r": "Delete FoE Helper data"
+  },
+  "Settings.DeleteLegacyData.Confirm": {
+    "s": "Czy chcesz usunąć wszystkie bazy danych FoE Helper dla tego świata?\n\nJeśli nadal korzystasz z FoE Helper, wszystkie te dane (statystyki, historia itp.) zostaną utracone. Czynności tej nie da się cofnąć.\nNie ma to wpływu na dane samego Forge Hammera.",
+    "r": "Delete all FoE Helper databases of this world?\n\nIf you still use FoE Helper, it loses all of this data (statistics, history, etc.). This can't be undone.\nForge Hammer's own data is not affected."
+  },
+  "Settings.DeleteLegacyData.Desc": {
+    "s": "Forge Hammer skopiował Twoje dane z baz danych FoE Helper do swoich własnych. Stare bazy danych są nadal przechowywane w Twojej przeglądarce i zajmują miejsce na dysku.<br><strong>Usuń je tylko wtedy, gdy nie korzystasz już z FoE Helper</strong> - FoE Helper nadal korzysta z tych baz danych i utraci swoje dane. Nie ma to wpływu na dane własne Forge Hammer.",
+    "r": "Forge Hammer copied your data from the FoE Helper databases into its own. The old databases are still stored in your browser and use disk space.<br><strong>Only delete them if you don't use FoE Helper anymore</strong> - FoE Helper still uses these databases and would lose its data. Forge Hammer's own data is not affected."
+  },
+  "Settings.DeleteLegacyData.Done": {
+    "s": "Dane FoE Helper zostały usunięte.",
+    "r": "The FoE Helper data was deleted."
+  },
+  "Settings.DeleteLegacyData.Failed": {
+    "s": "Nie udało się usunąć: __dbs__",
+    "r": "Could not delete: __dbs__"
+  },
+  "Settings.DeleteLegacyData.NotCopied": {
+    "s": "Ostrzeżenie: część twoich danych nie została jeszcze skopiowana do Forge Hammer (np. z powodu braku miejsca na dysku). Dane te zostaną utracone.",
+    "r": "Warning: some of your data hasn't been copied to Forge Hammer yet (e.g. because of missing disk space). It would be lost."
+  },
+  "Settings.DeleteLegacyData.Title": {
+    "s": "Usuń stare dane FoE Helper",
+    "r": "Delete old FoE Helper data"
+  },
   "Settings.doubleFPtimeout.Desc": "Pokazuje okienko, które tymczasowo zasłania pole wpisania PR w PA po wkładzie. Wartość oznacza czas, przez który okienko jest pokazane - kiedy jest równa 0, okienko się nie pokazuje",
   "Settings.doubleFPtimeout.Title": "Blokada podwójnego wkładu",
   "Settings.EnableSound.Desc": "Włącz efekty dźwiękowe w rozszerzeniu.",
@@ -2953,6 +3377,14 @@
     "r": "GB Contribution List"
   },
   "Settings.Entry.ChangeLanguage": "Język",
+  "Settings.Entry.Changelog": {
+    "s": "Najnowsze aktualizacje",
+    "r": "Latest Updates"
+  },
+  "Settings.Entry.DataManagement": {
+    "s": "Zarządzanie danymi",
+    "r": "Data Management"
+  },
   "Settings.Entry.DateTimeFormat": {
     "s": "Data i godzina",
     "r": "Date & Time"
@@ -3329,9 +3761,89 @@
     "s": "Przechowaj budynki",
     "r": "Store buildings"
   },
+  "XPlan.Compare.After": {
+    "s": "po",
+    "r": "After"
+  },
   "XPlan.Compare.Axes": {
     "s": "Zmień osie",
     "r": "Change Axes"
+  },
+  "XPlan.Compare.Before": {
+    "s": "przed",
+    "r": "Before"
+  },
+  "XPlan.Compare.Boost.coin_production": {
+    "s": "Bonus monet",
+    "r": "Coin boost"
+  },
+  "XPlan.Compare.Boost.contribution_boost": {
+    "s": "Bonus za wkład",
+    "r": "Contribution boost"
+  },
+  "XPlan.Compare.Boost.contribution_boost_gold": {
+    "s": "Bonus za wkład (złoto)",
+    "r": "Contribution boost (gold)"
+  },
+  "XPlan.Compare.Boost.critical_hit_chance": {
+    "s": "Szansa trafienia krytycznego",
+    "r": "Critical hit chance"
+  },
+  "XPlan.Compare.Boost.forge_points_production": {
+    "s": "Bonus do punktów rozwoju",
+    "r": "Forge Points boost"
+  },
+  "XPlan.Compare.Boost.goods_production": {
+    "s": "Bonus do towarów",
+    "r": "Goods boost"
+  },
+  "XPlan.Compare.Boost.guild_goods_production": {
+    "s": "Bonus do towarów gildyjnych",
+    "r": "Guild goods boost"
+  },
+  "XPlan.Compare.Boost.guild_raids_action_points_capacity": {
+    "s": "Pojemność punktów działań NK",
+    "r": "QI action point capacity"
+  },
+  "XPlan.Compare.Boost.guild_raids_action_points_collection": {
+    "s": "Punkty działań NK",
+    "r": "QI action points"
+  },
+  "XPlan.Compare.Boost.guild_raids_coins_production": {
+    "s": "Bonus do monet NK",
+    "r": "QI coin boost"
+  },
+  "XPlan.Compare.Boost.guild_raids_coins_start": {
+    "s": "Startowe monety NK",
+    "r": "QI start coins"
+  },
+  "XPlan.Compare.Boost.guild_raids_goods_start": {
+    "s": "Startowe towary NK",
+    "r": "QI start goods"
+  },
+  "XPlan.Compare.Boost.guild_raids_supplies_production": {
+    "s": "Bonus do zaopatrzenia NK",
+    "r": "QI supply boost"
+  },
+  "XPlan.Compare.Boost.guild_raids_supplies_start": {
+    "s": "Startowe zaopatrzenie NK",
+    "r": "QI start supplies"
+  },
+  "XPlan.Compare.Boost.guild_raids_units_start": {
+    "s": "Startowe jednostki NK",
+    "r": "QI start units"
+  },
+  "XPlan.Compare.Boost.medal_production": {
+    "s": "Bonus do medali",
+    "r": "Medal boost"
+  },
+  "XPlan.Compare.Boost.special_goods_production": {
+    "s": "Bonus do towarów specjalnych",
+    "r": "Special goods boost"
+  },
+  "XPlan.Compare.Boost.supply_production": {
+    "s": "Bonus do zaopatrzenia",
+    "r": "Supply boost"
   },
   "XPlan.Compare.BuildingsAdded": {
     "s": "Nowe budynki",
@@ -3361,6 +3873,10 @@
     "s": "Podstawa",
     "r": "Base"
   },
+  "XPlan.Compare.GroupBoosts": {
+    "s": "Inne bonusy",
+    "r": "Other boosts"
+  },
   "XPlan.Compare.GroupItems": {
     "s": "Przedmioty i fragmenty (co 24g)",
     "r": "Items & fragments (per 24h)"
@@ -3368,6 +3884,18 @@
   "XPlan.Compare.Metrics": {
     "s": "Wszystkie wskaźniki",
     "r": "All Metrics"
+  },
+  "XPlan.Compare.NoChanges": {
+    "s": "Brak zmian",
+    "r": "No changes"
+  },
+  "XPlan.Compare.NoData": {
+    "s": "Brak dostępnych danych porównawczych.",
+    "r": "No comparable data available."
+  },
+  "XPlan.Compare.NoMatches": {
+    "s": "Żadne wskaźniki nie spełniają kryteriów filtru.",
+    "r": "No metrics match the filter."
   },
   "XPlan.Compare.Title": {
     "s": "Statystyki przed i po",
@@ -3405,9 +3933,105 @@
     "s": "Tryb epoki",
     "r": "Era mode"
   },
+  "XPlan.Expansion.Button": {
+    "s": "Rozwiń",
+    "r": "Expand"
+  },
+  "XPlan.Expansion.NoData": {
+    "s": "Otwórz swoje miasto w grze, aby załadować dane rozszerzenia.",
+    "r": "Open your city in the game to load the expansion data."
+  },
+  "XPlan.Expansion.RemoveBlockedTitle": {
+    "s": "Rozszerzenie nie zostało usunięte",
+    "r": "Expansion not removed"
+  },
+  "XPlan.Expansion.RemoveDisconnects": {
+    "s": "Inne planowane rozszerzenia nie będą dotykać granic twojego miasta. Najpierw je usuń.",
+    "r": "Other planned expansions would no longer touch your city. Remove those first."
+  },
+  "XPlan.Expansion.RemoveHasBuildings": {
+    "s": "Najpierw przenieś lub schowaj budynki z tego rozszerzenia.",
+    "r": "Move or store the buildings on this expansion first."
+  },
+  "XPlan.Expansion.Title": {
+    "s": "Planowane rozszerzenia",
+    "r": "Planned expansions"
+  },
   "XPlan.Filter.Placeholder": {
     "s": "Znajdź budynki",
     "r": "Find buildings"
+  },
+  "XPlan.Info.Population": {
+    "s": "Populacja",
+    "r": "Population"
+  },
+  "XPlan.Issues.DroppedText": {
+    "s": "Dane dotyczące tych budynków nie zostały zapisane, więc nie można ich przywrócić. Otwórz swoje miasto w grze, aby odświeżyć dane budynków, a następnie ponownie załaduj planer.",
+    "r": "No data is stored for these buildings, so they could not be restored. Open your city in the game to refresh the building data, then reload the planner."
+  },
+  "XPlan.Issues.DroppedTitle": {
+    "s": "Pominięte budynki",
+    "r": "Buildings left out"
+  },
+  "XPlan.Issues.MetaDbText": {
+    "s": "Planer nie mógł otworzyć bazy danych budynków. Otwórz swoje miasto w grze przynajmniej raz, aby rozszerzenie mogło je zsynchronizować, a następnie odśwież planer.",
+    "r": "The planner could not open the building database. Open your city in the game once so the extension can sync it, then reload the planner."
+  },
+  "XPlan.Issues.MetaDbTitle": {
+    "s": "Baza danych budynku jest niedostępna",
+    "r": "Building database unavailable"
+  },
+  "XPlan.Issues.MetaEmptyText": {
+    "s": "Rozszerzenie nie zapisało jeszcze żadnych danych dotyczących budynków. Otwórz swoje miasto w grze przynajmniej raz, a następnie odśwież planer.",
+    "r": "The extension has not stored any building data yet. Open your city in the game once, then reload the planner."
+  },
+  "XPlan.Issues.MetaEmptyTitle": {
+    "s": "Brak danych dotyczących budynków",
+    "r": "No building data stored"
+  },
+  "XPlan.Issues.MetaNoRegionText": {
+    "s": "W tym planie nie odnotowano, z którego świata pochodzi, więc wykorzystywane są wszystkie zapisane dane dotyczące budynków.",
+    "r": "This plan does not record which world it came from, so all stored building data is being used."
+  },
+  "XPlan.Issues.MetaNoRegionTitle": {
+    "s": "Nieznany świat",
+    "r": "World unknown"
+  },
+  "XPlan.Issues.MetaParseText": {
+    "s": "Niektórych zapisów dotyczących budynków nie udało się odczytać, więc zostały one pominięte.",
+    "r": "Some stored building entries could not be read and were skipped."
+  },
+  "XPlan.Issues.MetaParseTitle": {
+    "s": "Uszkodzone dane budynków",
+    "r": "Damaged building data"
+  },
+  "XPlan.Issues.MetaRegionText": {
+    "s": "Dla tego świata nie zapisano żadnych danych dotyczących budynków, dlatego wykorzystywane są dane z innych światów.",
+    "r": "No building data is stored for this world, so data from other worlds is being used."
+  },
+  "XPlan.Issues.MetaRegionTitle": {
+    "s": "Dane dotyczące budynków z innego świata",
+    "r": "Building data from another world"
+  },
+  "XPlan.Issues.MetaRegionUsed": {
+    "s": "Używa: {0}",
+    "r": "Using: {0}"
+  },
+  "XPlan.Issues.MetaRegionWanted": {
+    "s": "Ten plan: {0}",
+    "r": "This plan: {0}"
+  },
+  "XPlan.Issues.MissingBuildingsText": {
+    "s": "Nie ma żadnych danych dotyczących tych budynków, dlatego nie uwzględniono ich w planie. Otwórz swoje miasto w grze, aby zaktualizować dane budynków, a następnie ponownie załaduj planer.",
+    "r": "No data is stored for these buildings, so they were left out of the plan. Open your city in the game to refresh the building data, then reload the planner."
+  },
+  "XPlan.Issues.MissingBuildingsTitle": {
+    "s": "Nie można było wyświetlić budynków",
+    "r": "Buildings could not be shown"
+  },
+  "XPlan.Issues.More": {
+    "s": "+{0}",
+    "r": "+{0}"
   },
   "XPlan.KoFi.Title": {
     "s": "Wesprzyj nas na Ko-Fi",
@@ -3417,9 +4041,45 @@
     "s": "Język",
     "r": "Language"
   },
+  "XPlan.Loading.Buildings": {
+    "s": "Stawianie budynków...",
+    "r": "Placing buildings…"
+  },
+  "XPlan.Loading.City": {
+    "s": "Ładowanie twojego miasta...",
+    "r": "Loading your city…"
+  },
   "XPlan.Loading.Failed": {
     "s": "Nie udało się załadować danych",
     "r": "Could not load data"
+  },
+  "XPlan.Loading.GameData": {
+    "s": "Oczekiwanie na dane dotyczące miasta z gry...",
+    "r": "Waiting for city data from the game…"
+  },
+  "XPlan.Loading.Import": {
+    "s": "Ładowanie planu...",
+    "r": "Importing plan…"
+  },
+  "XPlan.Loading.LastPlan": {
+    "s": "Szukanie zapisanego planu...",
+    "r": "Looking for a saved plan…"
+  },
+  "XPlan.Loading.Metadata": {
+    "s": "Ładowanie danych budynków...",
+    "r": "Loading building data…"
+  },
+  "XPlan.Loading.Plan": {
+    "s": "Ładowanie zapisanego planu...",
+    "r": "Loading saved plan…"
+  },
+  "XPlan.Loading.RepairMeta": {
+    "s": "Wyszukiwanie brakujących danych budynków...",
+    "r": "Looking up missing building data…"
+  },
+  "XPlan.Loading.Startup": {
+    "s": "Uruchamianie planera...",
+    "r": "Starting the planner…"
   },
   "XPlan.Modal.DiscardAndContinue": {
     "s": "Odrzuć i kontynuuj",
