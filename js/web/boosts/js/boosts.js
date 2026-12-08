@@ -235,7 +235,7 @@ let Boosts = {
             await IndexDB.getDB();
             await IndexDB.db.statsBoostsD.put({
                 date: moment().startOf('day').toDate(),
-                boosts: Object.fromEntries(Object.entries(Boosts.applyMultipliers()).map(([boost, value]) => [boost, Math.round(value * 100) / 100]))
+                boosts: Object.fromEntries(Object.entries(Boosts.applyMultipliers()).map(([boost, value]) => [boost, Math.round((boost.startsWith('guild_raids') && !boost.endsWith('_start') ? Boosts.noSettlement[boost] : value) * 100) / 100]))
             });
         }, 5000);
     },
