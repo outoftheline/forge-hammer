@@ -672,17 +672,35 @@
     100% {transform: scale(1.2,1.2);}
 }
 
-#sidebar.main #area-state .openList {
-	opacity: 0.5;
+#citymapExtra {
+	height: 50vh;
+	width: 40vw;
 }
-#sidebar.main #area-state .openList:hover {
-	opacity: 1;
+#citymapExtraBody .tabs {
+	position: sticky;
+	top: 0;
+	z-index: 1;
 }
-#sidebar.main #area-state .openList img {
-	width: 19px;
+#citymapExtraBody .tabs li span {
+	white-space: nowrap;
 }
-
-#citymapExtraBody {
-	overflow: auto;
-	max-height: calc(98vh - 30px);
+#citymapExtraBody .tabs li img {
+	height: 20px;
+	vertical-align: middle;
+}
+#citymapExtraBody .tabs .nameFilter {
+	width: calc(100% - 10px);
+    box-sizing: border-box;
+    margin: 5px;
+}
+#citymapExtraBody .btn.deletealertbutton {
+	background-size: 75%, 100%;
+    height: 19px;
+}
+#citymapExtraBody .inventoryAmount {
+	background: var(--bg-dark);
+	color: var(--text-highlight2);
+	text-shadow: none;
+	padding: 1px 5px;
+	border-radius: 7px;
 }

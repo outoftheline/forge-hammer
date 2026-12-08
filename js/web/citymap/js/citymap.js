@@ -77,6 +77,7 @@ let CityMap = {
 	buildingData: null,
 	heatData: null,
 
+	FixedBuildingTypes: ['off_grid', 'impediment', 'outpost_ship', 'hub_main', 'hub_part', 'friends_tavern'],
 
 	/**
 	 * A Promise that resolves with an object mapping building IDs to their corresponding upgraded building IDs
@@ -1124,11 +1125,12 @@ let CityMap = {
 				f.addClass('heatmap');
 
 			// collect metrics for sidebar
+			let isFixed = CityMap.FixedBuildingTypes.includes(building.type);
 			if (building.type === "street") {
 				CityMap.metrics.roads++;
 				CityMap.metrics.roadsArea += building.size.width * building.size.length;
 			}
-			else {
+			else if (!isFixed) {
 				CityMap.metrics.buildings++;
 				if (building.needsStreet === 0) {
 					CityMap.metrics.roadlessBuildings++;
@@ -1170,12 +1172,14 @@ let CityMap = {
 			}
 
 			CityMap.metrics.areaOccupied += (building.size.width * building.size.length);
-			if (!CityMap.metrics.buildingAreas[building.type]) 
-				CityMap.metrics.buildingAreas[building.type] = 0;
-			CityMap.metrics.buildingAreas[building.type] += (building.size.width * building.size.length);
-			if (!CityMap.metrics.buildingTypes[building.type]) 
-				CityMap.metrics.buildingTypes[building.type] = 0;
-			CityMap.metrics.buildingTypes[building.type]++;
+			if (!isFixed) {
+				if (!CityMap.metrics.buildingAreas[building.type])
+					CityMap.metrics.buildingAreas[building.type] = 0;
+				CityMap.metrics.buildingAreas[building.type] += (building.size.width * building.size.length);
+				if (!CityMap.metrics.buildingTypes[building.type])
+					CityMap.metrics.buildingTypes[building.type] = 0;
+				CityMap.metrics.buildingTypes[building.type]++;
+			}
 			CityMap.metrics.area = ((unlockedAreas?.length || 1) -1) * 16 + 256; // x + (4*4) + 16*16
 			CityMap.metrics.areaAvailable = CityMap.metrics.area - CityMap.metrics.areaOccupied;
 			StreetsNeeded += (building.state.connected && building.type !== "street" ? parseFloat(Math.min(building.size.width, building.size.length)) * building.needsStreet / 2 : 0)
@@ -1279,7 +1283,7 @@ let CityMap = {
 		sortedBldTypes.reverse();
 
 		let areaStats = [];
-		areaStats.push('<p class="text-center"><b>'+ CityMap.metrics.buildings +' '+ FH.t('Boxes.CityMap.BuildingsAmount') + '</b></p>');
+		areaStats.push(`<p class="text-center"><b>${CityMap.metrics.buildings} ${FH.t('Boxes.CityMap.BuildingsAmount')}</b></p>`);
 		areaStats.push('<ul>');
 		for(let x in sortedBldTypes) {
 			if(!sortedBldTypes.hasOwnProperty(x)) break;
@@ -1329,7 +1333,6 @@ let CityMap = {
 				<label class="clickable" for="highlightLimitedBuildings">
 					<input type="checkbox" id="highlightLimitedBuildings" onclick="CityMap.highlightLimitedBuildings()" />
 					<img src="${srcLinks.get(`/shared/gui/upgrade/upgrade_icon_limited_building.png`,true)}" />${CityMap.metrics.limitedBuildings}
-					<span class="openList" onclick="CityMap.buildingGroupList('limited')"><img src="${FH.extUrl}images/hud/open-eye.png"></span>
 				</label>
 				<span><img src="${srcLinks.get(`/shared/gui/constructionmenu/icon_expansion.png`,true)}" />${CityMap.metrics.limitedBuildingsArea}</span></li>` : ``) +
 				
@@ -1338,12 +1341,11 @@ let CityMap = {
 				<label class="clickable" for="highlightAscendableBuildings">
 					<input type="checkbox" id="highlightAscendableBuildings" onclick="CityMap.highlightAscendableBuildings()" />
 					<img src="${srcLinks.get(`/shared/icons/limited_building_upgrade.png`,true)}" />${CityMap.metrics.ascendableBuildings}
-					<span class="openList" onclick="CityMap.buildingGroupList('acendable')"><img src="${FH.extUrl}images/hud/open-eye.png"></span>
 				</label>
 				<span><img src="${srcLinks.get(`/shared/gui/constructionmenu/icon_expansion.png`,true)}" />${CityMap.metrics.ascendableBuildingsArea }</span></li>` : ``) +
 			
-			((CityMap.metrics.fspDisabledBuildings > 0) ? 
-				`<li data-original-title="${FH.t('Boxes.CityMap.ShowDecayedBuildings')}, ${parseFloat(100*CityMap.metrics.fspDisabledBuildings/CityMap.metrics.buildings).toFixed(1)}%">
+			((CityMap.metrics.decayedBuildings > 0) ?
+				`<li data-original-title="${FH.t('Boxes.CityMap.ShowDecayedBuildings')}, ${parseFloat(100*CityMap.metrics.decayedBuildings/CityMap.metrics.buildings).toFixed(1)}%">
 				<label class="clickable" for="highlightDecayedBuildings">
 					<input type="checkbox" id="highlightDecayedBuildings" onclick="CityMap.highlightDecayedBuildings()" />
 					<img src="${srcLinks.get(`/shared/icons/limited_building_downgrade.png`,true)}" />${CityMap.metrics.decayedBuildings}
@@ -1355,10 +1357,11 @@ let CityMap = {
 				<label class="clickable" for="highlightFspDisabledBuildings">
 					<input type="checkbox" id="highlightFspDisabledBuildings" onclick="CityMap.highlightFspDisabledBuildings()" />
 					<img src="${srcLinks.get(`/shared/icons/icon_fsp_disabled.png`,true)}" />${CityMap.metrics.fspDisabledBuildings}
-					<span class="openList" onclick="CityMap.buildingGroupList('fspDisabled')"><img src="${FH.extUrl}images/hud/open-eye.png"></span>
 				</label>
 				<span><img src="${srcLinks.get(`/shared/gui/constructionmenu/icon_expansion.png`,true)}" />${CityMap.metrics.fspDisabledBuildingsArea}</span></li>` : ``)
 		);
+
+		areaStats.push(`<div class="text-right my-5"><button class="btn btn-mid" onclick="CityMap.buildingGroupList()">${FH.t('Boxes.CityMap.BuildingsList')}</button></div>`);
 
 		areaStats.push('<li class="ratings clickable">')
 			areaStats.push(`<label for="show-worst-buildings"><input type="checkbox" id="show-worst-buildings" onclick="CityMap.highlightWorstBuildings()" /> ${FH.t('Boxes.CityMap.ShowWorstBuildings')}</label>`)
@@ -1460,95 +1463,123 @@ let CityMap = {
 		CityMap.find('.rating30').toggleClass('highlight4');
 	},
 
-	buildingGroupList: async (type) => {
-		let title = FH.t('Boxes.CityMap.limited');
-		let buildings = [];
-		let InventoryBuildings = {};
-		let buildingData = FH.Main.CityBuildingsData;
+	buildingGroupList: async (type = 'limited') => {
+		let categories = [
+			{ id: 'limited', title: FH.t('Boxes.CityMap.limited'), icon: '/shared/gui/upgrade/upgrade_icon_limited_building.png', filter: b => b.isLimited && !b.state.isDecayed },
+			{ id: 'ascendable', title: FH.t('Boxes.CityMap.ShowAscendableBuildings'), icon: '/shared/icons/limited_building_upgrade.png', filter: b => CityBuildings.canAscend(b.entityId) },
+			{ id: 'decayed', title: FH.t('Boxes.CityMap.ShowDecayedBuildings'), icon: '/shared/icons/limited_building_downgrade.png', filter: b => b.state.isDecayed },
+			{ id: 'fspDisabled', title: FH.t('Boxes.CityMap.ShowFspDisabledBuildings'), icon: '/shared/icons/icon_fsp_disabled.png', filter: b => b.isInstantFinishDisabled },
+			{ id: 'gbg', title: FH.t('Boxes.CityMap.buildingFromGBG'), icon: '/cash_shop/gui/cash_shop_icon_navi_gbg_selected.png', filter: b => !b.entityId.includes('_GR') && b.entityId.includes('_GBG') },
+			{ id: 'qi', title: FH.t('Boxes.CityMap.buildingFromQI'), icon: '/guild_raids/windows/guild_raids_guild_raid_emblem.png', filter: b => b.entityId.includes('_GR') },
+			{ id: 'roadless', title: FH.t('Boxes.CityMap.roadless'), icon: '/shared/gui/buffbar/buffbar_icon_buff_unconnected.png', filter: b => b.needsStreet === 0 },
+			{ id: 'all', title: FH.t('General.Buildings'), label: FH.t('General.Everything'), filter: () => true },
+		];
 
-		if (FH.ActiveMap === 'OtherPlayer')
-			buildingData = CityBuildings.createBuildings();
-		
+		let ownCity = FH.ActiveMap !== 'OtherPlayer';
+		let listBuildings = Object.values(CityMap.buildingData).filter(b => b.type !== 'street' && !CityMap.FixedBuildingTypes.includes(b.type));
+
+		for (let c of categories) {
+			c.buildings = [];
+			for (let building of listBuildings)
+				if (await c.filter(building))
+					c.buildings.push(building);
+		}
+		categories = categories.filter(c => c.id === 'all' || c.buildings.length > 0);
+
+		let category = categories.find(c => c.id === type) || categories[0];
+		type = category.id;
+
+		let buildings = category.buildings;
+		let showDecay = ownCity && type === 'limited';
+		let showInventory = ownCity && (type === 'limited' || type === 'ascendable');
+		let ascendingMap = (type === 'ascendable' ? await CityMap.AscendingBuildings : {});
+		let InventoryBuildings = {};
+
+		if (showInventory) {
+			let ascendedIds = (type === 'ascendable' ? buildings.map(b => ascendingMap[b.entityId]).filter(Boolean) : null);
+			InventoryBuildings = Productions.InventoryBuildings = Kits.BuildingsFromInventory(ascendedIds);
+		}
+
 		if (type === 'limited')
-			for (let building of Object.values(buildingData)) {
-				if (!building.isLimited) continue;
-				buildings.push(building);
-			}
-		else if (type === 'acendable') {
-			title = FH.t('Boxes.CityMap.ShowAscendableBuildings');
-			for (let building of Object.values(buildingData)) {
-				if (building.type === "street") continue;
-				let canAscend = (await CityBuildings.canAscend(building.entityId) ? ' ascendable' : false);
-				if (canAscend !== false)
-					buildings.push(building);
-			}
-			if (FH.ActiveMap !== 'OtherPlayer') {
-				let ascendingMap = await CityMap.AscendingBuildings;
-				let ascendedIds = buildings.map(b => ascendingMap[b.entityId]).filter(Boolean);
-				InventoryBuildings = Productions.InventoryBuildings = Kits.BuildingsFromInventory(ascendedIds);
-			}
-		}
-		else if (type === 'fspDisabled') {
-			title = FH.t('Boxes.CityMap.ShowFspDisabledBuildings');
-			for (let building of Object.values(buildingData)) {
-				if (!building.isInstantFinishDisabled) continue;
-				buildings.push(building);
-			}
-		}
-		
-		buildings.sort((a,b)=>{
-			if (a.state.decayTime < b.state.decayTime) return -1;
-			if (a.state.decayTime > b.state.decayTime) return 1;
-			return 0;
-		});
+			buildings.sort((a, b) => a.state.decayTime - b.state.decayTime);
+		else
+			buildings.sort((a, b) => a.name.localeCompare(b.name));
 
 		if ($('#citymapExtra').length === 0)
 			FH.HTML.Box({
 				id: 'citymapExtra',
-				title,
+				title: category.title,
 				dragdrop: true,
 				auto_close: true,
 				resize: true,
+				popout: true
 			});
-		
-		$('#citymapExtra .title').text(title);
-		
+
+		$('#citymapExtra .title').text(category.title);
+		FH.HTML.clearTooltips();
+
+		let nameFilter = $('#citymapExtraBody .nameFilter').val() || '';
 		let output = [];
 
+		output.push(`<div class="tabs dark-bg"><ul class="horizontal clickable">`);
+		for (let c of categories) {
+			let label = c.icon ? `<img src="${srcLinks.get(c.icon, true)}" /> ${c.buildings.length}` : c.label;
+			output.push(`<li class="${c.id === type ? 'active' : ''}" data-original-title="${c.title}" onclick="CityMap.buildingGroupList('${c.id}')"><span>${label}</span></li>`);
+		}
+		output.push(`</ul>
+			<input type="search" class="nameFilter" placeholder="${FH.t('Boxes.CityMap.FilterBuildings')}" />
+		</div>`);
+
 		let existingAlerts = new Set();
-		if (type === 'limited' && FH.ActiveMap !== 'OtherPlayer') {
+		if (showDecay) {
 			let alerts = await FH.Alerts.getAll();
 			existingAlerts = new Set((alerts || []).map(a => a.data.title + '|' + a.data.expires));
 		}
 
-		output.push(`<ul class="foe-table text-smaller">`);
+		output.push(`<table class="foe-table text-smaller"><thead><tr>
+		<th>${FH.t('Boxes.CityMap.Building')}</th>`);
+		if (showInventory)
+			output.push(`<th class="text-right tdmin">${FH.t('General.Inventory')}</th>`);
+		if (showDecay)
+			output.push(`<th colspan="2" class="text-center tdmin">${FH.t('Boxes.CityMap.DecaysIn')}</th>`);
+		output.push(`</tr></thead><tbody>`);
+
 		for (let building of buildings) {
-			let alertButton = '';
-			if (type === 'limited' && FH.ActiveMap !== 'OtherPlayer' && building.state.decayTime > moment().unix()) {
-				let isActive = existingAlerts.has(building.name + '|' + building.state.decayTime * 1000) ? ' deletealertbutton' : '';
-				alertButton = `<span class="btn btn-slim limitedAlert${isActive} alertbutton" onclick="CityMap.toggleLimitedAlert(this, ${building.id})"></span>`;
+			output.push(`<tr data-name="${building.name.toLowerCase().replace(/"/g, '&quot;')}" onmouseenter="CityMap.hoverHighlightBuilding(${building.id}, true)" onmouseleave="CityMap.hoverHighlightBuilding(${building.id}, false)">`);
+			let inventoryId = (type === 'ascendable' ? ascendingMap[building.entityId] : building.entityId);
+
+			output.push(`<td>${building.name}`);
+			if (type === 'ascendable' && inventoryId && InventoryBuildings[inventoryId])
+				output.push(` <span class="upgrades helperTT" data-meta_id="${inventoryId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>`);
+			output.push(`</td>`);
+
+			if (showInventory) {
+				output.push(`<td class="text-right">`);
+				if (inventoryId && InventoryBuildings[inventoryId]?.amount > 0)
+					output.push(`<b data-callback_tt="InventoryKits" data-id="${inventoryId}" class="helperTT inventoryAmount">${InventoryBuildings[inventoryId].amount}x</b>`);
+				output.push(`</td>`);
 			}
-			output.push(`<li class="flex between" onmouseenter="CityMap.hoverHighlightBuilding(${building.id}, true)" onmouseleave="CityMap.hoverHighlightBuilding(${building.id}, false)">
-				<span>
-					${building.name}
-				</span> 
-				${(type === 'limited') ? 
-					`<span class="text-right">${moment.unix(building.state.decayTime).fromNow()} ${alertButton}</span>` : ``}`);
-				if (type === 'acendable') {
-					let ascendedId = (await CityMap.AscendingBuildings)[building.entityId];
-					if (ascendedId && InventoryBuildings[ascendedId]) {
-						output.push(`<div class="text-right">
-							<b data-callback_tt="InventoryKits" data-id="${ascendedId}" class="helperTT inventoryAmount">${InventoryBuildings[ascendedId].amount}x</b>
-							${(FH.ActiveMap !== 'OtherPlayer') ? 
-								`<span class="upgrades helperTT text-right" data-meta_id="${ascendedId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>` : ``}
-							</div>`);
-					}
+			if (showDecay) {
+				output.push(`<td class="wsnw text-right">${moment.unix(building.state.decayTime).fromNow()}</td><td class="text-right">`);
+				if (building.state.decayTime > moment().unix()) {
+					let isActive = existingAlerts.has(building.name + '|' + building.state.decayTime * 1000) ? ' deletealertbutton' : '';
+					output.push(`<span class="btn btn-slim limitedAlert${isActive} alertbutton" onclick="CityMap.toggleLimitedAlert(this, ${building.id})"></span>`);
 				}
-			output.push(`</li>`);
+				output.push(`</td>`);
+			}
+			output.push(`</tr>`);
 		}
-		output.push(`</ul>`);
+		output.push(`</tbody></table>`);
 
 		$('#citymapExtraBody').html(output.join(''));
+		$('#citymapExtraBody .tabs [data-original-title]').tooltip({ container: 'body' });
+		let rows = $('#citymapExtraBody .foe-table tbody tr');
+		$('#citymapExtraBody .nameFilter').val(nameFilter).on('input', function () {
+			let term = this.value.toLowerCase();
+			rows.each(function () {
+				this.style.display = this.dataset.name.includes(term) ? '' : 'none';
+			});
+		}).trigger('input');
 	},
 
 
