@@ -280,6 +280,10 @@
   "Boxes.CityMap.buildingFromGBG": "Bâtiments issu du CbG",
   "Boxes.CityMap.buildingFromQI": "Bâtiments issus des IQ",
   "Boxes.CityMap.BuildingsAmount": "Bâtiments total",
+  "Boxes.CityMap.BuildingsList": {
+    "s": "Afficher les listes de bâtiments",
+    "r": "show building lists"
+  },
   "Boxes.CityMap.CavalierPerspecitve": "Perspective cavalière",
   "Boxes.CityMap.ChainBuildings": "Bâtiments de chaine",
   "Boxes.CityMap.CityGridScore": "Score de la cité",
@@ -292,6 +296,10 @@
     "r": "Cultural Goods"
   },
   "Boxes.CityMap.culture": "Culturel",
+  "Boxes.CityMap.DecaysIn": {
+    "s": "Dépréciation dans",
+    "r": "Decays in"
+  },
   "Boxes.CityMap.decoration": "Décorations",
   "Boxes.Citymap.Efficiency": "Efficacité",
   "Boxes.CityMap.FilterBuildings": "Chercher le bâtiment",
@@ -442,8 +450,40 @@
   },
   "Boxes.Discord.MarkdownLinkText": "Formater le texte Discord",
   "Boxes.Discord.Message": "Message",
+  "Boxes.Discord.MessageSent": {
+    "s": "Le message a été envoyé",
+    "r": "The message was sent."
+  },
   "Boxes.Discord.Name": "Nom",
+  "Boxes.Discord.QIAvailableNodes": {
+    "s": "Noeuds ouverts",
+    "r": "Open nodes"
+  },
+  "Boxes.Discord.QIImportantNodes": {
+    "s": "Noeuds importants",
+    "r": "Important nodes"
+  },
+  "Boxes.Discord.QIType.final-boss": {
+    "s": "Boss",
+    "r": "Boss"
+  },
+  "Boxes.Discord.QIType.garrison": {
+    "s": "Garnison",
+    "r": "Garrison"
+  },
+  "Boxes.Discord.QIType.stronghold": {
+    "s": "Forteresses",
+    "r": "Stronghold"
+  },
   "Boxes.Discord.Save": "Enregistrer",
+  "Boxes.Discord.SelectMessage": {
+    "s": "Sélectionner le message",
+    "r": "Select message"
+  },
+  "Boxes.Discord.SendQI": {
+    "s": "Envoyer la progression IQ à Discord",
+    "r": "Send QI progress to Discord"
+  },
   "Boxes.Discord.TestEntry": "Tester",
   "Boxes.Discord.Title": "Discord Webhooks",
   "Boxes.Discord.TitleEntries": "Messages Discord",
@@ -1177,6 +1217,10 @@
   "Boxes.InactivesSettings.Toggle": "Clic pour activer / désactiver :",
   "Boxes.Infobox.Filter": "Filtre",
   "Boxes.Infobox.FilterAuction": "Enchères",
+  "Boxes.Infobox.FilterFavorites": {
+    "s": "seulement les favoris",
+    "r": "Favorites only"
+  },
   "Boxes.Infobox.FilterGex": "Expédition de guilde",
   "Boxes.Infobox.FilterGuildFights": "Batailles de guilde",
   "Boxes.Infobox.FilterLevel": "Niveaux supérieurs",
@@ -1884,6 +1928,22 @@
   "Boxes.ShopAssist.Shop": "Boutique d'objet",
   "Boxes.ShopAssist.Single": "À l'unité",
   "Boxes.ShopAssist.Title": "Assistant Boutique",
+  "Boxes.ShopLog.AllShops": {
+    "s": "toutes les boutiques",
+    "r": "All shops"
+  },
+  "Boxes.ShopLog.Amount": {
+    "s": "Montant",
+    "r": "Amount"
+  },
+  "Boxes.ShopLog.Shop": {
+    "s": "Boutique",
+    "r": "Shop"
+  },
+  "Boxes.ShopLog.Title": {
+    "s": "Log des boutiques",
+    "r": "Shop Log"
+  },
   "Boxes.Stats.BtnAll": "Tout",
   "Boxes.Stats.BtnAllPlayableEras": "Toutes ères",
   "Boxes.Stats.BtnAllPlayableErasTitle": "Sélectionne toutes les ères jouables (exclus : Sans ère, Spécial)",
@@ -1945,7 +2005,43 @@
   "Boxes.Stats.Rewards.SourceTitle.shards": "Éclats mystérieux (Île volante)",
   "Boxes.Stats.Rewards.SourceTitle.spoils_of_war": "Butins de guerre (Château d'Himeji)",
   "Boxes.Stats.Rewards.SourceTitle.spoilsOfWar": "Butins de guerre (Château d'Himeji)",
+  "Boxes.Stats.SourceTitle.boostsGBG": {
+    "s": "Boosts - Batailles CBG",
+    "r": "Boosts - GBG Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsGE": {
+    "s": "Boosts - Batailles EG",
+    "r": "Boosts - GE Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsMilitary": {
+    "s": "Boosts - Batailles Général",
+    "r": "Boosts - General Battle"
+  },
+  "Boxes.Stats.SourceTitle.boostsProduction": {
+    "s": "Boosts - Production",
+    "r": "Boosts - Production"
+  },
+  "Boxes.Stats.SourceTitle.boostsQI": {
+    "s": "Boosts - Incursion Quantique",
+    "r": "Boosts - Quantum Incursions"
+  },
+  "Boxes.Stats.SourceTitle.guildMemberBattles": {
+    "s": "Batailles des membres de la guilde",
+    "r": "Guild Members Battles"
+  },
+  "Boxes.Stats.SourceTitle.guildMemberScore": {
+    "s": "Points de classement des membres de la guilde",
+    "r": "Guild Members Ranking points"
+  },
+  "Boxes.Stats.SourceTitle.statsBoosts": {
+    "s": "Vos Boosts",
+    "r": "Your Boosts"
+  },
   "Boxes.Stats.SourceTitle.statsGBGPlayers": "Scores des joueurs en Champ de Bataille de guilde",
+  "Boxes.Stats.SourceTitle.statsGuild": {
+    "s": "Guilde",
+    "r": "Guild"
+  },
   "Boxes.Stats.SourceTitle.statsRewards": "Répartition de vos récompenses : reliques sur les expéditions de guilde (Temple des reliques), butins de guerre (Château d'Himeji), cadeaux diplomatiques (Transporteur Spatial) et sur le Champ de Bataille de guilde",
   "Boxes.Stats.SourceTitle.statsTreasureClanD": "Evolution de la trésorerie de guilde par jour",
   "Boxes.Stats.SourceTitle.statsTreasureClanH": "Evolution de la trésorerie de guilde par heure",
@@ -2507,7 +2603,103 @@
   "Settings.ChangeLanguage.Title": "Changer de langue",
   "Settings.ChangeLanguage.Translate": "Traduire",
   "Settings.ChangeLanguage.TranslateDescription": "Nous ne pouvons offrir que les traductions pour l'anglais et l'allemand. Vous pouvez aider avec les autres langues en utilisant notre module de traduction et Github :",
+  "Settings.Changelog.Full": {
+    "s": "Journal complet des modifications sur GitHub",
+    "r": "Full changelog on GitHub"
+  },
+  "Settings.Changelog.Title": {
+    "s": "Modifications récentes",
+    "r": "Recent changes"
+  },
   "Settings.CountRelics": "Compter les reliques dans l’icône du menu",
+  "Settings.DataManagement.AllCategories": {
+    "s": "Toutes les données",
+    "r": "All data"
+  },
+  "Settings.DataManagement.Category.boosts": {
+    "s": "Statistiques : boosts",
+    "r": "Statistics: boosts"
+  },
+  "Settings.DataManagement.Category.dailyStats": {
+    "s": "Statistiques : unités et trésorerie",
+    "r": "Statistics: units and treasury"
+  },
+  "Settings.DataManagement.Category.events": {
+    "s": "Événements (Suivi de motivation/polissage, Échanges)",
+    "r": "Events (Motivate/Polish Tracker, Trades)"
+  },
+  "Settings.DataManagement.Category.gbgActionLog": {
+    "s": "CBG logs des actions",
+    "r": "GBG Action log"
+  },
+  "Settings.DataManagement.Category.gbgLeaderboard": {
+    "s": "GBG leaderboard statistics",
+    "r": "GBG leaderboard statistics"
+  },
+  "Settings.DataManagement.Category.guildMembers": {
+    "s": "Statistiques du classement GBG",
+    "r": "Statistics: guild members' ranking and battles"
+  },
+  "Settings.DataManagement.Category.hourlyStats": {
+    "s": "Statistiques : unités et trésorerie (par heure)",
+    "r": "Statistics: units and treasury (hourly)"
+  },
+  "Settings.DataManagement.Category.rewards": {
+    "s": "Statistiques : récompenses",
+    "r": "Statistics: rewards"
+  },
+  "Settings.DataManagement.Category.shopLog": {
+    "s": "Registre des achats",
+    "r": "Shop log (purchases)"
+  },
+  "Settings.DataManagement.CleanupButton": {
+    "s": "Effacer",
+    "r": "Delete"
+  },
+  "Settings.DataManagement.CleanupDone": {
+    "s": "Les anciennes données ont été supprimées.",
+    "r": "The old data was deleted."
+  },
+  "Settings.DataManagement.CleanupTitle": {
+    "s": "Supprimer les anciennes données maintenant",
+    "r": "Delete old data now"
+  },
+  "Settings.DataManagement.ConfirmCleanup": {
+    "s": "Supprimer les éléments « __category__ » datant d'avant __period__ ?\n\nCette action est irréversible.",
+    "r": "Delete \"__category__\" older than __period__?\n\nThis can't be undone."
+  },
+  "Settings.DataManagement.ConfirmKeep": {
+    "s": "Les éléments de la catégorie « __category__ » datant d'avant la période « __period__ » seront supprimés dès maintenant et à l'avenir.\n\nCette action est irréversible. Voulez-vous continuer ?",
+    "r": "\"__category__\" older than __period__ will be deleted now and from then on.\n\nThis can't be undone. Continue?"
+  },
+  "Settings.DataManagement.Data": {
+    "s": "Données",
+    "r": "Data"
+  },
+  "Settings.DataManagement.Desc": {
+    "s": "Forge Hammer enregistre des statistiques et des journaux dans votre navigateur. Choisissez la durée de conservation de chaque type de données : les données les plus anciennes sont supprimées automatiquement à chaque chargement du jeu.",
+    "r": "Forge Hammer stores statistics and logs in your browser. Choose how long each kind of data is kept: older data is deleted automatically each time the game loads."
+  },
+  "Settings.DataManagement.Entries": {
+    "s": "Entrées",
+    "r": "Entries"
+  },
+  "Settings.DataManagement.Forever": {
+    "s": "pour toujours",
+    "r": "forever"
+  },
+  "Settings.DataManagement.KeepFor": {
+    "s": "Garder pour",
+    "r": "Keep for"
+  },
+  "Settings.DataManagement.OlderThan": {
+    "s": "plus ancien que",
+    "r": "older than"
+  },
+  "Settings.DataManagement.Title": {
+    "s": "Gérer les données stockées",
+    "r": "Manage stored data"
+  },
   "Settings.DateTimeFormat.Custom": {
     "s": "Motif personnalisé...",
     "r": "Custom pattern..."
@@ -2587,6 +2779,14 @@
     "r": "GB Contribution List"
   },
   "Settings.Entry.ChangeLanguage": "Langue",
+  "Settings.Entry.Changelog": {
+    "s": "Dernières mises à jour",
+    "r": "Latest Updates"
+  },
+  "Settings.Entry.DataManagement": {
+    "s": "Gestion des données",
+    "r": "Data Management"
+  },
   "Settings.Entry.DateTimeFormat": {
     "s": "Date &amp; heure",
     "r": "Date & Time"
@@ -2928,6 +3128,10 @@
   "XPlan.Compare.Boost.contribution_boost_gold": {
     "s": "Boost de contribution (Or)",
     "r": "Contribution boost (gold)"
+  },
+  "XPlan.Compare.Boost.critical_hit_chance": {
+    "s": "Chance de coup critique",
+    "r": "Critical hit chance"
   },
   "XPlan.Compare.Boost.forge_points_production": {
     "s": "Boost Points Forges",
