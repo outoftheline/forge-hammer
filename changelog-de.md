@@ -11,6 +11,8 @@
 ### Update
 - LG Rechner: Die neue Funktion Plätze mit einem Klick zu "sichern" ist jetzt nicht mehr komplett versteckt
 - LG Level Kosten: Bei einigen LG werden jetzt Reihen mit Prozentpunkt-Erhöhungen hervorgehoben
+- Profil: Durchschnittliche SPA Produktion hinzugefügt
+- Stadtübersicht: Die Augen neben manchen Kategorien wurden gegen einen Button unter der Liste getauscht und das zugehörige Fenster erweitert
 - Statistiken: Auto-Helfen und GG-Münzen werden jetzt nach Typ zusammengefasst
 
 ### Bugfixes
