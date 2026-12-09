@@ -28,6 +28,7 @@ FH.proxy.addCustomHandler('BoostsUpdated', () => {
 const Profile = {
     daysPlayed: 0,
     fpProduction: 0,
+    fspAverage: 0,
     goods: {},
     guildGoods: 0,
     units: 0,
@@ -156,16 +157,6 @@ const Profile = {
                 $('.tooltip').remove();
             });
 
-            /*
-            $('#PlayerProfile').on('click', '.copyContent', function () {
-                let copyText = 
-                    $('.dailyProd h2',this).text()+'\n'+
-                    $('.dailyProd span',this).text()+'\n'+
-                    $('.battleBoosts h2',this).text()+'\n'+
-                    $('.battleBoosts tr',this).text()+'\n';
-
-                    FH.helper.str.copyToClipboardLegacy(copyText);
-            });*/
         });
     },
 
@@ -263,6 +254,8 @@ const Profile = {
         if (Profile.units > 0) {
 			cl.push('<span class="removable"><img src="' + srcLinks.get(`/shared/gui/pvp_arena/hud/pvp_arena_icon_army.png`,true)+'" />'+FH.HTML.Format(parseInt(Profile.units))+'</span>');
         }
+        if (Profile.fspAverage > 0)
+            cl.push(`<span class="removable"><img src="${srcLinks.get(`/shared/icons/reward_icons/reward_icon_rush_single_event_building_instant.png`,true)}" />${FH.HTML.Format(Profile.fspAverage)}</span>`)
         cl.push('</div>');
         
         // qi extra production
@@ -354,6 +347,8 @@ const Profile = {
                         cc.push(' <span class="boost"><span class="hidden-text">&nbsp;</span>'+Boosts.Sums.forge_points_production + '% </span>');
                 cc.push('</span><span class="hidden-text">&numsp;</span>');
             }
+            if (Profile.fspAverage > 0)
+                cc.push(`<span class="removable"><img src="${srcLinks.get(`/shared/icons/reward_icons/reward_icon_rush_single_event_building_instant.png`,true)}" />${FH.HTML.Format(Profile.fspAverage)}</span>`)
             if (Profile.units > 0) {
                 cc.push('<span class="removable">'+
                     '<span class="hidden-text"><br>&numsp;&middot;&nbsp;'+FH.t('General.Units')+':&nbsp;</span>'+

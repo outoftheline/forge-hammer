@@ -1548,13 +1548,12 @@ let CityMap = {
 			output.push(`<tr data-name="${building.name.toLowerCase().replace(/"/g, '&quot;')}" onmouseenter="CityMap.hoverHighlightBuilding(${building.id}, true)" onmouseleave="CityMap.hoverHighlightBuilding(${building.id}, false)">`);
 			let inventoryId = (type === 'ascendable' ? ascendingMap[building.entityId] : building.entityId);
 
-			output.push(`<td>${building.name}`);
-			if (type === 'ascendable' && inventoryId && InventoryBuildings[inventoryId])
-				output.push(` <span class="upgrades helperTT" data-meta_id="${inventoryId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>`);
-			output.push(`</td>`);
+			output.push(`<td>${building.name}</td>`);
 
 			if (showInventory) {
-				output.push(`<td class="text-right">`);
+				output.push(`<td class="text-right wsnw">`);
+				if (type === 'ascendable' && inventoryId && InventoryBuildings[inventoryId])
+					output.push(` <span class="upgrades helperTT" data-meta_id="${inventoryId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>`);
 				if (inventoryId && InventoryBuildings[inventoryId]?.amount > 0)
 					output.push(`<b data-callback_tt="InventoryKits" data-id="${inventoryId}" class="helperTT inventoryAmount">${InventoryBuildings[inventoryId].amount}x</b>`);
 				output.push(`</td>`);

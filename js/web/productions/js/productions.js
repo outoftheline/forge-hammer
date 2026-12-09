@@ -993,20 +993,17 @@ let Productions = {
 		Productions.buildTableByType('units');
 		Productions.buildTableByType('goods');
 		Productions.buildTableByType('clan_goods');
-		/*let fspAmount = 0;
-		for (let building of Object.values(Productions.CombinedCityMapData)) {
-			let item = Productions.showBuildingItems(false, building);
-			if (item[2].length > 0) {
-				let fsp = item[2].find(x => x.itemId === "rush_event_buildings_instant");
-				if (fsp) {
-					if (fsp.fragment)
-						fspAmount += (fsp.amount + fsp.random);
-					else
-						fspAmount += (fsp.amount + fsp.random)*30;
-				}
+		let fspAmount = 0;
+		for (let b of Productions.BuildingsProducts['items']) {
+			let building = CityBuildings.getBuildingById(b.id);
+			if (building?.player_id !== FH.Player.ID || !building.state.connected || building.chainBuilding?.type === "linked") continue;
+
+			for (let fsp of Productions.showBuildingItems(false, building)[2]) {
+				if (!fsp.itemId?.includes("rush_event_buildings_instant")) continue;
+				fspAmount += (fsp.amount + fsp.random) * (fsp.fragment ? 1 : 30);
 			}
 		}
-		console.log(fspAmount / 30);*/
+		Profile.fspAverage = fspAmount / 30;
 
 		Productions.ProfileDataLoaded = true
 	},
