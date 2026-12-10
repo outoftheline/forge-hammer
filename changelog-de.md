@@ -2,21 +2,22 @@
 
 ## Version 1.14.0
 ### Neu
-- Statistiken: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde
-- Einstellungen: Es gibt einen neuen Punkt "Datenverwaltung", wo man einstellen kann wie lange einzelne Daten gespeichert werden sollen
-- Einstellungen: Letzte Änderungen können jetzt direkt in der Erweiterung eingesehen werden
-- Shop-Log: Erfasst alle Käufe in den Item-Shops
-- Die Spanische Sprachversion ist Dank Zelda-Sky jetzt aktuell - lieben Dank!
+- **Statistiken**: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde
+- **Einstellungen**: Es gibt einen neuen Punkt "Datenverwaltung", wo man einstellen kann wie lange einzelne Daten gespeichert werden sollen
+- **Einstellungen**: Letzte Änderungen können jetzt direkt in der Erweiterung eingesehen werden
+- **Shop-Log**: Erfasst alle Käufe in den Item-Shops
+- Die **Spanische Sprachversion** ist Dank Zelda-Sky jetzt aktuell - lieben Dank!
 
 ### Update
-- LG Rechner: Die neue Funktion Plätze mit einem Klick zu "sichern" ist jetzt nicht mehr komplett versteckt
-- LG Level Kosten: Bei einigen LG werden jetzt Reihen mit Prozentpunkt-Erhöhungen hervorgehoben
-- Profil: Durchschnittliche SPA Produktion hinzugefügt
-- Stadtübersicht: Die Augen neben manchen Kategorien wurden gegen einen Button unter der Liste getauscht und das zugehörige Fenster erweitert
-- Statistiken: Auto-Helfen und GG-Münzen werden jetzt nach Typ zusammengefasst
+- **LG Rechner**: Die neue Funktion Plätze mit einem Klick zu "sichern" ist jetzt nicht mehr komplett versteckt
+- **LG Level Kosten**: Bei einigen LG werden jetzt Reihen mit Prozentpunkt-Erhöhungen hervorgehoben
+- **Profil**: Durchschnittliche SPA Produktion hinzugefügt
+- **Stadtübersicht**: Die Augen neben manchen Kategorien wurden gegen einen Button unter der Liste getauscht und das zugehörige Fenster erweitert
+- **Statistiken**: Auto-Helfen und GG-Münzen werden jetzt nach Typ zusammengefasst
 
 ### Bugfixes
-- Stadtübersicht: Gebäude, die auf neuen Erweiterungen platziert wurden, wurden nicht angezeigt
+- **Stadtübersicht**: Gebäude, die auf neuen Erweiterungen platziert wurden, wurden nicht angezeigt
+- **LG Rechner**: Kupfer-BP wurden auf Beta nicht mehr angezeigt
 
 ---
 

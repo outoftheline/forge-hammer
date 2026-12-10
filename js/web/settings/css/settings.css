@@ -275,23 +275,22 @@
 	text-transform: uppercase;
 	letter-spacing: 1px;
 }
-
 #changelog-content h3 {
 	font-size: 100%;
 	font-weight: 700;
 	margin: 8px 0 3px;
 }
-
 #changelog-content ul {
 	margin: 0 0 7px;
 }
-
 #changelog-content ul + h2 {
 	margin-top: 20px;
 	border-top: 2px solid var(--border-medium);
 	padding-top: 15px;
 }
-
 #changelog-content li {
 	margin-bottom: 3px;
+}
+#changelog-content b {
+	color: var(--text-highlight);
 }

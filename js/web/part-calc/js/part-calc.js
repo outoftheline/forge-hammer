@@ -1391,8 +1391,8 @@ let Parts = {
 
 
 	GetBlueprintReward: (Reward, Tier = FH.Main.CurrentGB.Tier) => {
-		if (Tier === 'gold') return Reward?.blueprintRewards?.find(BP => BP.tier?.value === 'gold')?.amount || 0;
-		return parseInt(Reward?.blueprints) || 0;
+		let BPTier = Tier === 'gold' ? 'gold' : 'copper';
+		return Reward?.blueprintRewards?.find(BP => BP.tier?.value === BPTier)?.amount || 0;
 	},
 
 

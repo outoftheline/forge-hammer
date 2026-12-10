@@ -2,21 +2,22 @@
 
 ## Version 1.14.0
 ### New
-- Stats: More data tracked: own boosts and guild member ranking points + battles
-- Settings: Added "Data management" where you can customize how long entries should be stored
-- Settings: Added "Latest Updates", so you can read about changes directly in the extension
-- Shop Log: Track all item store purchases
-- The Spanish translations have received a massive update thanks to Zelda-Sky!
+- **Stats**: More data tracked: own boosts and guild member ranking points + battles
+- **Settings**: Added "Data management" where you can customize how long entries should be stored
+- **Settings**: Added "Latest Updates", so you can read about changes directly in the extension
+- **Shop Log**: Track all item store purchases
+- The **Spanish translations** have received a massive update thanks to Zelda-Sky!
 
 ### Updated
-- GB Calculator: The new functionality to lock spots that haven't fully been paid is now actually visible
-- GB level costs: Added some row highlighting to a few GBs to easily see important stat increases
-- Profile: Added daily average FSP production
-- City Overview: Removed the eye-icons next to some list items in favor of a button under the list. The window got a rework aswell
-- Stats: Auto-Aid and GBG Coins are now summed up by type
+- **GB Calculator**: The new functionality to lock spots that haven't fully been paid is now actually visible
+- **GB level costs**: Added some row highlighting to a few GBs to easily see important stat increases
+- **Profile**: Added daily average FSP production
+- **City Overview**: Removed the eye-icons next to some list items in favor of a button under the list. The window got a rework aswell
+- **Stats**: Auto-Aid and GBG Coins are now summed up by type
 
 ### Bugfixes
-- City Overview: Buildings that were placed on new expansion were not visible
+- **City Overview**: Buildings that were placed on new expansion were not visible
+- **GB Claclulator**: The copper blueprint rewards were missing on Beta
 
 ---
 
