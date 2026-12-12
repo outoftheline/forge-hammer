@@ -2439,18 +2439,6 @@ let Productions = {
 	},
 
 
-	// pretends the player is in the given era when the building is created
-	createEraComparisonBuilding: (entityId, eraName) => {
-		if (!FH.Main.CityEntities?.[entityId]) return undefined;
-
-		let building = CityBuildings.createBuilding(entityId, eraName);
-		if (building.autoUpgrade) return undefined;
-		building.ratingEra = eraName;
-		building.rating = Productions.rateBuilding(building);
-		return building;
-	},
-
-
 	ratingValueCells: (building, ratingTypes, randomUnits) => {
 		let h = [];
 		const withWrong = (value, wrong) => {
@@ -2467,10 +2455,6 @@ let Productions = {
 			let tooltip = '';
 			if (type === "units")
 				tooltip = `data-original-title="${randomUnits}"`;
-			else if (building.ratingEra) {
-				let eraName = Productions.getGoodsEraName(type, building.ratingEra);
-				if (eraName) tooltip = `data-original-title="${eraName}"`;
-			}
 
 			h.push(`<td class="text-right${type==="units" ? " units":""} buildingvalue" data-number="${Math.round(parseFloat(building.rating[type]))}" ${tooltip}>${withWrong(building.rating[type], wrongValue)}</td>`);
 
@@ -2545,26 +2529,26 @@ let Productions = {
 		let baseScore = Math.round(building.rating.totalScore * 100);
 		let score = Math.round(comparison.rating.totalScore * 100);
 		let diff = score - baseScore;
-		let eraId = Technologies.Eras[comparison.ratingEra];
+		let eraId = Technologies.Eras[comparison.eraName];
 
 		h.push(`<tr data-ridx="${rowIndex}" data-parent-ridx="${parentIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.isInInventory?'inventory-building ':''}additional era-comparison">`);
 
 		// sort value = score of the normal row, shown value = score in the chosen era
-		h.push(`<td data-number="${building.rating.totalScore * 100}" class="wsnw text-center score-cell">`);
-		h.push(`<span>${score}</span> <small class="score-diff ${diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '')}">${diff > 0 ? '+' : ''}${diff}</small>`);
-		h.push(`</td>`);
+		h.push(`<td data-number="${building.rating.totalScore * 100}" class="wsnw text-center score-cell">
+			<span>${score}</span> <small class="score-diff ${diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '')}">${diff > 0 ? '+' : ''}${diff}</small>
+		</td>`);
 
-		h.push(`<td exportvalue="${comparison.name} (${FH.t('Eras.' + eraId + '.short')})" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}"><div class="flex-between"><div>`);
-		h.push(`<span data-meta_id="${comparison.entityId}" data-eff="${comparison.rating.totalScore * 100}" data-era="${comparison.ratingEra}" data-base_eff="${building.rating.totalScore * 100}" data-base_era="${building.eraName === 'AllAge' ? '' : building.eraName}" data-callback_tt="eraComparison" class="helperTT">${FH.t('Eras.' + eraId)}</span>`);
-		h.push(`</div></div></td>`);
+		h.push(`<td exportvalue="${comparison.name} (${FH.t('Eras.' + eraId + '.short')})" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}"><div class="flex-between"><div>
+			<span data-meta_id="${comparison.entityId}" data-eff="${comparison.rating.totalScore * 100}" data-era="${comparison.eraName}" data-base_eff="${building.rating.totalScore * 100}" data-base_era="${building.eraName === 'AllAge' ? '' : building.eraName}" data-callback_tt="eraComparison" class="helperTT">${FH.t('Eras.' + eraId)}</span>
+		</div></div></td>`);
 
 		h.push(`<td></td><td></td>`); // amount + inventory
 
 		h.push(Productions.ratingValueCells(comparison, ratingTypes, randomUnits));
 
-		h.push(`<td class="no-sort items">${randomItems}</td>`);
-		h.push(`<td class="no-sort era-compare-cell"><span class="btn btn-slim btn-delete icon remove-era-comparison" data-meta_id="${comparison.entityId}" data-era="${comparison.ratingEra}"></span></td>`);
-		h.push(`</tr>`);
+		h.push(`<td class="no-sort items">${randomItems}</td>
+			<td class="no-sort era-compare-cell"><span class="btn btn-slim btn-delete icon remove-era-comparison" data-meta_id="${comparison.entityId}" data-era="${comparison.eraName}"></span></td>
+		</tr>`);
 		return h.join('');
 	},
 
@@ -3104,13 +3088,11 @@ let Productions = {
 		// era comparisons, grouped by the building they belong to
 		let eraComparisons = {};
 		for (const comparison of Productions.EraComparisons) {
-			let comparisonBuilding = Productions.createEraComparisonBuilding(comparison.entityId, comparison.era);
-			if (!comparisonBuilding) continue;
 			if (!eraComparisons[comparison.entityId]) eraComparisons[comparison.entityId] = [];
-			eraComparisons[comparison.entityId].push(comparisonBuilding);
+			eraComparisons[comparison.entityId].push(CityBuildings.createBuilding(comparison.entityId, comparison.era));
 		}
 		for (const list of Object.values(eraComparisons))
-			list.sort((a, b) => Technologies.Eras[a.ratingEra] - Technologies.Eras[b.ratingEra]);
+			list.sort((a, b) => Technologies.Eras[a.eraName] - Technologies.Eras[b.eraName]);
 
 		if (Productions.RatingCurrentTab === 'Results') {
 			FH.helper.preloader.show('#ProductionsRating');
@@ -3208,12 +3190,13 @@ let Productions = {
 				let rowIndex = Productions.RatingRows.length;
 				Productions.RatingRows.push(Productions.AdvancedFilter.rowData(building));
 
-				[randomItems,randomUnits] = Productions.showBuildingItems(false, building)
-				h.push(`<tr data-ridx="${rowIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}">`)
+				[randomItems,randomUnits] = Productions.showBuildingItems(false, building);
+				
 				let scoreModifier = Math.round(building.rating.scoreModifier || 0);
 				let score = Math.round(building.rating.totalScore * 100); // totalScore already includes the modifier!
 				let baseScore = score - scoreModifier;
-				h.push(`<td data-number="${(building.rating.totalScore * 100)}" class="wsnw text-center score-cell ${(scoreModifier !== 0 ? ' has-modifier' : '')}">
+				h.push(`<tr data-ridx="${rowIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}">
+				<td data-number="${(building.rating.totalScore * 100)}" class="wsnw text-center score-cell ${(scoreModifier !== 0 ? ' has-modifier' : '')}">
 				<span class="score-value ${(scoreModifier > 0 ? 'pos' : (scoreModifier < 0 ? 'neg' : ''))}"
 					data-original-title="${baseScore + (scoreModifier > 0 ? ' + ' : (scoreModifier < 0 ? ' - ' : '')) + (scoreModifier !== 0 ? Math.abs(scoreModifier) : '')}">${score}</span>
 					<span class="edit-score-modifier game-cursor" data-meta_id="${building.entityId}" data-original-title="${FH.t('Boxes.ProductionsRating.ScoreModifierTooltip')}">✎</span>
@@ -3257,7 +3240,7 @@ let Productions = {
 
 				h.push('<td class="no-sort items">'+randomItems+'</td>');
 				// no era comparison possible
-				if (building.autoUpgrade || building.type === 'main_building' || building.type === 'greatbuilding')
+				if (building.autoUpgrade || building.type === 'main_building' || building.type === 'greatbuilding' || building.entityId.includes('CastleSystem'))
 					h.push(`<td class="no-sort era-compare-cell"></td>`);
 				else
 					h.push(`<td class="no-sort era-compare-cell"><span class="btn btn-slim compare-eras" data-meta_id="${building.entityId}"><img src="${srcLinks.get('/shared/icons/reward_icons/reward_icon_one_down_kit.png', true)}" /></span></td>`);
@@ -3271,21 +3254,21 @@ let Productions = {
 				}
 			}
 
-			h.push('</tbody>');
-			h.push('<tfoot><tr class="highlighted-explained"><td colspan="'+(colNumber+3)+'">'+FH.t('Boxes.ProductionsRating.HighlightsExplained')+'</td></tr></tfoot>');
-			h.push('</table>');
-				h.push(`<div class="overlay"><a class="window-close closeMetaBuilding"></a>
-						<div class="content">
-							<input id="findMetaBuilding" placeholder="${FH.t('Boxes.ProductionsRating.FindSpecialBuilding')}: _gbg" value="">
-							<ul class="results foe-table"></ul>
-							<div class="btns">
-								<a class="btn selectMetaBuildings">${FH.t('Boxes.ProductionsRating.ToggleBuildingSelection')}</a>
-								<a class="btn clearMetaBuildings">${FH.t('Boxes.ProductionsRating.ClearBuildingSelection')}</a>
-								<a class="btn closeMetaBuilding btn-green">${FH.t('Boxes.ProductionsRating.AddBuildings')}</a>
-							</div>
+			h.push(`</tbody>
+				<tfoot><tr class="highlighted-explained"><td colspan="${colNumber+3}">${FH.t('Boxes.ProductionsRating.HighlightsExplained')}</td></tr></tfoot>
+				</table>
+				<div class="overlay"><a class="window-close closeMetaBuilding"></a>
+					<div class="content">
+						<input id="findMetaBuilding" placeholder="${FH.t('Boxes.ProductionsRating.FindSpecialBuilding')}: _gbg" value="">
+						<ul class="results foe-table"></ul>
+						<div class="btns">
+							<a class="btn selectMetaBuildings">${FH.t('Boxes.ProductionsRating.ToggleBuildingSelection')}</a>
+							<a class="btn clearMetaBuildings">${FH.t('Boxes.ProductionsRating.ClearBuildingSelection')}</a>
+							<a class="btn closeMetaBuilding btn-green">${FH.t('Boxes.ProductionsRating.AddBuildings')}</a>
 						</div>
 					</div>
-				</div>`);
+				</div>
+			</div>`);
 		}
 		else {
 			h.push('Something went wrong');
@@ -3316,19 +3299,16 @@ let Productions = {
 		h.push('<div id="ProductionsRatingSettings">');
 			h.push('<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Results"><span>' + FH.t('Boxes.ProductionsRating.Results') + '</span></a>')
 			Productions.Rating.ensurePresets();
-			h.push('<div class="tabs rating-presets dark-bg">')
-			h.push(`<ul id="ratingPresetSelect" class="no-grow horizontal dark-bg clickable">
-				${Productions.Rating.getPresetOptions()}
-				</ul>`)
-			h.push('</div>')
-			h.push('<input type="file" id="ratingPresetImportFile" accept="application/json" style="display:none" />')
-			h.push('<ul class="foe-table">')
-
-			h.push('<li class="dark-bg">')
-			h.push('<span>' + FH.t('Boxes.ProductionsRating.Enabled') + '</span>')
-			h.push('<span></span><span></span>')
-			h.push('<span class="text-right">' + FH.t('Boxes.ProductionsRating.ProdPerTile') + '</span>')
-			h.push('</li>')
+			h.push(`<div class="tabs rating-presets dark-bg">
+				<ul id="ratingPresetSelect" class="no-grow horizontal dark-bg clickable">${Productions.Rating.getPresetOptions()}</ul>
+			</div>
+			<input type="file" id="ratingPresetImportFile" accept="application/json" style="display:none" />
+			<ul class="foe-table">
+				<li class="dark-bg">
+					<span>${FH.t('Boxes.ProductionsRating.Enabled')}</span>
+					<span></span><span></span>
+					<span class="text-right">${FH.t('Boxes.ProductionsRating.ProdPerTile')}</span>
+				</li>`)
 
 			for (let type of Productions.Rating.Types) {
 				if (type === "guild_raids_action_points_collection")
@@ -3350,18 +3330,18 @@ let Productions = {
 				<button class="reset-button btn" data-value="Results">${FH.t('Boxes.ProductionsRating.Reset')}</button>
 				<button id="ratingPresetDuplicate" class="btn duplicate clickable">${FH.t('Boxes.ProductionsRating.PresetDuplicate')}</button>
 				<button class="btn btn-delete icon ratingPresetDelete"></button>
-				</li>`);
-			h.push('</ul>');
-			h.push('<div class="content">');
-				h.push('<a class="toggle-tab btn btn-green" data-value="Results">' + FH.t('Boxes.ProductionsRating.Results') + '</a>');
-				h.push('<p>'+FH.t('Boxes.ProductionsRating.Explainer')+'</p>')
-				h.push('<p>'+FH.t('Boxes.ProductionsRating.Disclaimer')+'</p>')
-				h.push('<div class="btn-group">')
-				h.push(`<button class="btn" id="ratingPresetExport">${FH.t('Boxes.ProductionsRating.PresetExport')}</button>`)
-				h.push(`<button class="btn" id="ratingPresetImport">${FH.t('Boxes.ProductionsRating.PresetImport')}</button>`)
-				h.push('</div>')
-			h.push('</div>')
-		h.push('</div>')
+				</li>
+			</ul>
+			<div class="content">
+				<a class="toggle-tab btn btn-green" data-value="Results">${FH.t('Boxes.ProductionsRating.Results')}</a>
+				<p>${FH.t('Boxes.ProductionsRating.Explainer')}</p>
+				<p>${FH.t('Boxes.ProductionsRating.Disclaimer')}</p>
+				<div class="btn-group">
+				<button class="btn" id="ratingPresetExport">${FH.t('Boxes.ProductionsRating.PresetExport')}</button>
+				<button class="btn" id="ratingPresetImport">${FH.t('Boxes.ProductionsRating.PresetImport')}</button>
+				</div>
+			</div>
+		</div>`);
 
 		return h.join('');
 	},
@@ -3391,6 +3371,7 @@ let Productions = {
 
 		let score = {totalScore:0};
 		let units = null; // split once, used by "units" and "units-next"
+		let goodsEra = Productions.getRatingGoodsEra(building);
 
 		for (const type of Object.keys(Productions.Rating.Data)) {
 			if (Productions.Rating.Data[type].active) {
@@ -3398,7 +3379,7 @@ let Productions = {
 				if (desiredValuePerTile !== null && !isNaN(desiredValuePerTile)) {
 					let isUnits = type === 'units' || type === 'units-next';
 					if (isUnits && !units) units = Productions.splitRatingUnits(building);
-					let typeValue = Productions.getRatingValueForType(building, type, units) || 0; // production amount
+					let typeValue = Productions.getRatingValueForType(building, type, units, goodsEra) || 0; // production amount
 					let valuePerTile = typeValue / size;
 
 					if (valuePerTile !== 0 && desiredValuePerTile !== 0)  
@@ -3428,7 +3409,7 @@ let Productions = {
 
 	isNextEraUnit: (building, unitName) => {
 		if (!String(unitName).includes('next')) return false;
-		let eraName = (building.eraName === 'AllAge' || !building.eraName) ? (building.ratingEra || FH.CurrentEra) : building.eraName;
+		let eraName = (building.eraName === 'AllAge' || !building.eraName) ? FH.CurrentEra : building.eraName;
 		return Technologies.Eras[eraName] < Technologies.getMaxEra();
 	},
 
@@ -3469,6 +3450,13 @@ let Productions = {
 	},
 
 
+	getRatingGoodsEra: (building) => {
+		if (building.type === 'greatbuilding' || Technologies.InnoEras[building.eraName] === undefined) 
+			return Productions.getPlayerEra();
+		return building.eraName;
+	},
+
+
 	ratingIncludesAllies: () => {
 		return Productions.efficiencySettings?.showallies ?? true;
 	},
@@ -3479,7 +3467,7 @@ let Productions = {
 	 * @param {string} type rating type
 	 * @param {object} [units] result of splitRatingUnits, if already available
 	 */
-	getRatingValueForType: (building, type, units = null) => {
+	getRatingValueForType: (building, type, units = null, goodsEra = Productions.getPlayerEra()) => {
 		if (type === "units" || type === "units-next")
 			return (units || Productions.splitRatingUnits(building))[type];
 		else if (type === "happiness")
@@ -3538,13 +3526,11 @@ let Productions = {
 
 		else if (type.includes("goods") && !type.includes("guild_raids_")) {
 			let allGoods = CityBuildings.getBuildingGoodsByEra(false, building);
-			// era comparisons match goods against the chosen era instead of the city's era
-			let era = building.ratingEra || Productions.getPlayerEra()
 
 			if (allGoods !== undefined) {
-				let prevEra = Technologies.InnoEras[era]-1;
-				let currEra = Technologies.InnoEras[era];
-				let nextEra = Technologies.InnoEras[era]+1;
+				let prevEra = Technologies.InnoEras[goodsEra]-1;
+				let currEra = Technologies.InnoEras[goodsEra];
+				let nextEra = Technologies.InnoEras[goodsEra]+1;
 
 				if (type === "goods-previous") {
 					if (allGoods.eras[prevEra])
