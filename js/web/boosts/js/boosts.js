@@ -218,15 +218,17 @@ let Boosts = {
             Boosts.noSettlement[boost] = 0;
             Boosts.multipliers[boost] = 0;
             for (let b of Boosts.ListByType[boost]) {
-                if (b.multiplier !== true)
-                    Boosts.Sums[boost] += b.value;
-                else
+                if (b.multiplier === true) {
                     Boosts.multipliers[boost] += b.value;
+                    continue;
+                }
+                Boosts.Sums[boost] += b.value;
 
                 if ((!b.entityId || FH.Main.CityMapData[b.entityId])) {
                     Boosts.noSettlement[boost] += b.value;
                 }
             }
+            Boosts.noSettlement[boost] += Boosts.noSettlement[boost] * Boosts.multipliers[boost] / 100;
         }
 
         // daily stats
