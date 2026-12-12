@@ -3213,21 +3213,21 @@ let Productions = {
 				let scoreModifier = Math.round(building.rating.scoreModifier || 0);
 				let score = Math.round(building.rating.totalScore * 100); // totalScore already includes the modifier!
 				let baseScore = score - scoreModifier;
-				h.push('<td data-number="'+ (building.rating.totalScore * 100) +'" class="wsnw text-center score-cell'+(scoreModifier !== 0 ? ' has-modifier' : '')+'">')
-				h.push(`<span class="score-value ${(scoreModifier > 0 ? 'pos' : (scoreModifier < 0 ? 'neg' : ''))}"
-					data-original-title="${baseScore + (scoreModifier > 0 ? ' + ' : (scoreModifier < 0 ? ' - ' : '')) + (scoreModifier !== 0 ? Math.abs(scoreModifier) : '')}">${score}</span>`);
-				h.push('<span class="edit-score-modifier game-cursor" data-meta_id="'+building.entityId+'" data-original-title="'+FH.t('Boxes.ProductionsRating.ScoreModifierTooltip')+'">✎</span>')
-				h.push('</td>')
-
-				h.push(`<td exportvalue="${building.name}" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}" class="${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}"><div class="flex-between"><div>`);
-				if (!building.highlight && !building.isInInventory)
-					h.push('<span class="show-all" data-original-title="'+FH.t('Boxes.General.ShowOnMap')+'" data-name="'+building.name+'"><img class="game-cursor" alt="" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>');
-
-				h.push('<span data-meta_id="'+building.entityId+'" data-eff="'+building.rating.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT" '+ FH.Main.Allies.tooltip(building.id) + '>'+building.name+'</span>')
+				h.push(`<td data-number="${(building.rating.totalScore * 100)}" class="wsnw text-center score-cell ${(scoreModifier !== 0 ? ' has-modifier' : '')}">
+				<span class="score-value ${(scoreModifier > 0 ? 'pos' : (scoreModifier < 0 ? 'neg' : ''))}"
+					data-original-title="${baseScore + (scoreModifier > 0 ? ' + ' : (scoreModifier < 0 ? ' - ' : '')) + (scoreModifier !== 0 ? Math.abs(scoreModifier) : '')}">${score}</span>
+					<span class="edit-score-modifier game-cursor" data-meta_id="${building.entityId}" data-original-title="${FH.t('Boxes.ProductionsRating.ScoreModifierTooltip')}">✎</span>
+				</td>
+				<td exportvalue="${building.name}" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}" class="${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}">
+					<div class="flex-between">
+					<div><span class="show-all" data-original-title="${FH.t('Boxes.General.ShowOnMap')}" data-name="${building.name}"><img class="game-cursor" alt="" src="${FH.extUrl}images/hud/open-eye.png"></span>
+					<span data-meta_id="${building.entityId}" data-eff="${building.rating.totalScore * 100}" data-era="${(building.eraName==="AllAge"?"":building.eraName)}" data-callback_tt="building" class="helperTT" ${FH.Main.Allies.tooltip(building.id)}>${building.name}</span>`)
 
 				let eraShortName = FH.t("Eras."+Technologies.Eras[building.eraName]+".short")
+				if (building.type === "greatbuilding")
+					h.push(`, ${building.state.level}`);
 				if (eraShortName !== "-")
-					h.push(" ("+FH.t("Eras."+Technologies.Eras[building.eraName]+".short") +')');
+					h.push(` (${FH.t("Eras."+Technologies.Eras[building.eraName]+".short")})`);
 
 				if (await CityBuildings.canAscend(building.entityId)) {
 					let ascendedId = (await CityMap.AscendingBuildings)[building.entityId];
@@ -3237,7 +3237,7 @@ let Productions = {
 						h.push(`<span class="upgrades helperTT" data-meta_id="${ascendedId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>`);
 				}
 
-				h.push(`</div></td>`);
+				h.push(`</div></div></td>`);
 				
 				// show amount in city if > 1
 				let buildingAmount = (FH.Main.Allies.buildingList?.[building.id] && withAllies ? 1 : (buildingCount[building.entityId+"C"] || 1));
