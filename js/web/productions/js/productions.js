@@ -3405,6 +3405,8 @@ let Productions = {
 						score.totalScore += (valuePerTile / desiredValuePerTile);
 
 					score[type] = ( Math.round( typeValue * 100 ) / 100 ) || 0;
+					// cut off decimals for battle boosts
+					if (type.includes('att') || type.includes('def')) score[type] = Math.trunc(score[type]);
 					score[type+'-tile'] = valuePerTile || 0;
 
 					// units of different eras are not part of the score
@@ -3488,15 +3490,28 @@ let Productions = {
 			if (building.boosts === undefined) return 0;
 
 			let bsum = 0;
+			let [boostType, feature] = type.split('-');
 			for (const boost of building.boosts) {
-				if (boost.isMultiplier) continue;
+				if (!boost.type.includes(boostType)) continue;
+
+				// calculate flat value of multipliers based on current city stats
+				if (boost.isMultiplier) {
+					let sums = (CityBuildings.isOtherPlayerEntity(building) ? CityMap.OtherPlayer.boostSums : Boosts.Sums) || {};
+					let allSum = sums[boostType] || 0;
+					let featureSum = sums[feature + '-' + boostType] || 0;
+					let includesAll = feature === 'battleground' || feature === 'guild_expedition'; // "all" doesnt work for QI
+
+					// GBG and GE multipliers use the total boost of that feature: feature boosts + "all" boosts
+					if (boost.feature === feature)
+						bsum += (feature === 'all' ? allSum : featureSum + (includesAll ? allSum : 0)) * boost.value / 100;
+					// "all" multipliers boost GBG and GE, too
+					else if (boost.feature === 'all' && includesAll)
+						bsum += featureSum * boost.value / 100;
+					continue;
+				}
+
 				if (boost.fromAlly && !Productions.ratingIncludesAllies()) continue;
-
-				let feature = type.split('-')[1];
 				if (feature !== boost.feature) continue;
-
-				let bType = boost.type.find(x => x === type.split('-')[0]);
-				if (bType === undefined) continue;
 
 				if (boost.needsLink && building.setBuilding !== undefined) {
 					if (boost.requiredLinks > (building.setBuilding.uniqueAdjacentCount || 0)) continue;

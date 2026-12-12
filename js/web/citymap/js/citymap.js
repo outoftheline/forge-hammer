@@ -3312,6 +3312,7 @@ let CityBuildings = {
 		if (FH.ActiveMap === 'OtherPlayer') {
 			data = Object.values(CityMap.OtherPlayer.mapData);
 		}
+		let newOtherPlayerBuildings = false;
 
 		for (let building of data) {
 			if (FH.ActiveMap === 'OtherPlayer' && building.eraName !== undefined) continue
@@ -3319,10 +3320,33 @@ let CityBuildings = {
 			let era = Technologies.getEraName(building.cityentity_id, building.level);
 			let newCityEntity = CityBuildings.createBuilding(metaData, era, building);
 
-			if (FH.ActiveMap === 'OtherPlayer') 
+			if (FH.ActiveMap === 'OtherPlayer') {
 				CityMap.OtherPlayer.mapData[building.id] = newCityEntity
+				newOtherPlayerBuildings = true;
+			}
 			else
 				FH.Main.CityBuildingsData[building.id] = newCityEntity
+		}
+
+		// only rate boost multipliers when all boosts of the city are available
+		if (newOtherPlayerBuildings) {
+			let buildings = Object.values(CityMap.OtherPlayer.mapData);
+			let sums = CityMap.OtherPlayer.boostSums = {};
+			for (let building of buildings) {
+				for (let boost of (building.boosts || [])) {
+					if (boost.isMultiplier) continue;
+					// to do: set bonuses at some point
+					for (let type of boost.type) {
+						let key = Boosts.getFeatureType({ type: type, feature: boost.feature });
+						sums[key] = (sums[key] || 0) + (boost.value || 0);
+					}
+				}
+			}
+			// rate again
+			for (let building of buildings) {
+				if (building.boosts?.some(boost => boost.isMultiplier))
+					building.rating = Productions.rateBuilding(building);
+			}
 		}
 
 		return (FH.ActiveMap === 'OtherPlayer' ? CityMap.OtherPlayer.mapData : FH.Main.CityBuildingsData) 
