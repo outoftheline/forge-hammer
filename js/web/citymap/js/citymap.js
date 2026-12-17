@@ -1020,8 +1020,8 @@ let CityMap = {
 
 		let MinX = 0,
 			MinY = 0,
-			MaxX = 71,
-			MaxY = 71;
+			MaxX = 91,
+			MaxY = 91;
 
 		CityMap.metrics = {
 			buildings: 0,
@@ -1080,7 +1080,7 @@ let CityMap = {
 
 		// create building elements
 		for (const building of Object.values(buildingData)) {
-			if (building.coords.x < MinX || building.coords.x > MaxX || building.coords.y < MinY || building.coords.y > MaxY) continue;
+			if (building.coords.x < MinX || building.coords.x > MaxX || building.coords.y < MinY || building.coords.y > MaxY || building.type.includes('hub_')) continue;
 
 			let x = (building.coords.x === undefined ? 0 : parseInt((building.coords.x * CityMap.map.gridSize))),
 			y = (building.coords.y === undefined ? 0 : parseInt((building.coords.y * CityMap.map.gridSize))),
@@ -2301,10 +2301,10 @@ let CityBuildings = {
 			nextBuilding = CityBuildings.getBuildingByCoords(x1, y1);
 			x1 += dirX;
 			y1 += dirY;
-			if (x1 < 0 || y1 < 0 || x1 > 72 || y1 > 72) break; // min and max of current map
+			if (x1 < 0 || y1 < 0 || x1 > 92 || y1 > 92) break; // min and max of current map
 		}
 
-		if (x < 0 || x < 0 || y > 72 || y > 72) return connectedBuildings; // min and max of current map
+		if (x < 0 || x < 0 || y > 92 || y > 92) return connectedBuildings; // min and max of current map
 		else {
 			if (nextBuilding === undefined || nextBuilding.chainBuilding === undefined || nextBuilding.chainBuilding?.name !== building.chainBuilding.name || nextBuilding.chainBuilding?.type === "start")
 				return connectedBuildings;
@@ -2325,7 +2325,7 @@ let CityBuildings = {
 
 			let prevBuilding = CityBuildings.getBuildingByCoords(building?.coords?.x - x1, building?.coords?.y - y1)
 
-			if (y1 < 0 || x1 < 0 || x1 > 72 || y1 > 72) return false // min and max of current map
+			if (y1 < 0 || x1 < 0 || x1 > 91 || y1 > 91) return false // min and max of current map
 			else {
 				if (prevBuilding !== undefined) {
 					if (prevBuilding.chainBuilding === undefined || prevBuilding.chainBuilding?.name !== building.chainBuilding.name) return false
