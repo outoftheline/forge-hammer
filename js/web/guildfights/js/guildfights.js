@@ -179,26 +179,30 @@ let GuildFights = {
 		GuildFights.GetAlerts();
 
 		if (GuildFights.InjectionLoaded === false) {
+			// a conquest comes as one message with the taken sector and its neighbours, so every province is applied
 			FH.proxy.addWsHandler('GuildBattlegroundService', 'all', data => {
-				if (!data['responseData']?.[0]) return
-				let Pid = data.responseData[0].id || 0;
-				let target = GuildFights.MapData?.map?.provinces?.find(x => (x.id||0) === Pid);
-				if (!target) return;
+				if (!Array.isArray(data['responseData'])) return;
 
-				for (let x in data.responseData[0]) {
-					if (!data.responseData[0].hasOwnProperty(x) || x === "id" || x === "signal") continue;
-					target[x] = data.responseData[0][x];
+				for (let province of data.responseData) {
+					let Pid = province.id || 0;
+					let target = GuildFights.MapData?.map?.provinces?.find(x => (x.id||0) === Pid);
+					if (!target) continue;
+
+					for (let x in province) {
+						if (!province.hasOwnProperty(x) || x === "id" || x === "signal") continue;
+						target[x] = province[x];
+					}
+
+					if ($('#LiveGuildFighting').length > 0) {
+						GuildFights.RefreshTable(province);
+					}
+
+					if($('#ProvinceMap').length > 0) {
+						ProvinceMap.RefreshSector(province);
+					}
 				}
 
 				GuildFights.SetSignals();
-
-				if ($('#LiveGuildFighting').length > 0) {
-					GuildFights.RefreshTable(data['responseData'][0]);
-				}
-
-				if($('#ProvinceMap').length > 0) {
-					ProvinceMap.RefreshSector(data['responseData'][0]);
-				}
 			});
 			GuildFights.InjectionLoaded = true;
 		}
@@ -1979,18 +1983,9 @@ let GuildFights = {
 	 */
 	RefreshTable: (data) => {
 		if (data.lockedUntil) {
-			let $province = $(`#province-${data['id']}`),
-				elements = $province.find('.attack').length;
-
-			$(`.attack-${data['id']}`).fadeToggle(function () {
+			$(`#progress tr#province-${data.id || 0}`).fadeOut(function () {
 				$(this).remove();
 			});
-
-			if (elements === 1) {
-				$province.fadeToggle(function () {
-					$(this).remove();
-				});
-			}
 
 			// search the province for owner update
 			ProvinceMap.Provinces.forEach((province, index) => {
