@@ -1003,7 +1003,7 @@ let Productions = {
 				fspAmount += (fsp.amount + fsp.random) * (fsp.fragment ? 1 : 30);
 			}
 		}
-		Profile.fspAverage = fspAmount / 30;
+		Profile.fspAverage = Math.round(fspAmount / 30 * 100) / 100;
 
 		Productions.ProfileDataLoaded = true
 	},
@@ -1339,6 +1339,8 @@ let Productions = {
 							amount = Math.round(amount + (amount *((Boosts.Sums.medal_production) / 100)))
 							currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.medal_production) / 100)))
 						}
+						amount = Math.round(amount * 100) / 100
+						currentAmount = Math.round(currentAmount * 100) / 100
 
 						let parsedCurrentAmount = (currentAmount >= 10000 ? FH.HTML.FormatNumberShort(currentAmount) : FH.HTML.Format(currentAmount))
 						let parsedAmount = (amount >= 10000 ? FH.HTML.FormatNumberShort(amount) : FH.HTML.Format(amount))
@@ -1366,7 +1368,7 @@ let Productions = {
 						rowA.push(`<td data-number="${amount}" exportvalue="${amount}" class="text-right">`);
 
 						if (generalProductionByCategory.units.length>0) {
-							rowA.push(generalProductionByCategory.units.map(x=>`${x.amount?x.amount:""}${x.amount && x. random ? "+":""}${x.random ? "Ø"+x.random:""}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
+							rowA.push(generalProductionByCategory.units.map(x=>`${x.amount?x.amount:""}${x.amount && x. random ? "+":""}${x.random ? "Ø"+Math.round(x.random * 100) / 100:""}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
 						} else {
 							rowA.push(unitIcon + (hasRandomProductions ? 'Ø' : '') + parsedAmount);
 						}
@@ -1603,11 +1605,13 @@ let Productions = {
 			let building = CityBuildings.getBuildingById(b.id);
 			if (building.player_id !== FH.Player.ID || !building.state.connected) continue;
 
-			rowA.push('<tr>')
-			rowA.push('<td class="text-center">')
-			rowA.push((building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : ''))
-			rowA.push('</td>')
-			rowA.push('<td data-text="'+FH.helper.str.cleanup(building.name)+'"><span data-meta_id="'+building.entityId+'" data-eff="'+building.rating?.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">' + building.name + '</span></td>')
+			rowA.push(`<tr>
+				<td class="text-center">
+				${(building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : '')}
+				</td>
+				<td data-text="${FH.helper.str.cleanup(building.name)}">
+				<span data-meta_id="${building.entityId}" data-eff="${building.rating?.totalScore * 100}" data-era="${building.eraName==="AllAge" ? "":building.eraName}" data-callback_tt="building" class="helperTT ${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}">${building.name}</span>
+			</td>`);
 
 			// prepare grouped buildings
 			let updateGroup = groupedBuildings.find(x => x.building.name === building.name)
@@ -1633,113 +1637,115 @@ let Productions = {
 				let currentGoodAmount = 0
 				let goodAmount = 0
 				if (allGoods !== undefined) {
-					erasCurrent[era] += currentGoodAmount = currentGoods?.eras?.[era] || 0
-					erasTotal[era] += goodAmount = allGoods?.eras?.[era] || 0
-					updateGroup[era] += goodAmount
+					currentGoodAmount = currentGoods?.eras?.[era] || 0;
+					goodAmount = allGoods?.eras?.[era] || 0;
 				}
-				if (building.isBoostable) {
-					goodAmount = Math.round(goodAmount)
-					currentGoodAmount = Math.round(currentGoodAmount)
-				}
-				rowA.push('<td data-number="'+goodAmount+'" class="text-center">')
+				let roundingFactor = (building.isBoostable ? 1 : 100);
+				goodAmount = Math.round(goodAmount * roundingFactor) / roundingFactor;
+				currentGoodAmount = Math.round(currentGoodAmount * roundingFactor) / roundingFactor;
+				erasCurrent[era] += currentGoodAmount;
+				erasTotal[era] += goodAmount;
+				updateGroup[era] += goodAmount;
+				rowA.push(`<td data-number="${goodAmount}" class="text-center">`);
 					if (currentGoodAmount !== goodAmount) {
-						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "")
-						rowA.push(FH.HTML.Format(currentGoodAmount)+'/'+isAverage+FH.HTML.Format(goodAmount))
+						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "");
+						rowA.push(FH.HTML.Format(currentGoodAmount)+'/'+isAverage+FH.HTML.Format(goodAmount));
 					}
 					else
-						rowA.push(FH.HTML.Format(goodAmount))
-				rowA.push('</td>')
+						rowA.push(FH.HTML.Format(goodAmount));
+				rowA.push(`</td>`);
 			}
 
-			rowA.push('<td data-number="'+Technologies.Eras[building.eraName]+'">' + FH.t("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
-			let time = "-"
-			let showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false")
-			let showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false")
+			rowA.push(`<td data-number="${Technologies.Eras[building.eraName]}">${FH.t("Eras."+Technologies.Eras[building.eraName]+".short")}</td>`)
+			let time = "-";
+			let showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false");
+			let showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false");
 			if (building.state.times?.at) {
 				if (showRelativeProductionTime)
-					time = moment.unix(building.state.times?.at).fromNow()
+					time = moment.unix(building.state.times?.at).fromNow();
 				else if (showAMPMTime)
-					time = moment.unix(building.state.times?.at).format('LTS')
+					time = moment.unix(building.state.times?.at).format('LTS');
 				else {
 					if (building.state.times?.at <= inADay)
-						time = moment.unix(building.state.times?.at).format('HH:mm:ss') 
+						time = moment.unix(building.state.times?.at).format('HH:mm:ss');
 					else
-						time = moment.unix(building.state.times?.at).format('dddd, HH:mm')
+						time = moment.unix(building.state.times?.at).format('dddd, HH:mm');
 				}
 			}
 			let done = (building.state.name === 'collectable' ? FH.t('Boxes.Productions.Done') : '')
-			rowA.push('<td style="white-space:nowrap" data-date="' + (building.state.times?.at||9999999999) + '">' + (done==""? time : '<b class="text-success">'+done+'</b>') + '</td>')
-			rowA.push('<td class="text-right">')
-			rowA.push('<span class="show-entity" data-id="' + building.id + '"><img class="game-cursor" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>')
-			rowA.push('</td>')
-			rowA.push('</tr>')
+			rowA.push(`<td style="white-space:nowrap" data-date="${(building.state.times?.at||9999999999)}">' ${done==""? time : '<b class="text-success">'+done+'</b>'}</td>
+				<td class="text-right">
+				<span class="show-entity" data-id="${building.id}"><img class="game-cursor" src="${FH.extUrl}images/hud/open-eye.png"></span>
+			</td>
+			</tr>`);
 		}
 
 		Profile.goods = erasTotal;
 		Profile.update();
 
 		// single view table
-		table.push('<table id="'+type+'-list" class="foe-table sortable-table exportable TSinactive '+type+'-list active">')
-		table.push('<thead class="sticky">')
-		table.push('<tr>')
-		table.push('<th colspan="5"><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeGroups') + '</span> <input type="text" placeholder="' + FH.t('Boxes.Productions.FilterTable') + '" class="filterCurrentList"></th>')
-		table.push(`<th colspan=${eras.length+1} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))} 	<button class="typeBoost btn btn-slim"><a href="#goods_production" class="game-cursor">${FH.t('General.Boost')}: ${Boosts.Sums.goods_production}%</a></button> </th>`)
-		table.push('</tr>')
-
-		table.push('<tr class="sorter-header exportheader">')
-		table.push('<th class="no-sort tdmin" data-type="prodlist'+type+'"> </th>')
-		table.push('<th class="ascending" data-type="prodlist'+type+'">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
+		table.push(`<table id="${type}-list" class="foe-table sortable-table exportable TSinactive ${type}-list active">
+		<thead class="sticky">
+		<tr>
+			<th colspan="5"><span class="btn btn-mid change-view game-cursor" data-type="${type}">${FH.t('Boxes.Productions.ModeGroups')}</span> <input type="text" placeholder="${FH.t('Boxes.Productions.FilterTable')}" class="filterCurrentList"></th>
+			<th colspan=${eras.length+1} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))} 	<button class="typeBoost btn btn-slim"><a href="#goods_production" class="game-cursor">${FH.t('General.Boost')}: ${Boosts.Sums.goods_production}%</a></button> </th>
+		</tr>
+		<tr class="sorter-header exportheader">
+			<th class="no-sort tdmin" data-type="prodlist${type}"> </th>
+			<th class="ascending" data-type="prodlist${type}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`);
 		for (const era of eras) {
-			table.push('<th data-type="prodlist'+type+'" class="is-number text-center"><span data-original-title="'+FH.t('Eras.'+(parseInt(era)+1))+'">' + FH.t('Eras.'+(parseInt(era)+1)+'.short') + '<br><small>'+FH.HTML.Format(erasCurrent[era])+'/'+FH.HTML.Format(erasTotal[era])+'</small></span></th>')
+			table.push(`<th data-type="prodlist${type}" class="is-number text-center">
+				<span data-original-title="${FH.t('Eras.${(parseInt(era)+1)')}">${FH.t(`Eras.${(parseInt(era)+1)}.short`)} <br />
+					<small>${FH.HTML.Format(erasCurrent[era])}/${FH.HTML.Format(erasTotal[era])}</small>
+				</span>
+			</th>`)
 		}
-		table.push('<th data-type="prodlist'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.era') + '</th>')
-		table.push('<th data-type="prodlist'+type+'" class="is-date">'+FH.t('General.Collection')+'</th>')
-		table.push('<th data-type="prodlist'+type+'" class="no-sort"> </th>')
-		table.push('</tr>')
-		table.push('</thead>')
-		table.push('<tbody class="prodlist'+type+'">')
-		table.push( rowA.join('') )
-		table.push('</tbody>')
-		table.push('</table>')
-
+		table.push(`<th data-type="prodlist${type}" class="is-number">${FH.t('Boxes.Productions.Headings.era')}</th>
+		<th data-type="prodlist${type}" class="is-date">${FH.t('General.Collection')}</th>
+		<th data-type="prodlist${type}" class="no-sort"></th>
+		</tr>
+		</thead>
+		<tbody class="prodlist${type}">
+			${rowA.join('')}
+		</tbody>
+		</table>`);
 
 		// grouped view
-		table.push('<table class="foe-table sortable-table TSinactive '+type+'-group">')
-		table.push('<thead class="sticky">')
-		table.push('<tr>')
-		table.push('<th><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeSingle') + '</span></th>')
-		table.push(`<th colspan=${2+eras.length} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))}</th>`)
-		table.push('</tr>')
-		table.push('<tr class="sorter-header">')
-		table.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
-		table.push('<th data-type="prodgroup'+type+'">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
+		table.push(`<table class="foe-table sortable-table TSinactive ${type}-group">
+		<thead class="sticky">
+		<tr>
+			<th><span class="btn btn-mid change-view game-cursor" data-type="${type}">${FH.t('Boxes.Productions.ModeSingle')}</span></th>
+			<th colspan=${2+eras.length} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))}</th>
+		</tr>
+		<tr class="sorter-header">
+			<th data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.number')}</th>
+			<th data-type="prodgroup${type}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`);
 		for (const era of eras) {
-			table.push('<th data-type="prodgroup'+type+'" class="is-number text-center">' + FH.t('Eras.'+(parseInt(era)+1)+'.short') + '</span><br><small>'+FH.HTML.Format(erasTotal[era])+'</small></th>')
+			table.push(`<th data-type="prodgroup${type}" class="is-number text-center">${FH.t('Eras.'+(parseInt(era)+1)+'.short')}<br /><small>${FH.HTML.Format(erasTotal[era])}</small></th>`);
 		}
-		table.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.size') + '</th>')
-		table.push('</tr>')
-		table.push('</thead>')
-		table.push('<tbody class="prodgroup'+type+'">')
+		table.push(`<th data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.size')}</th>
+		</tr>
+		</thead>
+		<tbody class="prodgroup${type}">`);
 
 		for (const group of groupedBuildings) {
-			rowB.push('<tr>')
-			rowB.push('<td data-number="'+group.amount+'">'+group.amount+'x </td>')
-			rowB.push('<td data-text="'+group.building.name.replace(/[. -]/g,"")+'"><span data-meta_id="'+group.building.entityId+'" data-eff="'+group.building.rating?.totalScore * 100+'" data-era="'+(group.building.eraName==="AllAge"?"":group.building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[group.building.id]?"ally" : "") +'">'+ group.building.name +'</span></td>')
+			rowB.push(`<tr>
+				<td data-number="${group.amount}">${group.amount}x </td>
+				<td data-text="${group.building.name.replace(/[. -]/g,"")}">
+				<span data-meta_id="${group.building.entityId}" data-eff="${group.building.rating?.totalScore * 100}" data-era="${(group.building.eraName==="AllAge"?"":group.building.eraName)}" data-callback_tt="building" class="helperTT ${(FH.Main.Allies.buildingList?.[group.building.id]?"ally" : "")}">${group.building.name}</span>
+			</td>`);
 			for (const era of eras) {
-				rowB.push('<td data-number="'+group[era]+'" class="text-center">')
-				rowB.push(FH.HTML.Format(group[era]))
-				rowB.push('</td>')
+				rowB.push(`<td data-number="${group[era]}" class="text-center">${FH.HTML.Format(group[era])}</td>`);
 			}
-			rowB.push('<td data-number="'+(group.building.size.length*group.building.size.width)+'">'+group.building.size.length+'x'+group.building.size.width+'</td>')
-			rowB.push('</tr>')
+			rowB.push(`<td data-number="${(group.building.size.length*group.building.size.width)}">${group.building.size.length}x${group.building.size.width}</td>
+			</tr>`);
 		}
 
-		table.push(rowB.join(''))
+		table.push(`${rowB.join('')}
+		</tbody>
+		</table>`);
 
-		table.push('</tbody>')
-		table.push('</table>')
-
-		return table.join('')
+		return table.join('');
 	},
 
 
@@ -1797,14 +1803,15 @@ let Productions = {
 				let currentGoodAmount = 0
 				let goodAmount = 0
 				if (allGoods !== undefined) {
-					erasCurrent[era] += currentGoodAmount = currentGoods?.eras?.[era] || 0
-					erasTotal[era] += goodAmount = allGoods?.eras?.[era] || 0
-					updateGroup[era] += goodAmount
+					currentGoodAmount = currentGoods?.eras?.[era] || 0
+					goodAmount = allGoods?.eras?.[era] || 0
 				}
-				if (building.isBoostable) {
-					goodAmount = Math.round(goodAmount)
-					currentGoodAmount = Math.round(currentGoodAmount)
-				}
+				let roundingFactor = (building.isBoostable ? 1 : 100)
+				goodAmount = Math.round(goodAmount * roundingFactor) / roundingFactor
+				currentGoodAmount = Math.round(currentGoodAmount * roundingFactor) / roundingFactor
+				erasCurrent[era] += currentGoodAmount
+				erasTotal[era] += goodAmount
+				updateGroup[era] += goodAmount
 				rowA.push('<td data-number="'+goodAmount+'" class="text-center">')
 					if (currentGoodAmount !== goodAmount) {
 						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "")
@@ -2417,8 +2424,9 @@ let Productions = {
 	ratingValueCells: (building, ratingTypes, randomUnits) => {
 		let h = [];
 		const withWrong = (value, wrong) => {
+			value = Math.round((value || 0) * 100) / 100;
 			if (!wrong) return FH.HTML.Format(value);
-			let crossed = `<span class="linethrough">${FH.HTML.Format(wrong)}</span>`;
+			let crossed = `<span class="linethrough">${FH.HTML.Format(Math.round(wrong * 100) / 100)}</span>`;
 			return value ? `${FH.HTML.Format(value)} ${crossed}` : crossed;
 		};
 
