@@ -1727,7 +1727,11 @@ let Main = {
 		names:null,
 		buildingBoostSums:[],
 		rarityOrder: [],
-		HideFragments: FH.Storage.getItem('AllyListHideFragments') === 'true',																			 
+		HideFragments: FH.Storage.getItem('AllyListHideFragments') !== 'false',
+		HideUnassigned: FH.Storage.getItem('AllyListHideUnassigned') !== 'false',
+		HideEmptyRooms: FH.Storage.getItem('AllyListHideEmptyRooms') !== 'false',
+		rarityFilter: [],
+		nameFilter: '',
 
 		getAllies:(allies)=>{
 			Main.Allies.allyList = Object.assign({}, ...allies.map(a=>({[a.id]:a})));
@@ -1835,6 +1839,14 @@ let Main = {
 					active_maps:"main",				
 				});
 				AllySkills.BuildTabs();
+				FH.HTML.on('AllyList', 'change', '#AllyListOverview .ally-popup input[type=checkbox]', () => {
+					Main.Allies.rarityFilter = $('#AllyListOverview .ally-popup input:checked').get().map(input => input.value);
+					Main.Allies.applyFilter();
+				});
+				FH.HTML.on('AllyList', 'input', '#AllyListOverview .ally-popup input[type=search]', function () {
+					Main.Allies.nameFilter = $(this).val();
+					Main.Allies.applyFilter();
+				});
 			} else {
 				if (closeIfOpen) {
 					FH.HTML.CloseOpenBox('AllyList');
@@ -1845,16 +1857,23 @@ let Main = {
 		},
 
 
-		toggleFragmentedAllies:()=>{
-            Main.Allies.HideFragments = !Main.Allies.HideFragments;
+		setFilter:(filter, value)=>{
+			Main.Allies[filter] = value;
+			FH.Storage.setItem('AllyList' + filter, value ? 'true' : 'false');
+			Main.Allies.updateAllyList();
+		},
 
-            FH.Storage.setItem(
-           'AllyListHideFragments',
-            Main.Allies.HideFragments ? 'true' : 'false'
-         );
-
-            Main.Allies.updateAllyList();
-        },
+		// Hides the rows instead of building them again, so that the filter popup stays open
+		applyFilter:()=>{
+			let rarities = Main.Allies.rarityFilter,
+				searched = AllySkills.SearchTerms(Main.Allies.nameFilter);
+			$('#AllyListOverview .ally-popup-btn[data-column=rarity]').toggleClass('btn-active', rarities.length > 0);
+			$('#AllyListOverview .ally-popup-btn[data-column=name]').toggleClass('btn-active', searched.length > 0);
+			$('#AllyListOverview .allyRoomRow').each((i, e) => $(e).toggle(
+				(!rarities.length || rarities.includes(e.dataset.rarity)) &&
+				(!searched.length || searched.some(name => e.dataset.name.includes(name)))
+			));
+		},
 
          portrait: (allyId) => {
              if (!allyId) return '';
@@ -1953,30 +1972,21 @@ let Main = {
 				unassigned++
 			})
 
-			let html=`<div class="dark-bg p5">
-				<select id="AllyFilter"><option value="">${FH.t('Boxes.AllyList.All')}</option>`
-				for (let r of Object.values(Main.Allies.rarities)) {
-					html+=`<option value="${r.id.value}">${r.name}</option>`
+			let html=`<div class="dark-bg p5">`
+				for (let [filter, label] of [['HideFragments', 'FilterFragments'], ['HideUnassigned', 'FilterUnassigned'], ['HideEmptyRooms', 'FilterEmptyRooms']]) {
+					html+=`<label class="clickable" style="margin-right:8px"><input type="checkbox" ${Main.Allies[filter] ? 'checked' : ''} onchange="FH.Main.Allies.setFilter('${filter}', this.checked)"> ${FH.t('Boxes.AllyList.' + label)}</label>`
 				}
-			html+=`</select>
-        <button
-            id="toggleAllyFragments"
-            class="btn btn-default"
-            style="margin-left:8px"
-            onclick="FH.Main.Allies.toggleFragmentedAllies()">
-            ${Main.Allies.HideFragments ? FH.t('Boxes.AllyList.HideFragments'): FH.t('Boxes.AllyList.ShowFragments')}
-        </button>
-				</div>`
-				// <span onclick="FH.Main.Allies.toggleFragmentedAllies()">${srcLinks.icons("icon_tooltip_fragment")}</span>
+			html+=`</div>`
 			html+=`<table id="AllyListTable" class="foe-table">`
 			html+=`<thead class="sticky"><tr class="sorter-header sort2">
-							<th class="no-sort">${FH.t('Boxes.AllyList.Ally')}</th>
+							<th class="no-sort"></th>
+							<th class="no-sort">${FH.t('Boxes.AllyList.Ally')} ${AllySkills.NamePopup(Main.Allies.nameFilter)}</th>
+							<th class="is-number" data-type="ally-list">${FH.t('Boxes.AllySkills.Rarity')} ${AllySkills.RarityPopup(Main.Allies.rarityFilter)}</th>
 							<th class="is-number" data-type="ally-list">${FH.t('Boxes.AllyList.Level')}</th>`;
 							for (const b of boostList) {
 								html+= `<th class="is-number" data-type="ally-list"><span class="resicon ${b.type}-${b.feature}"></span></th>`
 							}
-					html+=`<th class="no-sort">${FH.t('Boxes.AllyList.Building')}</th>
-					</tr>
+					html+=`</tr>
 				</thead>
 				<tbody class="ally-list">`;
 
@@ -1984,37 +1994,33 @@ let Main = {
 			let sortedRooms = Object.entries(rooms).sort((a,b) => sortRank(a[1]) - sortRank(b[1]));
 				
 			for (let [roomId,r] of sortedRooms) {
-				if (Main.Allies.HideFragments && r.fragmentsAmount) {
-       continue;
-     }
 				let buildingId=roomId.split("#")[0]
-				let rarities=r.roomRarity?.split("#")||[]
-				rarities.push(r.allyRarity)
-				rarities=rarities.map(x=>"Rarity-"+x)
+				if (Main.Allies.HideFragments && r.fragmentsAmount) continue
+				if (Main.Allies.HideUnassigned && buildingId==0 && !r.fragmentsAmount) continue
+				if (Main.Allies.HideEmptyRooms && buildingId!=0 && !r.allyId) continue
 
-				html+=`<tr class="allyRoomRow ${rarities.join(" ")} ${r.fragmentsAmount?"fragmented":""}">
-						   	<td style="white-space:nowrap">
-								${Main.Allies.rarityStars(r.allyRarity)}
-								${Main.Allies.portrait(r.allyId)}
+				html+=`<tr class="allyRoomRow ${r.fragmentsAmount?"fragmented":""}" data-rarity="${r.allyRarity}" data-name="${FH.HTML.escapeHtml((r.allyName || '').toLowerCase())}">
+	 						<td class="tdmin">${Main.Allies.portrait(r.allyId)}</td>
+						   	<td class="wsnw">
 								${r.allyName || ""}${r.fragmentsAmount?srcLinks.icons("icon_tooltip_fragment") + r.fragmentsAmount+"/"+r.fragmentsNeeded:""}
+								${r.allyId ? '<br /><small' : '<span'} ${buildingId!=0?`class="helperTT" 
+									data-id="${buildingId}" 
+									data-era="${Technologies.InnoEraNames[Main.CityMapData[buildingId].level]}"
+									data-callback_tt="building" 
+									`:``}
+								>
+									${r.buildingName || ""}
+									${buildingId!=0?`<img class="show-entity clickable" data-id="${buildingId}" src="${ FH.extUrl + 'images/hud/open-eye.png'}">`:""}
+								${r.allyId ? '</small>' : '</span>'}
 							</td>
+						   	<td class="wsnw ally-rarity" data-number="${Main.Allies.rarityOrder.indexOf(r.allyRarity)}">${Main.Allies.rarityStars(r.allyRarity) || '-'}</td>
 						   	<td data-number="${(r.allyLevel || 0)}">${r.allyLevel || ""}</td>`;
 							for (let b of boostList) {
 								let allyB = Main.Allies.boostsArray(r.allyBoosts);
 								let boost = allyB.find(x => x.type == b.type && x.feature == b.feature);
 						   		html+=`<td data-number="${(boost ? boost.value : 0)}">${(boost ? boost.value : '-')}</td>`
 							}
-						html+=`
-					   	   	<td ${buildingId!=0?`class="helperTT" 
-								data-id="${buildingId}" 
-								data-era="${Technologies.InnoEraNames[Main.CityMapData[buildingId].level]}"
-								data-callback_tt="building" 
-								`:``}
-							>
-								${r.buildingName || ""}
-								${buildingId!=0?`<img class="show-entity" data-id="${buildingId}" src="${ FH.extUrl + 'images/hud/open-eye.png'}">`:""}
-							</td>
-							</tr>`;
+						html+=`</tr>`;
 				
 				// gather sums of all boosts
 				if (buildingId!=0 && r.allyBoosts !== null) {
@@ -2042,19 +2048,10 @@ let Main = {
 				</td></tr></table>`
 			
 			$('#AllyListOverview').html(html).promise().done(function () {
+				AllySkills.BindPopups($('#AllyListTable'));
 				$('#AllyListTable').tableSorter();
 			})
-
-			$('#AllyFilter').on("change",()=>{
-				let rarity=$('#AllyFilter option:selected').val()
-				$('.allyRoomRow').each((i,e)=>{
-					if (rarity=="" || $(e).hasClass("Rarity-"+rarity)) $(e).show()
-					else $(e).hide()
-				})
-			})
-			$('#AllyListOverview .foe-table .show-entity').on('click', function () {
-				Productions.ShowOnMap($(this).data('id'));
-			});
+			Main.Allies.applyFilter();
 			AllySkills.Update();
 			return rooms
 		},
@@ -2062,10 +2059,10 @@ let Main = {
 		rarityStars: (r) => {
 			if (!r || r=="") return ""
 			let i = Object.keys(Main.Allies.rarities).indexOf(r)
-			if (i==-1) return `<img style="filter: drop-shadow(0px 2px 2px black)"  src="${srcLinks.get(`/shared/icons/when_motivated.png`, true)}">`
-			if (i==0) return `<span style="font-size: large; color: transparent; text-shadow: 0px 0px 4px black;" >☆</span>`
+			if (i==-1) return `<img style="filter: drop-shadow(0px 2px 2px black)" src="${srcLinks.get(`/shared/icons/when_motivated.png`, true)}">`;
+			if (i==0) return `<img style="margin-left:-3px" src="${FH.extUrl}js/web/x_img/rarity_0.png" />`;
 			let ret=""					
-			let star = `<img style="margin-left:-3px"  src="${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_rarity_icon.png`, true)}">`
+			let star = `<img style="margin-left:-3px" src="${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_rarity_icon.png`, true)}">`
 			for (let j = 0; j < i; j++) {
 				ret += star
 				star = `<img style="margin-left:-15px" src="${srcLinks.get(`/historical_allies/portraits/historical_allies_portrait_rarity_icon.png`, true)}">`

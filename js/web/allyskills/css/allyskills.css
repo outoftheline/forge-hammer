@@ -52,6 +52,10 @@
 	top: calc(var(--tabs-height) + var(--bar-height, 0px));
 }
 
+#AllyListTable th {
+	position: relative;
+}
+
 .ally-popup-btn.btn-active {
 	background: var(--btn-bg-active);
 }
@@ -135,8 +139,8 @@
 }
 
 .ally-skill img {
-	width: 32px;
-	height: 32px;
+	width: 28px;
+	height: 28px;
 }
 
 .ally-filter .next_era::after, .ally-skill .next_era::after, .ally-skill-tt .next_era::after {
@@ -165,7 +169,7 @@
 }
 
 .ally-skill.next {
-	border: 1px dashed var(--ash);
+	border-bottom: 1px dashed var(--ash);
 	opacity: .75;
 }
 
@@ -175,6 +179,10 @@
 
 .ally-skill-tt {
 	max-width: 320px;
+}
+
+.ally-skill-tt p {
+	padding: 2px 5px;
 }
 
 .ally-amount {
@@ -196,10 +204,4 @@
 
 .ally-copies-tt td {
 	white-space: nowrap;
-}
-
-/* The empty star of "common" is a large character with a black glow: too high for a row and invisible on the dark background */
-.ally-amount span, .ally-copies-tt td:first-child span, #AllySkillsTable td > span {
-	line-height: 0;
-	text-shadow: 0 0 3px #b3a582 !important;
 }

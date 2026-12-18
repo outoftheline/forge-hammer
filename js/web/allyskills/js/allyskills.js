@@ -94,14 +94,18 @@ let AllySkills = {
 			AllySkills.ApplyFilter();
 		});
 
-		FH.HTML.on('AllyList', 'input', '.ally-popup input[type=search]', function () {
+		FH.HTML.on('AllyList', 'input', '#AllySkillsTab .ally-popup input[type=search]', function () {
 			AllySkills.nameFilter = $(this).val();
 			AllySkills.ApplyFilter();
 		});
 
-		FH.HTML.on('AllyList', 'change', '.ally-popup input[type=checkbox]', () => {
-			AllySkills.rarityFilter = $('.ally-popup input:checked').get().map(input => input.value);
+		FH.HTML.on('AllyList', 'change', '#AllySkillsTab .ally-popup input[type=checkbox]', () => {
+			AllySkills.rarityFilter = $('#AllySkillsTab .ally-popup input:checked').get().map(input => input.value);
 			AllySkills.ShowRows();
+		});
+
+		FH.HTML.on('AllyList', 'click', '.show-entity', function () {
+			Productions.ShowOnMap($(this).data('id'));
 		});
 
 		// Only real clicks, because ShowRows sorts the table with a click of its own
@@ -174,31 +178,53 @@ let AllySkills = {
 	 * The table without its rows. It is built only once, so that an open filter popup survives when the rows change.
 	 */
 	ShowTable: () => {
-		let Allies = FH.Main.Allies,
-			popup = (column, content) => `<button type="button" class="btn btn-round ally-popup-btn" data-column="${column}" title="${FH.t('Boxes.Infobox.Filter')}">▾</button>
-				<div class="ally-popup">${content}</div>`;
-
-		let names = `<input type="search" size="25" value="${FH.HTML.escapeHtml(AllySkills.nameFilter)}" placeholder="${FH.t('General.Search')}: arthur|merlin">`,
-			rarities = Allies.rarityOrder.map(rarity => `<label class="game-cursor">
-				<span><input type="checkbox" value="${rarity}" ${AllySkills.rarityFilter.includes(rarity) ? 'checked' : ''}></span>
-				<span>${Allies.rarityStars(rarity)}</span>
-				<span>${FH.HTML.escapeHtml(Allies.rarities[rarity].name)}</span></label>`).join('');
+		let Allies = FH.Main.Allies;
 
 		let h = `<table class="foe-table">
 			<thead class="sticky"><tr class="sorter-header">
 				<th class="no-sort col-portrait"></th>
-				<th class="col-name" data-type="ally-skills">${FH.t('Boxes.AllyList.Ally')} ${popup('name', names)}</th>
-				<th class="is-number col-rarity" data-type="ally-skills">${FH.t('Boxes.AllySkills.Rarity')} ${popup('rarity', rarities)}</th>
+				<th class="col-name" data-type="ally-skills">${FH.t('Boxes.AllyList.Ally')} ${AllySkills.NamePopup(AllySkills.nameFilter)}</th>
+				<th class="is-number col-rarity" data-type="ally-skills">${FH.t('Boxes.AllySkills.Rarity')} ${AllySkills.RarityPopup(AllySkills.rarityFilter)}</th>
 				<th class="is-number col-level" data-type="ally-skills">${FH.t('Boxes.AllyList.Level')}</th>`;
 		for (let rarity of Allies.rarityOrder) {
-			h += `<th class="is-number text-center col-skill" data-type="ally-skills">${FH.HTML.escapeHtml(Allies.rarities[rarity].name)}</th>`;
+			h += `<th class="is-number text-center col-skill" data-type="ally-skills" title="${FH.HTML.escapeHtml(Allies.rarities[rarity].name)}">${Allies.rarityStars(rarity)}</th>`;
 		}
 		h += `</tr></thead><tbody class="ally-skills"></tbody></table>`;
 
 		$('#AllySkillsTable').html(h);
 		let $table = $('#AllySkillsTable table');
+		AllySkills.BindPopups($table);
+		$table.tableSorter();
+	},
 
-		// Bound before tableSorter, so that a click on a filter doesn't sort the table
+
+	// A filter button for a table header, with the popup that it opens
+	Popup: (column, content) => `<button type="button" class="btn btn-round ally-popup-btn" data-column="${column}" title="${FH.t('Boxes.Infobox.Filter')}">▾</button>
+		<div class="ally-popup">${content}</div>`,
+
+
+	// The name and rarity popups are also used by the overview tab, which has its own selection
+	NamePopup: (search) => AllySkills.Popup('name',
+		`<input type="search" size="25" value="${FH.HTML.escapeHtml(search)}" placeholder="${FH.t('General.Search')}: arthur|merlin">`),
+
+
+	// Several names are separated by "|"
+	SearchTerms: (search) => search.toLowerCase().split('|').map(name => name.trim()).filter(Boolean),
+
+
+	RarityPopup: (selected) => {
+		let Allies = FH.Main.Allies;
+		return AllySkills.Popup('rarity', Allies.rarityOrder.map(rarity => `<label class="game-cursor">
+			<span><input type="checkbox" value="${rarity}" ${selected.includes(rarity) ? 'checked' : ''}></span>
+			<span>${FH.HTML.escapeHtml(Allies.rarities[rarity].name)}</span>
+			<span>${Allies.rarityStars(rarity)}</span></label>`).join(''));
+	},
+
+
+	/**
+	 * Has to be called before tableSorter, so that a click on a filter doesn't sort the table.
+	 */
+	BindPopups: ($table) => {
 		$table.on('click', '.ally-popup-btn', function (e) {
 			e.stopImmediatePropagation();
 			let $popup = $(this).next('.ally-popup'),
@@ -208,7 +234,6 @@ let AllySkills = {
 			if (!wasOpen) $popup.show().find('input[type=search]').trigger('focus');
 		});
 		$table.on('click', '.ally-popup', (e) => e.stopImmediatePropagation());
-		$table.tableSorter();
 	},
 
 
@@ -238,7 +263,7 @@ let AllySkills = {
 				for (let skill of skills) {
 					h += `<div class="ally-skill ${state} helperTT" data-callback_tt="allySkill" data-tags="${skill.tags.join(' ')}"
 						data-ally="${row.allyId}" data-rarity="${rarity}" data-level="${level}" data-era="${row.era}"
-						${state === 'locked next' ? `data-from="${row.rarity}"` : ''}>${skill.icon} <b>${skill.value}</b></div>`;
+						${state === 'locked next' ? `data-from="${row.rarity}"` : ''}>${skill.icon} <b>${skill.number}</b></div>`;
 				}
 				h += '</td>';
 			});
@@ -259,12 +284,12 @@ let AllySkills = {
 	ApplyFilter: () => {
 		let names = AllySkills.filter.map(tag => FH.t(AllySkills.Filters[tag])),
 			icons = AllySkills.filter.map(AllySkills.FilterIcon).join(''),
-			searched = AllySkills.nameFilter.toLowerCase().split('|').map(name => name.trim()).filter(Boolean);
+			searched = AllySkills.SearchTerms(AllySkills.nameFilter);
 		$('.ally-filter .dropdown-label')
 			.html(icons + (names.length > 1 ? '' : names[0] || FH.t('Boxes.AllySkills.AllSkills')))
 			.attr('title', names.join(', '));
-		$('.ally-popup-btn[data-column=name]').toggleClass('btn-active', searched.length > 0);
-		$('.ally-popup-btn[data-column=rarity]').toggleClass('btn-active', AllySkills.rarityFilter.length > 0);
+		$('#AllySkillsTable .ally-popup-btn[data-column=name]').toggleClass('btn-active', searched.length > 0);
+		$('#AllySkillsTable .ally-popup-btn[data-column=rarity]').toggleClass('btn-active', AllySkills.rarityFilter.length > 0);
 
 		$('#AllySkillsTable tbody tr').each(function () {
 			let found = false;
@@ -375,7 +400,11 @@ let AllySkills = {
 	 */
 	SubLine: (row) => {
 		if (!row.copies.length) return AllySkills.FragmentText(row.fragments);
-		if (AllySkills.perCopy) return AllySkills.BuildingName(row);
+		if (AllySkills.perCopy) {
+			if (!row.entityId) return AllySkills.BuildingName(row);
+			return `<span class="helperTT" data-id="${row.entityId}" data-era="${row.era}" data-callback_tt="building">${AllySkills.BuildingName(row)}</span>
+				<img class="show-entity clickable" data-id="${row.entityId}" src="${FH.extUrl}images/hud/open-eye.png" alt="">`;
+		}
 
 		let amounts = {};
 		for (let copy of row.copies) amounts[copy.rarity] = (amounts[copy.rarity] || 0) + 1;
@@ -421,7 +450,7 @@ let AllySkills = {
 	/**
 	 * What an ally gets at one rarity: a boost, a production or a unit ability.
 	 *
-	 * @returns {{icon: string, value: string, number: number, name: string, desc: string, tags: string[]}[]}
+	 * @returns {{icon: string, number: number, name: string, desc: string, tags: string[]}[]}
 	 */
 	GetSkills: (allyId, rarity, level, era) => {
 		let info = FH.Main.Allies.meta?.[allyId]?.rarityInfo.find(r => r.rarity.value === rarity),
@@ -434,14 +463,12 @@ let AllySkills = {
 
 			let types = Boosts.Mapper[boost.type] || [boost.type],
 				names = types.map(type => FH.t('Boxes.Productions.' + type)).join(', '),
-				place = AllySkills.PlaceNames[boost.targetedFeature],
-				value = boost.value + Boosts.percent(boost.type);
+				place = AllySkills.PlaceNames[boost.targetedFeature];
 
 			skills.push({
 				icon: AllySkills.BoostIcon(boost.type, boost.targetedFeature),
-				value: value,
 				number: boost.value,
-				name: `${value} ${names}${place ? ` (${FH.t(place)})` : ''}`,
+				name: `${boost.value}${Boosts.percent(boost.type)} ${names}${place ? ` (${FH.t(place)})` : ''}`,
 				desc: '',
 				tags: [...types, boost.targetedFeature]
 			});
@@ -468,7 +495,6 @@ let AllySkills = {
 
 			skills.push({
 				icon: icon,
-				value: amount,
 				number: amount,
 				name: `${name} (${FH.t('Eras.' + Technologies.Eras[era])})`,
 				desc: FH.HTML.escapeHtml(reward.description),
@@ -482,7 +508,6 @@ let AllySkills = {
 				desc = [bonus.description, AllySkills.AbilityText(ability)].filter(Boolean);
 			skills.push({
 				icon: AllySkills.UnitIcon(ability.icon),
-				value: bonus.chance + '%',
 				number: bonus.chance,
 				name: FH.HTML.escapeHtml(bonus.name),
 				desc: desc.map(FH.HTML.escapeHtml).join('<br><br>'),

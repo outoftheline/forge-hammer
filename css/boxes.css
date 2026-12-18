@@ -2779,7 +2779,6 @@ tr.sorter-header.sort2 th.ascending:before, tr.sorter-header.sort2 th.descending
     object-fit: cover;
     display: inline-block;
     vertical-align: middle;
-    margin: 0 6px;
     border-radius: 3px;
 }
 
