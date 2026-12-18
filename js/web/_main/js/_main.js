@@ -1834,6 +1834,7 @@ let Main = {
 					popout: true,
 					active_maps:"main",				
 				});
+				AllySkills.BuildTabs();
 			} else {
 				if (closeIfOpen) {
 					FH.HTML.CloseOpenBox('AllyList');
@@ -2040,7 +2041,7 @@ let Main = {
 				${Main.Allies.boosts(Main.Allies.buildingBoostSums)}
 				</td></tr></table>`
 			
-			$('#AllyListBody').html(html).promise().done(function () {
+			$('#AllyListOverview').html(html).promise().done(function () {
 				$('#AllyListTable').tableSorter();
 			})
 
@@ -2051,9 +2052,10 @@ let Main = {
 					else $(e).hide()
 				})
 			})
-			$('#AllyListBody .foe-table .show-entity').on('click', function () {
+			$('#AllyListOverview .foe-table .show-entity').on('click', function () {
 				Productions.ShowOnMap($(this).data('id'));
 			});
+			AllySkills.Update();
 			return rooms
 		},
 

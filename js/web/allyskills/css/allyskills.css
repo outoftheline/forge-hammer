@@ -1,0 +1,205 @@
+/* The tab row sticks at the top of the window, everything else that is sticky goes below it */
+.ally-tabs {
+	--tabs-height: 39px;
+}
+
+.ally-tabs > ul.horizontal {
+	position: sticky;
+	top: 0;
+	z-index: 210;
+}
+
+#AllyListOverview thead.sticky {
+	top: var(--tabs-height);
+}
+
+.ally-skills-bar {
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.ally-view-desc {
+	flex-basis: 100%;
+	text-align: center;
+}
+
+.ally-filter {
+	--unit_scale: 5/6;
+	width: 17rem;
+}
+
+.ally-filter li label {
+	gap: 5px;
+}
+
+.ally-filter img, .ally-skill img, .ally-skill-tt img {
+	object-fit: contain;
+	vertical-align: middle;
+}
+
+.ally-filter img {
+	width: 20px;
+	height: 20px;
+}
+
+/* Above the sticky header of the table, so that the open filter list covers it */
+.ally-skills-bar.sticky {
+	top: var(--tabs-height);
+	z-index: 201;
+}
+
+#AllySkillsTable thead.sticky {
+	top: calc(var(--tabs-height) + var(--bar-height, 0px));
+}
+
+.ally-popup-btn.btn-active {
+	background: var(--btn-bg-active);
+}
+
+.ally-popup {
+	display: none;
+	position: absolute;
+	top: 100%;
+	left: 0;
+	padding: 6px;
+	white-space: nowrap;
+	font-weight: normal;
+	text-shadow: none;
+	background: var(--bg-light);
+	color: var(--text-dark);
+	border: 1px solid var(--text-dark);
+	border-radius: 4px;
+}
+
+/* Table cells, so that the stars line up behind names of any length */
+.ally-popup label {
+	display: table-row;
+}
+
+.ally-popup label span {
+	display: table-cell;
+	vertical-align: middle;
+	padding: 2px 6px 2px 0;
+}
+
+/* The columns must not move when a filter changes the rows: every column but the name has its own width, the name gets the rest.
+   A longer header in another language still widens its column. */
+#AllySkillsTable th {
+	box-sizing: border-box;
+}
+
+#AllySkillsTable .col-portrait {
+	width: 56px;
+	min-width: 56px;
+}
+
+#AllySkillsTable .col-name {
+	min-width: 180px;
+}
+
+#AllySkillsTable .col-rarity {
+	width: 110px;
+	min-width: 110px;
+}
+
+#AllySkillsTable .col-level {
+	width: 80px;
+	min-width: 80px;
+}
+
+#AllySkillsTable .col-skill {
+	width: 100px;
+	min-width: 100px;
+}
+
+/* Keeps the space of the scrollbar when there are only a few rows */
+#AllyListBody {
+	scrollbar-gutter: stable;
+}
+
+#AllySkillsTable td {
+	vertical-align: middle;
+}
+
+#AllySkillsTable .not-owned td:nth-child(-n+2) {
+	opacity: .6;
+}
+
+.ally-skill {
+	--unit_scale: 4/3;
+	display: inline-block;
+	white-space: nowrap;
+	padding: 2px 5px;
+	border: 1px solid transparent;
+	border-radius: 4px;
+}
+
+.ally-skill img {
+	width: 32px;
+	height: 32px;
+}
+
+.ally-filter .next_era::after, .ally-skill .next_era::after, .ally-skill-tt .next_era::after {
+	vertical-align: middle;
+}
+
+.ally-filter .prev_era::after, .ally-skill .prev_era::after, .ally-skill-tt .prev_era::after {
+	transform: scaleX(-1);
+}
+
+.ally-skill-tt {
+	--unit_scale: 1;
+}
+
+.ally-skill-tt img {
+	width: 24px;
+	height: 24px;
+}
+
+.ally-skill.unlocked b {
+	color: var(--success);
+}
+
+.ally-skill.locked {
+	opacity: .5;
+}
+
+.ally-skill.next {
+	border: 1px dashed var(--ash);
+	opacity: .75;
+}
+
+.ally-skill.no-match {
+	opacity: .15;
+}
+
+.ally-skill-tt {
+	max-width: 320px;
+}
+
+.ally-amount {
+	white-space: nowrap;
+	margin-right: 10px;
+}
+
+.ally-amount img, .ally-copies-tt td img {
+	vertical-align: middle;
+}
+
+.ally-fragments img:first-child {
+	height: 16px;
+}
+
+.ally-copies-tt {
+	text-align: left;
+}
+
+.ally-copies-tt td {
+	white-space: nowrap;
+}
+
+/* The empty star of "common" is a large character with a black glow: too high for a row and invisible on the dark background */
+.ally-amount span, .ally-copies-tt td:first-child span, #AllySkillsTable td > span {
+	line-height: 0;
+	text-shadow: 0 0 3px #b3a582 !important;
+}
