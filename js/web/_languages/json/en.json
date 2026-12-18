@@ -1146,6 +1146,7 @@
   "Boxes.Productions.Headings.military": "Military",
   "Boxes.Productions.Headings.name": "Item",
   "Boxes.Productions.Headings.number": "Qty",
+  "Boxes.Productions.Headings.numberCurrent": "Current",
   "Boxes.Productions.Headings.off_grid": "Special",
   "Boxes.Productions.Headings.production": "Production",
   "Boxes.Productions.Headings.random_production": "Random",
