@@ -37,6 +37,10 @@ FH.proxy.addWsHandler('GuildBattlegroundSignalsService', 'updateSignal', data =>
 	GuildFights.HandleSignals(data.responseData);
 });
 
+FH.proxy.addWsHandler('GuildBattlegroundService', 'getProvinces', data => {
+	GuildFights.TrackFightSpeed(data.responseData, true);
+});
+
 FH.proxy.addHandler('GuildBattlegroundStateService', 'getState', (data, postData) => {
 	if (data.responseData.stateId === 'unsubscribed') return;
 	GuildFights.GlobalRankingTimeout = setTimeout(()=>{
@@ -67,6 +71,7 @@ FH.proxy.addHandler('GuildBattlegroundService', 'getBattleground', (data, postDa
 	}
 
 	GuildFights.MapData = data.responseData;
+	GuildFights.TrackFightSpeed(data.responseData.map?.provinces, false);
 
 	$('#gildFight-Btn').removeClass('hud-btn-red');
 	$('#selectorCalc-Btn-closed').remove();
@@ -124,6 +129,8 @@ let GuildFights = {
 	LogDatePicker: null,
 	Counters: {},
 	CounterTimer: null,
+	FightSpeed: {},
+	FightSpeedTimer: null,
 	curDateFilter: null,
 	curDateEndFilter: null,
 	curDetailViewFilter: null,
@@ -1421,6 +1428,7 @@ let GuildFights = {
 			});
 			$('[data-original-title]').tooltip({container: 'body'});
 			$('#LiveGuildFighting #gbgowned table').tableSorter();
+			GuildFights.StartFightSpeedTimer();
 		});
 	},
 
@@ -1439,6 +1447,7 @@ let GuildFights = {
 		}
 
 		progress.push('<th colspan="2">' + FH.t('Boxes.GuildFights.Progress') + ' / ' + FH.t('Boxes.GuildFights.RequiredProgress') + '</th>');
+		progress.push('<th class="text-right wsnw">' + FH.t('Boxes.GuildFights.SpeedPerSecond') + '</th>');
 		progress.push('</tr></thead><tbody>');
 
 		for (let i in mapdata) {
@@ -2076,6 +2085,102 @@ let GuildFights = {
 				cell.removeClass('pulse');
 			}, 1200);
 		}
+	},
+
+
+	/* Each live sector update raises one guild's progress by exactly 1, so every +1 is one fight. A bigger jump is progress
+	 *   that was missed (game tab opened mid-fight) and is not counted, so the speed covers only fights actually seen.
+	 * With countFights false (map loaded) only the current progress is taken over.
+	 */
+	TrackFightSpeed: (provinces, countFights) => {
+		let now = Date.now();
+
+		for (let province of provinces || []) {
+			let id = province.id || 0;
+
+			if (province.lockedUntil) {
+				for (let key in GuildFights.FightSpeed) {
+					if (key.startsWith(id + '-')) delete GuildFights.FightSpeed[key];
+				}
+				continue;
+			}
+
+			for (let p of province.conquestProgress || []) {
+				let key = `${id}-${p.participantId}`,
+					entry = GuildFights.FightSpeed[key];
+
+				if (!entry) {
+					GuildFights.FightSpeed[key] = { progress: p.progress, times: [], start: 0 };
+					continue;
+				}
+
+				if (countFights && p.progress === entry.progress + 1) {
+					let last = entry.times[entry.times.length - 1];
+					if (!last || now - last > GuildFights.FightSpeedWindow) entry.start = now;
+					entry.times.push(now);
+
+					while (now - entry.times[0] >= GuildFights.FightSpeedWindow) entry.times.shift();
+				}
+				entry.progress = p.progress;
+			}
+		}
+	},
+
+
+	FightSpeedWindow: 15000,
+
+	/* Fights per second over the last 15 seconds. A guild that just started is measured over the time since its first fight,
+	 *   but over at least 3 seconds, otherwise two quick fights would read as several per second.
+	 */
+	GetFightSpeed: (provinceId, participantId, now) => {
+		let entry = GuildFights.FightSpeed[`${provinceId}-${participantId}`];
+		if (!entry) return 0;
+
+		entry.times = entry.times.filter(t => now - t < GuildFights.FightSpeedWindow);
+		if (entry.times.length === 0) return 0;
+
+		let span = Math.min(GuildFights.FightSpeedWindow, Math.max(3000, now - entry.start));
+		return entry.times.length * 1000 / span;
+	},
+
+
+	// one line per bar, in the bars' order, so each speed sits level with its guild's bar
+	RefreshFightSpeed: () => {
+		let now = Date.now();
+
+		$('#LiveGuildFighting #progress tr[id^="province-"]').each(function () {
+			let $row = $(this),
+				provinceId = parseInt(this.id.slice('province-'.length)),
+				$cell = $row.children('td.fight-speed');
+
+			if ($cell.length === 0)
+				$cell = $('<td class="fight-speed tdmin wsnw text-right"></td>').appendTo($row);
+
+			let html = $row.find('.guild-progress .progress').map(function () {
+				let participantId = parseInt(this.className.match(/attacker-(\d+)/)?.[1]),
+					speed = GuildFights.GetFightSpeed(provinceId, participantId, now);
+				let text = speed > 0 ? speed.toLocaleString(FH.t('Local'), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '-';
+				return `<span class="speed-line">${text}</span>`;
+			}).get().join('');
+
+			if ($cell.data('html') !== html) {
+				$cell.html(html).data('html', html);
+			}
+		});
+	},
+
+
+	StartFightSpeedTimer: () => {
+		clearInterval(GuildFights.FightSpeedTimer);
+		GuildFights.RefreshFightSpeed();
+
+		GuildFights.FightSpeedTimer = setInterval(() => {
+			if ($('#LiveGuildFighting').length === 0) {
+				clearInterval(GuildFights.FightSpeedTimer);
+				return;
+			}
+			GuildFights.RefreshFightSpeed();
+		}, 1000);
 	},
 
 

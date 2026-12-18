@@ -25,3 +25,65 @@
 	color: var(--text-highlight);
 	font-size: 1.0rem;
 }
+
+#qi_guildswitch {
+	padding: 2px;
+	align-items: center;
+}
+
+#QiGuildsTable img {
+	max-height: 20px;
+	border-radius: 2px;
+}
+
+#QiStatsBody {
+	position: relative;
+	overflow: visible;
+}
+
+#QiStatsInfo {
+	align-items: center;
+}
+
+#QiStatsFooter {
+	position: relative;
+	max-width: 1050px;
+	box-sizing: border-box;
+}
+
+#QiStatsLegend .remove {
+	padding: 0 4px;
+	font-weight: bold;
+	color: var(--text-highlight);
+}
+
+#QiStatsPicker {
+	position: absolute;
+	bottom: 100%;
+	right: 5px;
+	width: 360px;
+	padding: 5px;
+	box-sizing: border-box;
+	background: var(--bg-dark);
+	box-shadow: 0 1px 3px var(--black-50);
+	z-index: 10;
+}
+
+#QiStatsPicker input {
+	width: 100%;
+	box-sizing: border-box;
+	margin-bottom: 5px;
+}
+
+#QiStatsPicker .guilds {
+	max-height: 220px;
+	overflow-y: auto;
+}
+
+#QiStatsTooltip {
+	z-index: 11;
+}
+
+#QiStatsTooltip .stale {
+	opacity: 0.65;
+}
