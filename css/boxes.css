@@ -2851,7 +2851,6 @@ tr.sorter-header.sort2 th:not(.ascending, .no-sort):hover::before, tr.sorter-hea
 
 #GBGTargets .title, #GBGTargets .signal-countdown {
 	background-color: var(--black-65);
-	backdrop-filter: blur(2px);
     padding: 0 4px;
     border-radius: 3px;
 	position: relative;
