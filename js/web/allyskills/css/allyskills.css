@@ -93,8 +93,8 @@
 }
 
 #AllySkillsTable .col-portrait {
-	width: 56px;
-	min-width: 56px;
+	width: 40px;
+	min-width: 40px;
 }
 
 #AllySkillsTable .col-name {
@@ -160,8 +160,9 @@
 	height: 24px;
 }
 
-.ally-skill.unlocked b {
+.ally-skill.unlocked {
 	color: var(--success);
+	font-weight: bold;
 }
 
 .ally-skill.locked {

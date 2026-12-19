@@ -2735,6 +2735,11 @@ tr.sorter-header.sort2 th.ascending:before, tr.sorter-header.sort2 th.descending
 	display: block;
 	bottom: -8px;
 }
+tr.sorter-header.sort2 th:not(.ascending, .no-sort):hover::before, tr.sorter-header.sort2 th:not(.descending, .no-sort):hover::before {
+	display: block;
+	bottom: -8px;
+	content: "▼";
+}
 
 .unit_skill::before {
 	content: "";

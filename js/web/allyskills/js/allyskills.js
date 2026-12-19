@@ -263,7 +263,7 @@ let AllySkills = {
 				for (let skill of skills) {
 					h += `<div class="ally-skill ${state} helperTT" data-callback_tt="allySkill" data-tags="${skill.tags.join(' ')}"
 						data-ally="${row.allyId}" data-rarity="${rarity}" data-level="${level}" data-era="${row.era}"
-						${state === 'locked next' ? `data-from="${row.rarity}"` : ''}>${skill.icon} <b>${skill.number}</b></div>`;
+						${state === 'locked next' ? `data-from="${row.rarity}"` : ''}>${skill.icon} ${skill.number}</div>`;
 				}
 				h += '</td>';
 			});
@@ -541,7 +541,7 @@ let AllySkills = {
 		// The cost is stored with the rarity that the ally has before the evolution
 		if (data.from) {
 			let cost = FH.Main.Allies.meta[data.ally].rarityInfo.find(r => r.rarity.value === data.from)?.evolutionCost?.resources || {};
-			h += `<p>${FH.t('Boxes.AllySkills.EvolutionCost')} ${Object.entries(cost).map(([id, n]) => srcLinks.icons(id) + FH.HTML.Format(n)).join(' ')}</p>`;
+			h += `<div class="p5">${FH.t('Boxes.AllySkills.EvolutionCost')} ${Object.entries(cost).map(([id, n]) => srcLinks.icons(id) + FH.HTML.Format(n)).join(' ')}</div>`;
 		}
 		return h + '</div>';
 	},
