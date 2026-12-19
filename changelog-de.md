@@ -1,5 +1,26 @@
 # Changelog
 
+## Version 1.15.0
+### Neu
+- **Verbündete**: Neuer Tab, der die Fähigkeiten aller Verbündeten für jede Seltenheit anzeigt. Man kann nach Fähigkeit, Name und Seltenheit filtern - Danke an Arklur!
+- **Produktionsübersicht**: Die Boosts haben eine neue Spalte "Passiv", die anzeigt, wie viel ein Gebäude-Boost in deiner Stadt produziert
+
+### Update
+- **Verbündete**: Neue Filter und Sortiermöglichkeiten, kleines Facelift der Anzeige
+- **Produktionsübersicht**: Aktuelle und gesamte Menge haben jetzt eigene Spalten, sodass man nach beiden sortieren kann
+- **Gebäude Effizienz**: Boost-Multiplikatoren werden jetzt in anhand der Werte deiner Stadt berechnet und entsprechend bewertet
+- **Gebäude Effizienz**: Güter des vorherigen, aktuellen und nächsten Zeitalters richten sich jetzt nach dem Zeitalter des Gebäudes statt nach deinem eigenen
+- **Gildenmitglieder**: Für GEX, GG und QI kann man in den Einstellungen zwischen der letzten Runde und dem Durchschnitt aller beendeten Runden wählen
+- **LG Rechner**: Die laufende Summe der eigenen FP ist jetzt standardmäßig ausgeblendet und kann in den Einstellungen wieder eingeschaltet werden
+- **Performance**: Es wurden ein paar potenzielle Stellen für Lags geändert, u.a. kann die Anpassung der Spielfarben das Spiel verlangsamen und wurde deshalb einmalig zurückgesetzt
+
+### Bugfixes
+- **LG Levelkosten**: Fehlendes Ziellevel beim Zeus ergänzt
+- **Stadtübersicht**: Gebäude, die auf neuen Erweiterungen platziert wurden, wurden nicht angezeigt (jetzt wirklich)
+- **Boosts**: Prozentuale Boosts für die QI wurden nicht richtig angewendet
+
+---
+
 ## Version 1.14.0
 ### Neu
 - **Statistiken**: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde
