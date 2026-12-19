@@ -335,13 +335,11 @@ let Settings = {
 			hue: 0,
 		};
 
-		let filters = JSON.parse(FH.Storage.getItem('hammerGameFilters')) ?? { ...defaultValues };
+		let filters = JSON.parse(FH.Storage.getItem('GameColorFilters')) ?? { ...defaultValues };
 
 		const applyFilters = () => {
-			$('#game-container').css('filter',
-				`brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturation}) hue-rotate(${filters.hue}deg)`
-			);
-			FH.Storage.setItem('hammerGameFilters', JSON.stringify(filters));
+			FH.Storage.setItem('GameColorFilters', JSON.stringify(filters));
+			FH.Main.setGameFilters();
 		};
 
 		const syncInputs = () => {

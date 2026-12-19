@@ -1858,7 +1858,7 @@
   "Settings.DeleteLegacyData.Failed": "No se pudo eliminar: __dbs__",
   "Settings.DeleteLegacyData.NotCopied": "Advertencia: algunos de sus datos aún no se han copiado a Forge Hammer (por ejemplo, debido a que falta espacio en el disco). ",
   "Settings.DeleteLegacyData.Title": "Eliminar datos antiguos de FoE Helper",
-  "Settings.Filters.Desc": "Algunos cambios más o menos útiles y divertidos que puedes aplicar a los colores del juego.",
+  "Settings.Filters.Desc": "Algunos cambios más o menos útiles y divertidos que puedes aplicar a los colores del juego.<br><b>Nota:</b> Esto puede ralentizar el juego, sobre todo en dispositivos menos potentes. Si el juego va lento, haz clic en Reiniciar.",
   "Settings.Filters.Title": "Cambiar el aspecto del juego",
   "Settings.GexStockWarning.Desc": "Si al abrir el diálogo de desbloqueo de etapa GE el uso precentual de bienes es superior al umbral indicado a continuación, se genera un cuadro que enumera el uso porcentual de bienes en relación con las acciones de tesorería. ",
   "Settings.GexStockWarning.Title": "Uso de productos EG",

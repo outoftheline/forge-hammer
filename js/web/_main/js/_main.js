@@ -1419,11 +1419,18 @@ let Main = {
 
 
 	setGameFilters: () => {
-		let filters = JSON.parse(FH.Storage.getItem('hammerGameFilters'));
-		if (filters)
-			$('#game-container').css('filter',
-				`brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturation}) hue-rotate(${filters.hue}deg)`
-			);
+		let filters = JSON.parse(FH.Storage.getItem('GameColorFilters'));
+		if (!filters) return;
+
+		// only set non-standard filters
+		let active = [];
+		if (filters.brightness !== 1) active.push(`brightness(${filters.brightness})`);
+		if (filters.contrast !== 1) active.push(`contrast(${filters.contrast})`);
+		if (filters.saturation !== 1) active.push(`saturate(${filters.saturation})`);
+		if (filters.hue % 360 !== 0) active.push(`hue-rotate(${filters.hue}deg)`);
+
+		if (active.length === 0) FH.Storage.removeItem('GameColorFilters');
+		$('#game-container').css('filter', active.join(' ') || 'none');
 	},
 
 

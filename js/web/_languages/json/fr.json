@@ -2853,7 +2853,7 @@
   "Settings.ExportSettings.Desc": "Sauvegarde et restauration des paramètres",
   "Settings.ExportSettings.OpenImportExportTool": "Ouvrir l'outil d'import / export",
   "Settings.ExportSettings.Title": "Sauvegarde et restauration",
-  "Settings.Filters.Desc": "Quelques changements plus ou moins utile que vous pouvez appliquer pour changer la couleur du jeu.",
+  "Settings.Filters.Desc": "Quelques changements plus ou moins utile que vous pouvez appliquer pour changer la couleur du jeu.<br><b>Remarque :</b> Cela peut ralentir le jeu, surtout sur les appareils moins puissants. Si le jeu rame, cliquez sur Remettre à zéro.",
   "Settings.Filters.Title": "Change l'aspect du jeu",
   "Settings.GexStockWarning.Desc": "Si à l'ouverture du dialogue de déverrouillage du niveau d'EG, l'utilisation en % des biens est supérieure au seuil indiqué ci-dessous, une boîte est générée répertoriant le pourcentage d'utilisation des biens par rapport au stock de trésorerie. « 0 » ouvrira toujours la boîte, « 100 » jamais.",
   "Settings.GexStockWarning.Title": "EG Utilisation des ressources",
