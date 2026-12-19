@@ -818,171 +818,60 @@ let Productions = {
 
 
 	CategorizeBuildings: () => {
+		const resourceTypes = ['money', 'supplies', 'medals', 'strategy_points'];
+
 		Productions.BuildingsAll.forEach(building => {
-			let boosts = Object.keys(Boosts.Sums)
-			let saveBuilding = {id: building.id, entityId: building.entityId}
+			let types = new Set();
 
-			boosts.forEach(boost => {
-				Productions.getBoost(building, boost, function(result) { 
-					if (result !== undefined) {
-						if (Productions.BuildingsProducts[boost]) {
-							if (Productions.BuildingsProducts[boost].find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts[boost].push(saveBuilding)
-						}
-						if (boost.includes('guild_raids')) {
-							if (Productions.BuildingsProducts.guild_raids.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts.guild_raids.push(saveBuilding)
-						}
-					}
-				})
-			})
+			building.boosts?.forEach(boost => {
+				for (const type of boost.type) {
+					if (Boosts.Sums[type] === undefined) continue;
+					types.add(type);
+					if (type.includes('guild_raids')) types.add('guild_raids');
+				}
+			});
 
-			if (building.production) {
-				building.production.forEach(production => {
-					if (production.type === "guildResources") {
-						if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["clan_goods"].push(saveBuilding)
-					}
-					if (production.type === "unit") { 
-						if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["units"].push(saveBuilding)
-					}
-					if (production.type === "random") {
-						production.resources.forEach(resource => {
-							if (resource.type === "unit") {
-								if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["units"].push(saveBuilding)
-							}
-							if (resource.type === "forgepoint_package" || resource.subType === "forgepoint_package") { // e.g. grilling grove
-								if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-							}
-							if (resource.type === "consumable" || resource.type.includes("chest")) {
-								if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["items"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "strategy_points") {
-								if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "money") {
-								if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["money"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "supplies") {
-								if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["supplies"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "medals") { 
-								if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["medals"].push(saveBuilding)
-							}
-							if (resource.type.includes("good") && !resource.type.includes("guild")) {
-								if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["goods"].push(saveBuilding)
-							}
-							if (resource.type.includes("good") && resource.type.includes("guild")) {
-								if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts.clan_goods.push(saveBuilding)
-							}
-						})
-					}
-					if (production.type === 'special_goods') {
-						if (Productions.BuildingsProducts.special_goods.find(x => x.id === building.id) === undefined) {
-							Productions.BuildingsProducts["special_goods"].push(saveBuilding)}
-					}
-					if (production.type === "resources") {
-						let types = Object.keys(production.resources)
-						if (production.resources.money) { 
-							if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["money"].push(saveBuilding)
-						}
-						if (production.resources.supplies) { 
-							if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["supplies"].push(saveBuilding)
-						}
-						if (production.resources.medals) { 
-							if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["medals"].push(saveBuilding)
-						}
-						if (production.resources.premium) { 
-							Productions.BuildingsProducts["premium"].push(saveBuilding)
-						}
-						if (production.resources.strategy_points) { 
-							if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-						}
-						if (types.find(x => x.includes('random_good_of_') || x.includes('all_goods_of_'))) {
-							if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["goods"].push(saveBuilding)
-						}
-					}
-					if (production.resources?.type === "consumable") {
-						if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["items"].push(saveBuilding)
-					}
-				})
-			}
-			if (building.state.production) {
-				building.state.production.forEach(production => {
-					if (production.type === "guildResources") {
-						if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.clan_goods.push(saveBuilding)
-					}
-					if (production.type === "unit") { 
-						if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.units.push(saveBuilding)
-					}
-					if (production.type === "genericReward") {
-						if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined) {
-							Productions.BuildingsProducts.items.push(saveBuilding)
-						}
-					}
-					if (production.type === "resources") {
-						if (production.resources.money) { 
-							if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.money.push(saveBuilding)
-						}
-						if (production.resources.supplies) { 
-							if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.supplies.push(saveBuilding)
-						}
-						if (production.resources.medals) { 
-							if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.medals.push(saveBuilding)
-						}
-						if (production.resources.premium) { 
-							if (Productions.BuildingsProducts.premium.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.premium.push(saveBuilding)
-						}
-						if (production.resources.strategy_points) { 
-							if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.strategy_points.push(saveBuilding)
-						}
-						Object.keys(production.resources).forEach(name => {
-							let good = FH.Goods.List.find(x => x.id === name)
-							if (good !== undefined) {
-								if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["goods"].push(saveBuilding)
-							}
-						})
-					}
-					if (production.resources?.icon === "next_age_goods") {
-						if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["goods"].push(saveBuilding)
-					}
-				})
+			for (const production of building.production || []) {
+				if (production.type === 'guildResources') types.add('clan_goods');
+				if (production.type === 'unit') types.add('units');
+				if (production.type === 'special_goods') types.add('special_goods');
+				if (production.resources?.type === 'consumable') types.add('items');
+				if (production.type === 'resources') {
+					for (const type of [...resourceTypes, 'premium'])
+						if (production.resources[type]) types.add(type);
+					if (Object.keys(production.resources).some(x => x.includes('random_good_of_') || x.includes('all_goods_of_'))) types.add('goods');
+				}
+
+				if (production.type !== 'random') continue;
+				// random productions
+				for (const resource of production.resources) {
+					if (resource.type === 'unit') types.add('units');
+					if (resource.type === 'forgepoint_package' || resource.subType === 'forgepoint_package') types.add('strategy_points'); // e.g. grilling grove
+					if (resource.type === 'consumable' || resource.type.includes('chest')) types.add('items');
+					if (resource.type === 'resources' && resourceTypes.includes(resource.subType)) types.add(resource.subType);
+					if (resource.type.includes('good')) types.add(resource.type.includes('guild') ? 'clan_goods' : 'goods');
+				}
 			}
 
-			if (building.happiness !== 0) {
-				Productions.BuildingsProducts["happiness"].push(saveBuilding)
+			for (const production of building.state.production || []) {
+				if (production.type === 'guildResources') types.add('clan_goods');
+				if (production.type === 'unit') types.add('units');
+				if (production.type === 'genericReward') types.add('items');
+				if (production.resources?.icon === 'next_age_goods') types.add('goods');
+				if (production.type === 'resources') {
+					for (const type of [...resourceTypes, 'premium'])
+						if (production.resources[type]) types.add(type);
+					if (Object.keys(production.resources).some(name => FH.Goods.List.some(x => x.id === name))) types.add('goods');
+				}
 			}
-			if (building.population !== 0) {
-				Productions.BuildingsProducts["population"].push(saveBuilding)
-			}
+
+			if (building.happiness !== 0) types.add('happiness');
+			if (building.population !== 0) types.add('population');
+
+			for (const type of types)
+				Productions.BuildingsProducts[type]?.push({id: building.id, entityId: building.entityId});
 		})
 	},
-
 
 	CalculateProfileData: () => {
 		if (FH.ActiveMap === 'OtherPlayer') return;
@@ -1282,6 +1171,17 @@ let Productions = {
 			inADay = Math.floor(Date.now() / 1000) + 86400,
 			Sum = {},
 			singleColumn = ['items', 'happiness', 'population', 'premium'].includes(type) || type.endsWith('_production'), // boosts and some others dont need two columns
+			boostedType = {
+				forge_points_production: 'strategy_points',
+				goods_production: 'goods',
+				special_goods_production: 'special_goods',
+				coin_production: 'money',
+				supply_production: 'supplies',
+				medal_production: 'medals',
+				guild_goods_production: 'clan_goods'
+			}[type],
+			boostableSum = 0,
+			passiveSum = 0,
 			showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false"),
 			showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false");
 
@@ -1292,6 +1192,29 @@ let Productions = {
 			if (type === 'guild_raids')
 				return Productions.buildQITable(type);
 
+			// calculate unboosted production for "passive" column
+			for (const b of Productions.BuildingsProducts[boostedType] || []) {
+				let building = CityBuildings.getBuildingById(b.id);
+				if (building?.player_id !== FH.Player.ID || !building.state.connected || building.chainBuilding?.type === "linked") continue;
+				if (building.type === 'greatbuilding') continue;
+
+				if (boostedType === 'goods' || boostedType === 'clan_goods') {
+					let goods = (boostedType === 'goods' ? CityBuildings.getBuildingGoodsByEra(false, building) : CityBuildings.getBuildingGuildGoodsByEra(false, building));
+					boostableSum += Object.values(goods?.eras || {}).reduce((sum, x) => sum + x, 0);
+				}
+				else if (boostedType === 'special_goods') {
+					for (const production of building.production || []) {
+						if (production?.type === 'special_goods')
+							boostableSum += Object.values(production.resources).reduce((sum, x) => sum + x, 0);
+					}
+				}
+				else if (building.isBoostable) {
+					let production = Productions.getBuildingProductionByCategory(false, building, boostedType);
+					let doubled = production.doubleWhenMotivated && (boostedType === 'money' || boostedType === 'supplies');
+					boostableSum += production.amount * (doubled ? 2 : 1);
+				}
+			}
+
 			for (const b of buildingIds) {
 				let building = CityBuildings.getBuildingById(b.id);
 				if (building?.player_id !== FH.Player.ID || !building.state.connected || building.chainBuilding?.type === "linked") continue;
@@ -1301,6 +1224,7 @@ let Productions = {
 
 				let currentAmount = 0,
 					amount = 0,
+					passiveAmount = 0,
 					hasRandomProductions = false,
 					boosts = {all: 0, battleground: 0, guild_expedition: 0, guild_raids: 0};
 
@@ -1354,6 +1278,12 @@ let Productions = {
 							else
 								rowA.push(parsedCurrentAmount)
 							rowA.push('</td>')
+
+							if (boostedType) {
+								passiveAmount = Math.round(boostableSum * amount) / 100
+								passiveSum += passiveAmount
+								rowA.push(`<td data-number="${passiveAmount}" exportvalue="${passiveAmount}" class="textright">${passiveAmount >= 10000 ? FH.HTML.FormatNumberShort(passiveAmount) : FH.HTML.Format(Math.round(passiveAmount))}</td>`)
+							}
 						}
 						else {
 						rowA.push(`<td data-number="${currentAmount}" exportvalue="${currentAmount}" class="textright">`)
@@ -1439,6 +1369,7 @@ let Productions = {
 						amount: 1,
 						currentValues: currentAmount,
 						values: amount,
+						passiveValues: passiveAmount,
 						boosts: boosts,
 						hasRandomProductions: hasRandomProductions,
 					})
@@ -1447,6 +1378,7 @@ let Productions = {
 					updateGroup.amount++
 					updateGroup.currentValues += currentAmount
 					updateGroup.values += amount
+					updateGroup.passiveValues += passiveAmount
 				}
 
 				rowA.push('<td '+((type.includes('att') || type.includes('def')) ? 'colspan="3"' : '')+' data-number="'+Technologies.Eras[building.eraName]+'" exportvalue="'+FH.t("Eras."+Technologies.Eras[building.eraName]+".short")+'">' + FH.t("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
@@ -1479,7 +1411,7 @@ let Productions = {
 				table.push('<tr>')
 				table.push('<th colspan="3"><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeGroups') + '</span> <input id="'+type+'-listfilter" type="search" placeholder="' + FH.t('Boxes.Productions.FilterTable') + '" class="filterCurrentList"></th>')
 				if (!type.includes('att') && !type.includes('def') && type!='items') {
-					table.push('<th colspan="' + (singleColumn ? 3 : 4) + '" class="text-right">')
+					table.push(`<th colspan="${(singleColumn && !boostedType ? 3 : 4)}" class="text-right">`);
 					if (singleColumn)
 						table.push((typeCurrentSum >= 10000 ? FH.HTML.FormatNumberShort(typeCurrentSum) : FH.HTML.Format(typeCurrentSum))+ "/" + (typeSum >= 10000 ? FH.HTML.FormatNumberShort(typeSum) : FH.HTML.Format(typeSum)))
 					if (type === 'strategy_points') {
@@ -1508,15 +1440,15 @@ let Productions = {
 				else {
 					table.push(`<th colspan="${type == "items" ? 8 : 9}" class="textright">${(type=="items" ? `<span class="btn btn-mid" onclick="Productions.showItemSources(event)" style="float:right;">${FH.t('Boxes.ItemSources.Title')}</span>` : '')}</th>`)
 				}
-				table.push('</tr>')
-
-				table.push('<tr class="sorter-header exportheader">')
-
-				table.push('<th class="no-sort tdmin" data-type="prodlist'+type+'"> </th>')
-				table.push('<th class="ascending" data-type="prodlist'+type+'" data-export="' + FH.t('Boxes.BlueGalaxy.Building') + '">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
+				table.push(`</tr>
+				<tr class="sorter-header exportheader">
+					<th class="no-sort tdmin" data-type="prodlist${type}"></th>
+					<th class="ascending" data-type="prodlist${type}" data-export="${FH.t('Boxes.BlueGalaxy.Building')}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`)
 
 				if (singleColumn) {
-					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('Boxes.Productions.Headings.number') + '">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
+					table.push(`<th data-type="prodlist${type}" class="is-number" data-export="${FH.t('Boxes.Productions.Headings.number')}">${FH.t('Boxes.Productions.Headings.number')}</th>`)
+					if (boostedType)
+						table.push(`<th data-type="prodlist${type}" class="is-number" data-export="${FH.t('Boxes.Productions.Headings.passive')}">${FH.t('Boxes.Productions.Headings.passive')}<br/><small>${ (passiveSum >= 10000 ? FH.HTML.FormatNumberShort(passiveSum) : FH.HTML.Format(Math.round(passiveSum)))}</small></th>`)
 				} else if (!type.includes('att') && !type.includes('def')) {
 					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('Boxes.Productions.Headings.numberCurrent') + '">' + FH.t('Boxes.Productions.Headings.numberCurrent') + '<br/><small>'+ (typeCurrentSum >= 10000 ? FH.HTML.FormatNumberShort(typeCurrentSum) : FH.HTML.Format(typeCurrentSum)) + '</small></th>')
 					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('General.Total') + '">' + FH.t('General.Total') + '<br/><small>' + (typeSum >= 10000 ? FH.HTML.FormatNumberShort(typeSum) : FH.HTML.Format(typeSum))+ '</small></th>')
@@ -1540,7 +1472,7 @@ let Productions = {
 				table.push('</tbody>')
 				table.push('</table>')
 
-				tableGr = Productions.buildGroupedTable(type, groupedBuildings, boostCounter)
+				tableGr = Productions.buildGroupedTable(type, groupedBuildings, boostCounter, boostedType !== undefined)
 				tableSum = Productions.buildSumTable(type,Sum)
 			}
 			else {
@@ -1673,7 +1605,7 @@ let Productions = {
 				}
 			}
 			let done = (building.state.name === 'collectable' ? FH.t('Boxes.Productions.Done') : '')
-			rowA.push(`<td style="white-space:nowrap" data-date="${(building.state.times?.at||9999999999)}">' ${done==""? time : '<b class="text-success">'+done+'</b>'}</td>
+			rowA.push(`<td style="white-space:nowrap" data-date="${(building.state.times?.at||9999999999)}"> ${done==""? time : '<b class="text-success">'+done+'</b>'}</td>
 				<td class="text-right">
 				<span class="show-entity" data-id="${building.id}"><img class="game-cursor" src="${FH.extUrl}images/hud/open-eye.png"></span>
 			</td>
@@ -1910,7 +1842,7 @@ let Productions = {
 	},
 
 	
-	buildGroupedTable: (type, groupedBuildings, boostCounter) => {
+	buildGroupedTable: (type, groupedBuildings, boostCounter, showPassive = false) => {
 		let tableGr = [], rowB = []
 		tableGr.push('<table class="foe-table sortable-table TSinactive '+type+'-group">')
 		tableGr.push('<thead class="sticky">')
@@ -1926,8 +1858,13 @@ let Productions = {
 			tableGr.push('<th class="boost guild_expedition is-number text-center" data-type="prodgroup'+type+'"><span></span>'+boostCounter[type].guild_expedition+'</th>')
 			tableGr.push('<th class="boost guild_raids is-number text-center" data-type="prodgroup'+type+'"><span></span>'+boostCounter[type].guild_raids+'</th>')
 		}
-		else
-			tableGr.push('<th colspan="4" data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
+		else {
+			tableGr.push(`<th colspan="${(showPassive ? 2 : 4)}" data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.number')}</th>`)
+			if (showPassive) {
+				let passiveSum = groupedBuildings.reduce((sum, x) => sum + x.passiveValues, 0)
+				tableGr.push(`<th colspan="2" data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.passive')}<br/><small>${(passiveSum >= 10000 ? FH.HTML.FormatNumberShort(passiveSum) : FH.HTML.Format(Math.round(passiveSum)))}</small></th>`);
+			}
+		}
 		tableGr.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.size') + '</th>')
 		tableGr.push('</tr>')
 		tableGr.push('</thead>')
@@ -1947,10 +1884,12 @@ let Productions = {
 				}
 				else {
 					if (building.currentValues === building.values) 
-						rowB.push('<td colspan="4" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'</td>')
+						rowB.push('<td colspan="'+(showPassive ? 2 : 4)+'" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'</td>')
 					else {
-						rowB.push('<td colspan="4" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'/'+(building.hasRandomProductions ? 'Ø' : '')+FH.HTML.Format(building.values)+'</td>')
+						rowB.push('<td colspan="'+(showPassive ? 2 : 4)+'" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'/'+(building.hasRandomProductions ? 'Ø' : '')+FH.HTML.Format(building.values)+'</td>')
 					}
+					if (showPassive)
+						rowB.push('<td colspan="2" data-number="'+building.passiveValues+'">'+(building.passiveValues >= 10000 ? FH.HTML.FormatNumberShort(building.passiveValues) : FH.HTML.Format(Math.round(building.passiveValues)))+'</td>')
 				}
 				rowB.push('<td data-number="'+(building.building.size.length*building.building.size.width)+'">'+building.building.size.length+'x'+building.building.size.width+'</td>')
 				rowB.push('</tr>')
@@ -3568,20 +3507,6 @@ let Productions = {
 		}
 		else
 			return 0
-	},
-
-
-	getBoost: (building, boostName, callback) => {
-		building.boosts?.forEach(boost => {
-			let type = boost.type.find(x => x === boostName)
-			if (!boostName.includes('-')) {
-				if (type !== undefined) {
-					const value = { feature: boost.feature, value: boost.value, isMultiplier: boost.isMultiplier === true }
-					callback(value)
-				}
-			}
-			callback(undefined)
-		})
 	},
 
 
