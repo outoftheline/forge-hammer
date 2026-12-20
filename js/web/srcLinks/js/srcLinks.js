@@ -31,6 +31,8 @@ let srcLinks = {
 
     readHX: () => {
         let HXscript = srcLinks.raw+"";
+        // Only the file list below is needed: the game's whole script text isn't kept for the rest of the session
+        srcLinks.raw = null;
         let startString = "baseUrl,";
         let start = HXscript.indexOf(startString) + startString.length;
         HXscript = HXscript.substring(start);

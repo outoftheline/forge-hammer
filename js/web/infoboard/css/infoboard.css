@@ -40,6 +40,27 @@
 	margin-left: auto;
 }
 
+#BackgroundInfo #BackgroundInfoBody .infobox-pager {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	white-space: nowrap;
+}
+
+#BackgroundInfo #BackgroundInfoBody .infobox-pager + .btn-reset-box {
+	margin-left: 8px;
+}
+
+#BackgroundInfo #BackgroundInfoBody .infobox-pager .btn:disabled {
+	opacity: .4;
+	cursor: default;
+}
+
+#BackgroundInfo #BackgroundInfoBody .infobox-pager-label {
+	padding: 0 4px;
+}
+
 #BackgroundInfo #BackgroundInfoBody .offer {
 	display: flex;
 	align-items: center;
