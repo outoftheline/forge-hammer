@@ -1368,7 +1368,7 @@ a:hover, input[type="radio"], .clickable {
 .window-speaker,
 .window-close,
 .window-popout {
-	background-image:  url('../images/hud/box-sprite.png'), url('../images/hud/box-sprite.png');
+	background-image: url('../images/hud/box-sprite.png'), url('../images/hud/box-sprite.png');
 }
 
 /* ---------------------------------------------------------------------------------------- */
@@ -1469,21 +1469,21 @@ a:hover, input[type="radio"], .clickable {
 	margin-left: auto;
 }
 
-.window-ask { background-position: -27px -2px, 0 0; }
-.window-speaker:hover, .window-speaker.deactivated { background-position: -147px -3px, 0 0; }
-.window-speaker, .window-speaker.deactivated:hover { background-position: -106px -3px, 0 0; }
 
 .window-minimize {
-	background-position: -54px -3px, 0 0;
+	background-position: -54px center, 0 0;
 	position: relative;
 }
-.closed .window-minimize { background-position: -78px -2px, 0 0; }
+.closed .window-minimize { background-position: -78px center, 0 0; }
 
-.window-settings, .fh-icon-settings { background-position: -193px -3px, 0 0; }
-.window-popout { background-position: -234px -3px, 0 0; }
-.window-viewswitch { background-position: -275px -3px, 0 0; }
-.window-refresh { background-position: -355px -3px, 0 0; }
-.window-showToPay { background-position: -393px -3px, 0 0; }
+.window-speaker:hover, .window-speaker.deactivated { background-position: -147px center, 0 0; }
+.window-speaker, .window-speaker.deactivated:hover { background-position: -106px center, 0 0; }
+.window-ask { background-position: -27px center, 0 0; }
+.window-settings, .fh-icon-settings { background-position: -193px center, 0 0; }
+.window-popout { background-position: -234px center, 0 0; }
+.window-viewswitch { background-position: -275px center, 0 0; }
+.window-refresh { background-position: -355px center, 0 0; }
+.window-showToPay { background-position: -393px center, 0 0; }
 .box-buttons .inactive {
 	opacity: 0.1;
 }
@@ -1493,11 +1493,11 @@ a:hover, input[type="radio"], .clickable {
     position: relative;
     background-repeat: no-repeat;
     background-size: 11px, 240px;
-	background-position: 5px -3px, 0 0;
+	background-position: 5px center, 0 0;
 }
 
 .window-close {
-	background-position: -3px -3px, 0 0;
+	background-position: -3px center, 0 0;
 	position: relative;
 }
 
@@ -1585,7 +1585,7 @@ a:hover, input[type="radio"], .clickable {
 
 .icon-close, .icon-move {
     background-image: url('../images/hud/box-sprite.png'), none;
-    background-position: -2px -2px, 0 0;
+    background-position: -2px center, 0 0;
     box-shadow: none;
 	width: 22px;
 	height: 22px;
@@ -1593,7 +1593,7 @@ a:hover, input[type="radio"], .clickable {
 }
 
 .icon-move {
-    background-position: -315px -2px, 0 0;
+    background-position: -315px center, 0 0;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
