@@ -9,8 +9,169 @@
 	z-index: 210;
 }
 
-#AllyListOverview thead.sticky {
+.ally-overview-bar.sticky {
 	top: var(--tabs-height);
+	z-index: 201;
+}
+
+#AllyListOverview thead.sticky {
+	top: calc(var(--tabs-height) + var(--bar-height, 0px));
+}
+
+.ally-plan-bar {
+	margin-left: 8px;
+}
+
+#AllyPlanAll, .ally-plan {
+	width: 4em;
+}
+
+#AllyPlanTotal {
+	margin-top: 5px;
+}
+
+#AllyPlanTotal img {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+}
+
+/* Full and light while nothing is planned; the planned part grows from the left */
+.ally-plan-chart {
+	flex: 1;
+	min-width: 80px;
+	height: 10px;
+	background: var(--bg-light);
+	border: 1px solid var(--border-medium);
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+.ally-plan-chart > div {
+	height: 100%;
+	background: var(--hud-counter-success);
+}
+
+.ally-plan-chart > .over {
+	background: var(--danger-red);
+}
+
+#AllyListTable td.ally-rarity {
+	position: relative;
+}
+
+.ally-rarity-btn {
+	padding: 1px 4px 1px 7px;
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	border-radius: 4px;
+}
+
+.ally-rarity-btn:hover {
+	background-color: var(--table-bg-hover);
+	outline: 1px solid var(--border-medium);
+}
+
+.ally-rarity-btn:hover img {
+	filter: brightness(1.25);
+}
+
+.ally-rarity-btn.planned {
+	border-bottom-color: var(--hud-counter-success);
+}
+
+.ally-rarity-popup {
+	z-index: 5;
+}
+
+.ally-rarity-popup label:hover {
+	background-color: var(--table-bg-hover);
+}
+
+.ally-rarity-icon img {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+	vertical-align: middle;
+}
+
+.ally-popup .ally-rarity-res {
+	padding-left: 12px;
+}
+
+.ally-costs-chart {
+	position: relative;
+	height: 180px;
+	padding: 5px;
+}
+
+/* The table has no row hover; the cell lights up instead, as a hint that it has a tooltip */
+#AllyCostsTab .ally-costs td.helperTT:hover {
+	background-color: var(--table-bg-hover);
+}
+
+.ally-cost-tt img {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+}
+
+.ally-costs-bar {
+	flex-wrap: wrap;
+	gap: 4px 10px;
+}
+
+/* Two sliders over one track: only their handles take the mouse, the track behind them shows the range in between */
+.ally-range {
+	position: relative;
+	width: 220px;
+	height: 17px;
+}
+
+.ally-range input[type="range"] {
+	position: absolute;
+	top: 6px;
+	left: 0;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	pointer-events: none;
+}
+
+/* .window-body input would draw its border and focus shadow across the other slider's handle */
+.ally-range input[type="range"]:focus {
+	box-shadow: none;
+}
+
+.ally-range input[data-end="to"] {
+	z-index: 2;
+}
+
+.ally-range input[type="range"]::-webkit-slider-thumb {
+	pointer-events: auto;
+}
+
+/* Inset by half a handle, so that the coloured part ends at the handles' centres */
+.ally-range-track {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	right: 6px;
+	height: 5px;
+	border-radius: 5px;
+}
+
+.ally-range-label {
+	min-width: 5em;
+}
+
+#AllyCostsTab img {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
 }
 
 .ally-skills-bar {
