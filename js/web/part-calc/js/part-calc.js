@@ -2026,7 +2026,8 @@ let Parts = {
 	ShowCalculatorSettings: ()=> {
 		// load other calculators settings if selected
 		let useThisCalculator = JSON.parse(FH.Storage.getItem('ShowOwnPartOnAllGBs'))
-		if (!useThisCalculator && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID) {
+		if ((!useThisCalculator && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID && Parts.View !== 'partcalc')
+			|| (Parts.View === 'calculator' && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID)) {
 			Calculator.ShowCalculatorSettings();
 			return;	
 		}
