@@ -351,10 +351,8 @@ let HTML = {
 
 		// Sounds (was in the calculators)
 		if (args['speaker']) {
-			let spk = $('<span />').addClass('window-speaker').attr('id', args['speaker']);
+			let spk = $('<span />').addClass('window-speaker').attr('id', args['speaker']).addClass(FH.Storage.getItem(args['speaker']));
 			buttons.prepend(spk);
-
-			$('#' + args['speaker']).addClass(FH.Storage.getItem(args['speaker']));
 		}
 		
 		// Position von beweglichen Fenstern initialisieren und Verhindern, dass Fenster außerhalb plaziert werden

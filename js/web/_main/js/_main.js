@@ -993,15 +993,11 @@ let Main = {
 	CityMapUpdateEvent: {
 		activateAfterTimeout: false,
 		timeout: null,
+		rebuildTimer: null,
 		trigger:()=>{
 			const f = ()=>{
 				FH.proxy.triggerCustomHandler('CityMapUpdated');
-				if ($('#bluegalaxy').length > 0) 
-					FH.BlueGalaxy.CalcBody();
-				
-				if ($('#Productions').length > 0) 
-					Productions.CalcBody();
-
+				Main.CityMapUpdateEvent.rebuildWindows();
 				CityMap.checkOutpostBuildings();
 			}
 
@@ -1014,9 +1010,18 @@ let Main = {
 				}, 20);
 			} else {
 				Main.CityMapUpdateEvent.activateAfterTimeout = true;
-			}			
-		}
-	},	
+			}
+		},
+
+		// A rebuild of these windows is slow in a big city, so a run of clicks gets one, shortly after the last click
+		rebuildWindows: ()=>{
+			clearTimeout(Main.CityMapUpdateEvent.rebuildTimer);
+			Main.CityMapUpdateEvent.rebuildTimer = setTimeout(()=>{
+				if ($('#bluegalaxy').length > 0) FH.BlueGalaxy.CalcBody();
+				if ($('#Productions').length > 0) Productions.CalcBody();
+			}, 1000);
+		},
+	},
 	InventoryUpdateEvent: {
 		activateAfterTimeout: false,
 		timeout:null,

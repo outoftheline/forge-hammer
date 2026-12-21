@@ -25,21 +25,6 @@ FH.proxy.addHandler('ArmyUnitManagementService', 'getArmyInfo', (data, postData)
 
 FH.proxy.addHandler('CityProductionService', 'pickupProduction', (data, postData) => {
 	Unit.RefreshAlca(data['responseData']);
-
-	if (Unit.alca && postData && postData[0] && postData[0]['requestData'] && postData[0]['requestData'][0] && postData[0]['requestData'][0][0] === Unit.alca.id) {
-		if (data.responseData.militaryProducts === undefined) {
-			return;
-		}
-
-		if (data.responseData['updatedEntities'] && data.responseData['updatedEntities'][0] && data.responseData['updatedEntities'][0]['state'] && data.responseData['updatedEntities'][0]['state']['next_state_transition_in'] !== undefined) {
-			Unit.NextHarvest = data.responseData['updatedEntities'][0]['state']['next_state_transition_at'];
-			Unit.NextAmount = data.responseData['updatedEntities'][0]['state']['current_product']['amount'];
-		}
-
-		if (data.responseData.militaryProducts.length > 0) {
-			FH.Storage.setItem('LastAlcatrazUnits', JSON.stringify(data.responseData.militaryProducts));
-		}
-	}
 });
 
 let Unit = {
@@ -50,16 +35,17 @@ let Unit = {
 	Attack : null,
 	Defense: null,
 	ArenaDefense: null,
-	alca : undefined,
 
 	Cache : null,
 
-	NextHarvest: null,
-	NextAmount: null,
+	// the buildings that produce units, shown at the top of the window
+	Producers: ['X_ProgressiveEra_Landmark1', 'X_SpaceAgeSpaceHub_Landmark1'],
+	PickedUp: {},
 
 	Tabs: [],
 	TabsContent: [],
 	CurrentTab: 1,
+	AlcaTimer: null,
 
 	Settings: {
 		pictogramScaling: 3,
@@ -143,9 +129,9 @@ let Unit = {
 
 		Unit.RefreshAlca();
 
-		if (Unit.alca)
+		if (Unit.ProducerStates().length)
 		{
-			top.push('<div id="alca-timer" class="text-center dark-bg"></div>');
+			top.push('<div id="alca-timer" class="dark-bg"></div>');
 		}
 
 		// Attack army
@@ -442,9 +428,6 @@ let Unit = {
 
 		Unit.SetTabContent('pool', pool.join(''));
 
-		// Evt. gibt es neue Einheiten?
-		Unit.GetLastAlcaUnits();
-
 		// fertige Tabelle zusammen setzten
 		let h = [];
 
@@ -458,93 +441,84 @@ let Unit = {
 
 		$('#UnitOverview').find('#UnitOverviewBody').html( h.join('') ).promise().done(function(){
 			Unit.BuildTimer();
+			$('#UnitOverview .unit-tabs').css('height', `calc(100% - ${40 + ($('#alca-timer').outerHeight() || 0)}px)`);
 			$('.unit-tabs').tabslet({active: Unit.CurrentTab});
 			$('.unit-tabs').on("_after", function() {
 				Unit.CurrentTab = $('.unit-tabs li.active').index() + 1;
 			});
 		});
-		if (Unit.alca)
-		{
-			$('#UnitOverview').find('.unit-tabs').prop('style', 'height:calc(100% - 80px)');
-		}
 	},
 
 
 	/**
-	 * Create the timer info for the top box content
-	 *
-	 * @constructor
+	 * The table at the top: one row per unit-producing building in the city
 	 */
 	BuildTimer: ()=> {
-		let text;
+		clearInterval(Unit.AlcaTimer);
+		Unit.AlcaTimer = null;
 
-		if(!Unit.alca)
-		{
-			return ;
+		let producers = Unit.ProducerStates();
+		if (!producers.length) return;
+
+		let rows = producers.map(p => {
+			let at = p.state?.next_state_transition_at;
+			return `<tr data-at="${at || ''}">
+				<td>${FH.HTML.escapeHtml(p.name)}</td>
+				<td class="text-center">${Unit.AlcaAmount(p.state) ?? '-'}</td>
+				<td class="text-right alca-time">${at ? `<span class="alca-countdown"></span> (${moment.unix(at).format('HH:mm')})` : ''}</td>
+			</tr>`;
+		});
+
+		$('#alca-timer').html(`<table class="foe-table slim no-hover">
+			<thead><tr>
+				<th>${FH.t('Boxes.BlueGalaxy.Building')}</th>
+				<th class="text-center">${FH.t('Boxes.Units.Quantity')}</th>
+				<th class="text-right">${FH.t('Boxes.Castle.Time')}</th>
+			</tr></thead>
+			<tbody>${rows.join('')}</tbody>
+		</table>`);
+
+		Unit.AlcaTimer = setInterval(Unit.UpdateAlcaLable, 1000);
+		Unit.UpdateAlcaLable();
+	},
+
+
+	// the amount used to be on current_product itself; the game now sends it per product
+	AlcaAmount: (state) => state?.current_product?.products?.[0]?.amount ?? state?.current_product?.amount,
+
+
+	/**
+	 * The producers in the city, in the order of Unit.Producers. A pickup reply is newer than the city map until the map updates.
+	 */
+	ProducerStates: () => {
+		let buildings = Object.values(FH.Main.CityMapData || {}), list = [];
+
+		for (let cityentityId of Unit.Producers) {
+			let b = buildings.find(x => x.cityentity_id === cityentityId);
+			if (!b) continue;
+
+			let state = b.state, picked = Unit.PickedUp[b.id];
+			if ((picked?.next_state_transition_at || 0) > (state?.next_state_transition_at || 0)) state = picked;
+
+			list.push({name: FH.Main.CityEntities?.[cityentityId]?.name || cityentityId, state: state});
 		}
 
-		if(Unit.alca['state']['next_state_transition_at'] === undefined) {
-			text = `<strong class="text-warning">${FH.t('Boxes.Units.AlcaHarvest')}</strong>`;
-
-		}
-		// there was a harvest...
-		else if(Unit.NextHarvest !== null)
-		{
-			let countDownDate = moment.unix(Unit.NextHarvest);
-
-			let x = setInterval(function() {
-				Unit.UpdateAlcaLable(countDownDate, x);
-			}, 1000);
-
-			Unit.UpdateAlcaLable(countDownDate, x);
-
-			text = FH.helper.str.Replacer(
-				FH.t('Boxes.Units.NextUnitsIn'),
-				{
-					count: Unit.NextAmount,
-					harvest: moment.unix(Unit.alca['state']['next_state_transition_at']).format('HH:mm:ss')
-				});
-
-		}
-		else {
-			let countDownDate = moment.unix(Unit.alca['state']['next_state_transition_at']);
-
-			let x = setInterval(function() {
-				Unit.UpdateAlcaLable(countDownDate,x);
-			}, 1000);
-
-			Unit.UpdateAlcaLable(countDownDate, x);
-
-			text = FH.helper.str.Replacer(
-				FH.t('Boxes.Units.NextUnitsIn'),
-				{
-					count: Unit.alca.state.current_product.amount,
-					harvest: moment.unix(Unit.alca['state']['next_state_transition_at']).format('HH:mm:ss')
-				});
-		}
-
-		$('#alca-timer').html(`<div class="alca-info text-center">${text}</div>`);
+		return list;
 	},
 
 
 	/**
-	 * Search for the Alcatraz
+	 * Remembers the new producer states of a collect reply and redraws the table
 	 *
 	 * @param data
-	 * @constructor
 	 */
 	RefreshAlca: (data) => {
-		if (!Unit.alca) {
-			Unit.alca = Object.values(FH.Main.CityMapData).find(obj => (obj['cityentity_id'] === 'X_ProgressiveEra_Landmark1'))
-		}
+		let picked = (data?.updatedEntities || []).filter(e => Unit.Producers.includes(e.cityentity_id) && e.state);
+		if (!picked.length) return;
 
-		// update next harvest time if pickup
-		if (data && data['updatedEntities'] && data['updatedEntities'][0] && data['updatedEntities'][0]['cityentity_id'] === 'X_ProgressiveEra_Landmark1')
-		{
-			Unit.NextHarvest = data['updatedEntities'][0]['state']['next_state_transition_at'];
-			Unit.BuildTimer();
-		}
-    },
+		for (let e of picked) Unit.PickedUp[e.id] = e.state;
+		Unit.BuildTimer();
+	},
 
 
 	/**
@@ -589,25 +563,28 @@ let Unit = {
 
 
 	/**
-	 * Updates the display for the Alcatraz production
-	 * 
+	 * Updates the countdowns of the producer table
 	 */
-	UpdateAlcaLable:(countDownDate, intervalID)=>{
-		if(countDownDate.isValid())
-		{
-			let diff = countDownDate.diff(moment());
+	UpdateAlcaLable: ()=>{
+		let running = false;
 
-			if (diff <= 0)
-			{
-				clearInterval(intervalID);
-				$('.alca-info').html('<span class="text-danger"><strong>'+FH.t('Boxes.Units.ReadyToLoot')+'</strong></span>');
+		$('#alca-timer tbody tr').each(function () {
+			let at = parseInt($(this).attr('data-at')),
+				diff = at ? at * 1000 - Date.now() : 0,
+				cell = $(this).find('.alca-time');
+
+			if (diff > 0) {
+				running = true;
+				cell.find('.alca-countdown').text(moment.utc(diff).format('HH:mm:ss'));
 			}
-			else
-				$('.alca-countdown').text(moment.utc(diff).format("HH:mm:ss"));
-		}
-		else{
-			clearInterval(intervalID);
-			$('.alca-info').html('<span class="text-danger"><strong>'+FH.t('Boxes.Units.ReadyToLoot')+'</strong></span>');
+			else if (!cell.hasClass('done')) {
+				cell.addClass('done').html('<span class="text-danger"><strong>' + FH.t('Boxes.Units.ReadyToLoot') + '</strong></span>');
+			}
+		});
+
+		if (!running || $('#UnitOverview').length === 0) {
+			clearInterval(Unit.AlcaTimer);
+			Unit.AlcaTimer = null;
 		}
 	},
 
@@ -706,101 +683,6 @@ let Unit = {
 		return Ret;
 	},
 
-
-	/**
-	 * The last units that came out of the Alca
-	 *
-	 * @constructor
-	 */
-	GetLastAlcaUnits: ()=> {
-
-		let last = [],
-			au = FH.Storage.getItem('LastAlcatrazUnits'),
-			AlcaUnits = null;
-
-		// nix drin
-		if(au === null){
-			return ;
-		}
-
-		AlcaUnits = JSON.parse(au);
-
-		if(AlcaUnits.length === 0){
-			return;
-		}
-
-		let LastAlca = [],
-			LastTotal = AlcaUnits.length;
-
-		for(let i in AlcaUnits)
-		{
-			if(!AlcaUnits.hasOwnProperty(i))
-			{
-				break;
-			}
-
-			let type = Unit.Types.find(obj => (obj['unitTypeId'] === AlcaUnits[i]['unitTypeId'])),
-				era = Technologies.Eras[type['minEra']];
-
-			if(LastAlca[AlcaUnits[i]['unitTypeId']] === undefined)
-			{
-				LastAlca[AlcaUnits[i]['unitTypeId']] = {
-					era: era,
-					id: AlcaUnits[i]['unitTypeId'],
-					name: type['name'],
-					unitClass: type['unitClass'],
-					count: 1
-				};
-
-			}
-			else {
-				LastAlca[AlcaUnits[i]['unitTypeId']]['count']++;
-			}
-		}
-
-		Unit.SetTabs('alca');
-
-		last.push('<table class="foe-table">');
-
-		last.push('<thead class="head-sticky">');
-			last.push('<tr>');
-				last.push('<th class="text-warning">' + LastTotal + 'x</th>');
-				last.push('<th>' + FH.t('Boxes.Units.Unit') + '</th>');
-				last.push('<th class="text-center">' + FH.t('Boxes.Units.Quantity') + '</th>');
-				last.push('<th class="text-center">' + FH.t('Boxes.Units.Proportionally') + '</th>');
-			last.push('</tr>');
-		last.push('</thead>');
-
-		last.push('<tbody>');
-
-		let cnt = 0;
-
-		for(let i in LastAlca)
-		{
-			if(!LastAlca.hasOwnProperty(i))
-			{
-				break;
-			}
-
-			last.push('<tr data-era="' + LastAlca[i]['era'] + '">');
-
-				last.push(`<td><span class="unit_icon ${LastAlca[i]['id']} unit_skill ${LastAlca[i]['unitClass']}"></span></td>`);
-				last.push('<td>' + LastAlca[i]['name'] + '</td>');
-
-				last.push('<td class="text-center">' + LastAlca[i]['count'] + 'x</td>');
-				last.push('<td class="text-center">' + FH.Main.round((LastAlca[i]['count'] * 100 ) / LastTotal) + '%</td>');
-
-			last.push('</tr>');
-
-			cnt++;
-		}
-
-		last.push('</tbody>');
-
-		last.push('</table>');
-
-		Unit.SetTabContent('alca', last.join(''));
-	},
 
 	/**
 	*
