@@ -9,6 +9,7 @@ FH.proxy.addHandler('GuildBattlegroundBuildingService', 'getBuildings', (data, p
 	GBGBuildings.storeBuildingCosts(data.responseData);
 	if (!Settings.GetSetting('ShowGBGBuildings')) return;
 
+	GBGBuildings.provinceId = data.responseData.provinceId || 0;
 	GBGBuildings.costs={};
 	data.responseData.availableBuildings.forEach(x => GBGBuildings.costs[x.buildingId] = x.costs.resources);
 	GBGBuildings.buildings = data.responseData.placedBuildings.map(x=>x.id).sort((a,b)=> (GBGBuildings.block[b]||0) - (GBGBuildings.block[a]||0));
@@ -112,6 +113,8 @@ let GBGBuildings = {
 	free:0,
 	costs:{},
 	buildings:[],
+	provinceId:0,
+	NeighborTimer:null,
 	settings: {
 		target:80,
 		max:80
@@ -230,7 +233,7 @@ let GBGBuildings = {
 			FH.HTML.AddCssFile('gbgbuildings');
 		}
 
-		let h='<table class="foe-table">';
+		let h='<div id="GBGBuildingsNeighbors" class="dark-bg"></div><table class="foe-table">';
 		h += `<tr><th>${FH.t('Boxes.GBGBuildings.toBuild')}</th><th>${FH.t('Boxes.GBGBuildings.totalChance')}</th><th colspan="2">${FH.t('Boxes.GBGBuildings.Costs')}</th></tr>`
 		let lastBlock = Infinity;
 		let lastCost = Infinity;
@@ -277,6 +280,36 @@ let GBGBuildings = {
 		}
 		h+='</table>';
 		$('#GBGBuildingsBody').html(h);
+
+		clearInterval(GBGBuildings.NeighborTimer);
+		GBGBuildings.NeighborTimer = setInterval(GBGBuildings.showNeighbors, 1000);
+		GBGBuildings.showNeighbors();
+	},
+
+	// refreshed every second while the box is open
+	showNeighbors:()=>{
+		let container = $('#GBGBuildingsNeighbors');
+		if (container.length === 0) {
+			clearInterval(GBGBuildings.NeighborTimer);
+			GBGBuildings.NeighborTimer = null;
+			return;
+		}
+
+		let mapData = GuildFights.MapData;
+		if (!mapData?.map?.provinces) return;
+
+		let connections = ProvinceMap.ProvinceData()?.find(x => x.id === GBGBuildings.provinceId)?.connections || [];
+		let neighbors = mapData.map.provinces
+			.filter(x => connections.includes(x.id||0) && x.ownerId && x.ownerId !== mapData.currentParticipantId && FH.GameTime.diff(x.lockedUntil) > 0)
+			.sort((a,b) => a.lockedUntil - b.lockedUntil);
+
+		container.html(neighbors.map(x => {
+			let color = GuildFights.SortedColors?.find(c => c.id === x.ownerId);
+			return `<span class="neighbor wsnw">
+				<span class="province-color" ${color ? `style="background-color:${color.main};border-color:${color.base}"` : ''}></span>
+				<b>${x.title}</b> ${moment.utc(FH.GameTime.diff(x.lockedUntil)).format('HH:mm:ss')}
+			</span>`;
+		}).join(''));
 	},
 
 	createSets:()=>{

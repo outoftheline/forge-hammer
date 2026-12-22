@@ -11,6 +11,24 @@
 #GBGBuildingsBody {
 	overflow-y: auto;
 }
+#GBGBuildingsNeighbors {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	padding: 5px;
+}
+#GBGBuildingsNeighbors:empty {
+	display: none;
+}
+#GBGBuildingsNeighbors .province-color {
+	width: 13px;
+	height: 13px;
+	display: inline-block;
+	border: 1px solid #555;
+	border-radius: 8px;
+	position: relative;
+	top: 1px;
+}
 #GBGBuildingsBody th, #GBGBuildingsBody td {
 	text-align: center;
 }
