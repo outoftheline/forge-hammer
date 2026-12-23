@@ -13,6 +13,9 @@ let AllySkills = {
 	filter: [], // tags, see Filters
 	nameFilter: '', // several names are separated by "|"
 	rarityFilter: [],
+	costView: FH.Storage.getItem('AllySkillsCostView') || 'all', // cost, total or all
+	costChartHidden: FH.Storage.getItem('AllySkillsCostChartHidden') === 'true',
+	costRange: null, // [from, to], back to every level in a new window
 
 	IconSuffix: {
 		battleground: '_gbg',
@@ -70,18 +73,22 @@ let AllySkills = {
 	 */
 	BuildTabs: () => {
 		FH.HTML.AddCssFile('allyskills');
+		AllySkills.costRange = null;
 
 		$('#AllyListBody').html(`<div class="tabs ally-tabs">
 			<ul class="horizontal dark-bg">
 				<li><a href="#AllyListOverview"><span>${FH.t('Boxes.Castle.Overview')}</span></a></li>
 				<li class="tab-allyskills"><a href="#AllySkillsTab"><span>${FH.t('Boxes.AllySkills.TabSkills')}</span></a></li>
+				<li class="tab-allycosts"><a href="#AllyCostsTab"><span>${FH.t('Boxes.GreatBuildings.Costs')}</span></a></li>
 			</ul>
 			<div id="AllyListOverview"></div>
 			<div id="AllySkillsTab"></div>
+			<div id="AllyCostsTab"></div>
 		</div>`);
 
 		$('.ally-tabs').tabslet({active: 1});
 		$('.ally-tabs .tab-allyskills').on('_before', AllySkills.Show);
+		$('.ally-tabs .tab-allycosts').on('_before', AllySkills.ShowCosts);
 
 		FH.HTML.on('AllyList', 'change', '.ally-filter li input', () => {
 			AllySkills.filter = $('.ally-filter li input:checked').get().map(input => input.value);
@@ -128,6 +135,42 @@ let AllySkills = {
 			FH.Storage.setItem('AllySkillsShowAll', AllySkills.showAll);
 			AllySkills.ShowRows();
 		});
+
+		FH.HTML.on('AllyList', 'click', '.ally-cost-view', function () {
+			AllySkills.costView = $(this).data('view');
+			FH.Storage.setItem('AllySkillsCostView', AllySkills.costView);
+			$('.ally-cost-view').removeClass('btn-active');
+			$(this).addClass('btn-active');
+			AllySkills.ShowCostData();
+		});
+
+		FH.HTML.on('AllyList', 'click', '.ally-cost-chart-btn', function () {
+			AllySkills.costChartHidden = !AllySkills.costChartHidden;
+			FH.Storage.setItem('AllySkillsCostChartHidden', AllySkills.costChartHidden);
+			$(this).toggleClass('btn-active', !AllySkills.costChartHidden);
+			$('.ally-costs-chart').toggle(!AllySkills.costChartHidden);
+			AllySkills.ShowCostChart();
+		});
+
+		// The two handles can't pass each other: at least one level stays between them
+		FH.HTML.on('AllyList', 'input', '.ally-range input', function () {
+			let [from, to] = AllySkills.costRange,
+				value = Number(this.value);
+			if (this.dataset.end === 'from') this.value = from = Math.min(value, to - 1);
+			else this.value = to = Math.max(value, from + 1);
+			AllySkills.costRange = [from, to];
+			AllySkills.ShowCostData();
+		});
+
+		// Where the handles overlap, the one nearer to the mouse goes on top, so that both can still be grabbed
+		FH.HTML.on('AllyList', 'pointermove', '.ally-range', function (e) {
+			if (e.buttons) return;
+			let rect = this.getBoundingClientRect(),
+				max = Number($(this).data('max')),
+				value = 1 + (e.clientX - rect.left) / rect.width * (max - 1),
+				[from, to] = AllySkills.costRange;
+			$(this).find('input[data-end=from]').css('z-index', Math.abs(value - from) < Math.abs(value - to) ? 3 : 1);
+		});
 	},
 
 
@@ -170,7 +213,179 @@ let AllySkills = {
 
 		// The table header sticks right below the bar, which gets higher when it wraps in a narrow window
 		let bar = $('.ally-skills-bar')[0];
-		new ResizeObserver(() => bar.parentElement?.style.setProperty('--bar-height', bar.offsetHeight + 'px')).observe(bar);
+		new ResizeObserver(() => bar.parentElement?.style.setProperty('--bar-height', Math.floor(bar.getBoundingClientRect().height) + 'px')).observe(bar);
+	},
+
+
+	/**
+	 * The "Costs" tab: Heroic Scrolls per level, ten levels a row, with a line chart above. The bar picks what to show (cost, running
+	 *   total or both) and the range of levels.
+	 * Every ally has the same table so far, so the first one stands for all.
+	 */
+	ShowCosts: () => {
+		let max = Math.max(2, ...Object.keys(AllySkills.CostTable()).map(Number)),
+			[from, to] = AllySkills.costRange || [1, max],
+			views = {cost: 'Boxes.GreatBuildings.Costs', total: 'General.Total', all: 'Boxes.OwnpartCalculator.All'},
+			slider = (end, value) => `<input type="range" min="1" max="${max}" value="${value}" data-end="${end}">`;
+
+		to = Math.min(to, max);
+		from = Math.min(from, to - 1);
+		AllySkills.costRange = [from, to];
+
+		$('#AllyCostsTab').html(`<div class="ally-costs-bar dark-bg p5 flex itemscenter">
+				${srcLinks.icons('historical_allies_train_manual_1')} <b>${FH.t('Boxes.GreatBuildings.Costs')}</b>
+				<div class="btn-group">${Object.entries(views).map(([view, key]) =>
+					`<button class="btn btn-slim ally-cost-view ${view === AllySkills.costView ? 'btn-active' : ''}" data-view="${view}">${FH.t(key)}</button>`).join('')}</div>
+				<span>${FH.t('Boxes.AllyList.Level')}</span>
+				<div class="ally-range" data-max="${max}"><div class="ally-range-track"></div>${slider('from', from)}${slider('to', to)}</div>
+				<span class="ally-range-label"></span>
+				<button class="btn btn-slim ally-cost-chart-btn ${AllySkills.costChartHidden ? '' : 'btn-active'}">${FH.t('XPlan.Compare.Chart')}</button>
+			</div>
+			<div class="ally-costs-chart" ${AllySkills.costChartHidden ? 'style="display: none"' : ''}><canvas></canvas></div>
+			<table class="foe-table ally-costs no-hover"></table>`);
+
+		AllySkills.ShowCostData();
+	},
+
+
+	CostTable: () => Object.values(FH.Main.Allies.meta || {})[0]?.levelUpCosts || {},
+
+
+	/**
+	 * Table and chart for the chosen range: from level "from" to "to", so the first level shown is from + 1. The running total starts
+	 *   there too; the cell's tooltip also has the total from level 1.
+	 */
+	ShowCostData: () => {
+		let costs = AllySkills.CostTable(),
+			[from, to] = AllySkills.costRange,
+			max = Number($('.ally-range').data('max')),
+			view = AllySkills.costView,
+			level = FH.t('Boxes.AllyList.Level'),
+			format = FH.HTML.Format,
+			cost = (lvl) => costs[lvl]?.resources?.historical_allies_train_manual_1 || 0,
+			percent = (lvl) => (lvl - 1) / (max - 1) * 100,
+			fromStart = 0,
+			total = 0,
+			data = {levels: [], perLevel: [], running: []},
+			h = `<thead><tr><th>${level}</th>`;
+
+		for (let lvl = 1; lvl <= from; lvl++) fromStart += cost(lvl);
+
+		$('.ally-range-label').text(`${from} → ${to}`);
+		$('.ally-range-track').css('background', `linear-gradient(to right, var(--bg-dark) ${percent(from)}%, var(--success) ${percent(from)}%,
+			var(--success) ${percent(to)}%, var(--bg-dark) ${percent(to)}%)`);
+
+		for (let i = 1; i <= 10; i++) h += `<th class="text-center">+${i}</th>`;
+		h += '<th class="text-center">Σ</th></tr></thead><tbody>';
+
+		for (let row = Math.floor(from / 10) * 10; row < to; row += 10) {
+			let sum = 0;
+			h += `<tr><td class="text-bold">${row}</td>`;
+			for (let lvl = row + 1; lvl <= row + 10; lvl++) {
+				if (lvl <= from || lvl > to) {
+					h += '<td></td>';
+					continue;
+				}
+				let c = cost(lvl);
+				total += c;
+				fromStart += c;
+				sum += c;
+				data.levels.push(lvl);
+				data.perLevel.push(c);
+				data.running.push(total);
+
+				let content = {
+					cost: `<b>${format(c)}</b>`,
+					total: `<b>${format(total)}</b>`,
+					all: `<b>${format(c)}</b><div class="text-smaller text-muted">${format(total)}</div>`
+				};
+				h += `<td class="text-center helperTT" data-callback_tt="allyCost" data-level="${lvl}" data-from="${from}" data-cost="${c}"
+					data-total="${total}" data-from-start="${fromStart}">${content[view]}</td>`;
+			}
+			h += `<td class="text-center text-bold">${format(sum)}</td></tr>`;
+		}
+		$('#AllyCostsTab .ally-costs').html(h + '</tbody>');
+
+		AllySkills.costData = data;
+		AllySkills.ShowCostChart();
+	},
+
+
+	/**
+	 * Cost and running total as lines, every tenth level marked with its value. With both lines the total gets its own axis on the
+	 *   right, otherwise the cost line would lie flat at the bottom.
+	 */
+	ShowCostChart: async () => {
+		AllySkills.CostChart?.destroy();
+		AllySkills.CostChart = null;
+		if (AllySkills.costChartHidden) return;
+
+		await FH.helper.loadChartJS();
+		let canvas = $('#AllyCostsTab canvas')[0];
+		if (!canvas || AllySkills.costChartHidden) return;
+		// Another call may have drawn while this one waited for Chart.js
+		AllySkills.CostChart?.destroy();
+
+		let {levels, perLevel, running} = AllySkills.costData,
+			view = AllySkills.costView,
+			both = view === 'all',
+			css = getComputedStyle(document.documentElement),
+			green = css.getPropertyValue('--success').trim() || '#95c567',
+			blue = css.getPropertyValue('--info-blue').trim() || '#5cb1f6',
+			tenth = (i) => levels[i] % 10 === 0,
+			line = (label, data, color, axis) => ({
+				label, data, yAxisID: axis,
+				borderColor: color,
+				backgroundColor: color,
+				borderWidth: 2,
+				pointRadius: (ctx) => tenth(ctx.dataIndex) ? 4 : 0,
+				pointHoverRadius: 5
+			}),
+			datasets = [],
+			scales = {
+				x: {ticks: {color: '#ccc', autoSkip: false, maxRotation: 0, callback: (value, i) => tenth(i) || (i === 0 && levels[0] % 10 < 7) ? levels[i] : ''},
+					grid: {color: (ctx) => tenth(ctx.index) ? 'rgba(255, 255, 255, 0.15)' : 'transparent'}},
+				y: {beginAtZero: true, ticks: {color: both ? green : '#ccc'}, grid: {color: 'rgba(255, 255, 255, 0.08)'}}
+			};
+
+		if (view !== 'total') datasets.push(line(FH.t('Boxes.GreatBuildings.Costs'), perLevel, green, 'y'));
+		if (view !== 'cost') datasets.push(line(FH.t('General.Total'), running, blue, both ? 'y1' : 'y'));
+		if (both) scales.y1 = {position: 'right', beginAtZero: true, ticks: {color: blue}, grid: {drawOnChartArea: false}};
+
+		AllySkills.CostChart = new Chart(canvas, {
+			type: 'line',
+			data: {labels: levels, datasets},
+			options: {
+				animation: false,
+				responsive: true,
+				maintainAspectRatio: false,
+				layout: {padding: {top: 16, right: 16}},
+				interaction: {mode: 'index', intersect: false},
+				plugins: {
+					legend: {display: false},
+					tooltip: {callbacks: {
+						title: (items) => `${FH.t('Boxes.AllyList.Level')} ${items[0].label}`,
+						label: (ctx) => `${ctx.dataset.label}: ${FH.HTML.Format(ctx.parsed.y)}`
+					}}
+				},
+				scales
+			},
+			// The value next to every tenth level, without a label plugin
+			plugins: [{
+				id: 'allyCostMarks',
+				afterDatasetsDraw: (chart) => {
+					let ctx = chart.ctx;
+					ctx.save();
+					ctx.fillStyle = '#ccc';
+					ctx.font = '11px sans-serif';
+					ctx.textAlign = 'center';
+					chart.data.datasets.forEach((dataset, d) => chart.getDatasetMeta(d).data.forEach((point, i) => {
+						if (tenth(i)) ctx.fillText(FH.HTML.Format(dataset.data[i]), point.x, point.y - 8);
+					}));
+					ctx.restore();
+				}
+			}]
+		});
 	},
 
 
@@ -562,8 +777,30 @@ let AllySkills = {
 				<td>${AllySkills.BuildingName(copy)}</td></tr>`).join('') || `<tr><td><i>${FH.t('Boxes.AllySkills.NotOwned')}</i></td></tr>`}</table>
 			${fragments ? `<div class="p5">${fragments}</div>` : ''}
 		</div>`;
+	},
+
+
+	// A cell of the "Costs" tab
+	CostTooltip: (e) => {
+		let cell = e?.currentTarget?.dataset;
+		if (!cell?.level) return '';
+
+		let format = FH.HTML.Format,
+			total = FH.t('General.Total'),
+			rows = [
+				[FH.t('Boxes.GreatBuildings.Costs'), cell.cost],
+				[`${total} (${cell.from} → ${cell.level})`, cell.total]
+			];
+		if (cell.from !== '1') rows.push([`${total} (1 → ${cell.level})`, cell.fromStart]);
+
+		return `<div class="ally-copies-tt ally-cost-tt">
+			<h2>${FH.t('Boxes.AllyList.Level')} ${cell.level}</h2>
+			<table class="foe-table">${rows.map(([label, value]) => `<tr><td>${label}</td>
+				<td class="text-right">${srcLinks.icons('historical_allies_train_manual_1')} <b>${format(Number(value))}</b></td></tr>`).join('')}</table>
+		</div>`;
 	}
 };
 
 FH.Tooltips.addCallback('allySkill', AllySkills.Tooltip);
 FH.Tooltips.addCallback('allyCopies', AllySkills.CopiesTooltip);
+FH.Tooltips.addCallback('allyCost', AllySkills.CostTooltip);
