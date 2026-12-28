@@ -25,21 +25,69 @@
     vertical-align: middle;
 }
 
-#Market #MarketBody span.custom-option.era {
+#Market #MarketBody .custom-select__trigger {
+	width: 145px;
+}
+
+#Market #MarketBody .custom-select__trigger .trigger {
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+}
+
+#Market #MarketBody .custom-options {
+	right: auto;
+	width: max-content;
+	min-width: 300px;
+	max-height: 300px;
+}
+
+#Market #MarketBody .dropdown-search {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: block;
+	width: calc(100% - 10px);
+	margin: 5px;
+}
+
+#Market #MarketBody .custom-option {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 10px 0 15px;
+}
+
+#Market #MarketBody .custom-option .stock {
+	margin-left: auto;
+	padding-left: 10px;
+}
+
+#Market #MarketBody .custom-option.era,
+#Market #MarketBody .custom-option.all {
+	padding-left: 5px;
+}
+
+#Market #MarketBody .custom-option.era {
 	font-weight: bold;
 	font-size: 0.9rem;
 }
 
-#Market #MarketBody td span.custom-option:not(.era) {
-	padding-left: 20px;
+#Market #MarketBody .custom-select .sprite-35 {
+	flex-shrink: 0;
 }
 
 #Market #MarketBody .filters b {
     width: 120px;
 }
 
-#Market #MarketBody .filters select {
-    width: 160px;
+#Market #MarketBody .filters .missing-filter {
+	margin-left: 125px;
+	margin-right: -30px;
+}
+
+#Market #MarketBody .filters .missing-filter input[type=number] {
+	width: 55px;
 }
 
 #Market #MarketBody td.goods-image { 

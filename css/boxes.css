@@ -1758,7 +1758,8 @@ a:hover, input[type="radio"], .clickable {
 }
 
 .dropdown ul li:has(:checked),
-.custom-option.selected {
+.custom-option.selected,
+.custom-option:has(:checked) {
 	background-color: var(--dropdown-bg-selected);
 	font-weight: bold;
 }
@@ -1873,7 +1874,7 @@ a:hover, input[type="radio"], .clickable {
 	top: 100%;
 	left: 0;
 	right: 0;
-	transition: opacity 0.5s;
+	transition: opacity 0.15s;
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
@@ -1901,7 +1902,6 @@ a:hover, input[type="radio"], .clickable {
 	top: 0;
 	right: 100%;
 	text-align: left;
-	text-shadow: none;
 }
 .custom-select.dd-popup .custom-options {
 	top: 0;

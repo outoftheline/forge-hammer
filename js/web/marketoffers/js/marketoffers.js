@@ -47,61 +47,39 @@ let MarketOffers = {
 
             // add css to DOM
             FH.HTML.AddCssFile('marketoffers');
+
+            // show all own offers for the clicked good
+            $('#MarketOffers').on('click', '.btn-filter-offer, .btn-filter-need', function () {
+                let good = [FH.Goods.List[$(this).data('value')].id],
+                    isOffer = $(this).hasClass('btn-filter-offer');
+
+                Market.LoadFilters();
+                Object.assign(Market, {
+                    Offer: isOffer ? good : [],
+                    Need: isOffer ? [] : good,
+                    OnlyMissing: false,
+
+                    TradePartnerNeighbor: false,
+                    TradePartnerGuild: false,
+                    TradePartnerFriend: false,
+                    ShowOwnOffers: true,
+
+                    TradeForHigher: true,
+                    TradeForEqual: true,
+                    TradeForLower: true,
+
+                    TradeAdvantage: true,
+                    TradeFairStock: true,
+                    TradeFair: true,
+                    TradeDisadvantage: true,
+                });
+                Market.Show(true);
+            });
         }
         else if (!event) {
             FH.HTML.CloseOpenBox('MarketOffers');
             return;
         }
-
-        $('#MarketOffers').on('click', '.btn-filter-offer', function () {
-            let GoodIndex = parseFloat($(this).data('value'));
-
-            Market.TradePartnerNeighbor = false;
-            Market.TradePartnerGuild = false;
-            Market.TradePartnerFriend = false;
-            Market.ShowOwnOffers = true;
-
-            Market.TradeForHigher = true;
-            Market.TradeForEqual = true;
-            Market.TradeForLower = true;
-
-            Market.TradeAdvantage = true;
-            Market.TradeFairStock = true;
-            Market.TradeFair = true;
-            Market.TradeDisadvantage = true;
-            Market.OnlyMissing = false;
-
-            Market.Offer = [FH.Goods.List[GoodIndex]['id']];
-
-            Market.Need = [];
-
-            Market.Show(true);
-        });
-
-        $('#MarketOffers').on('click', '.btn-filter-need', function () {
-            let GoodIndex = parseFloat($(this).data('value'));
-
-            Market.TradePartnerNeighbor = false;
-            Market.TradePartnerGuild = false;
-            Market.TradePartnerFriend = false;
-            Market.ShowOwnOffers = true;
-
-            Market.TradeForHigher = true;
-            Market.TradeForEqual = true;
-            Market.TradeForLower = true;
-
-            Market.TradeAdvantage = true;
-            Market.TradeFairStock = true;
-            Market.TradeFair = true;
-            Market.TradeDisadvantage = true;
-            Market.OnlyMissing = false;
-
-            Market.Offer = [];
-
-            Market.Need = [FH.Goods.List[GoodIndex]['id']];
-
-            Market.Show(true);
-        });
 
         MarketOffers.CalcBody();
     },
@@ -134,7 +112,7 @@ let MarketOffers = {
             let CurrentGood = FH.Goods.List[i],
                 Era = Technologies.Eras[CurrentGood['era']],
                 GoodID = CurrentGood['id'],
-                Inventory = FH.RessourceStock[GoodID],
+                Inventory = FH.RessourceStock[GoodID] || 0,
                 OfferCount = OfferCounts[GoodID],
                 NeedCount = NeedCounts[GoodID],
                 OfferSum = OfferSums[GoodID],
@@ -148,7 +126,7 @@ let MarketOffers = {
             h.push('<td class="is-number" data-number="' + OfferSum + '">' + (OfferCount > 0 ? '<button class="btn btn-filter-offer" data-value="' + i + '" style="white-space:nowrap">' + FH.HTML.Format(OfferSum) + ' (' + OfferCount + ')' + '</button>' : '-') + '</td>');
             h.push('<td class="is-number" data-number="' + NeedSum + '">' + (NeedCount > 0 ? '<button class="btn btn-filter-need" data-value="' + i + '" style="white-space:nowrap">' + FH.HTML.Format(NeedSum) + ' (' + NeedCount + ')' + '</button>' : '-') + '</td>');
             h.push('<td class="is-number" data-number="' + (Inventory + OfferSum) + '">' + FH.HTML.Format(Inventory + OfferSum) + '</td>');
-            h.push('<td class="is-number" data-number="' + NeedSum + '">' + FH.HTML.Format(Inventory + NeedSum) + '</td>');
+            h.push('<td class="is-number" data-number="' + (Inventory + NeedSum) + '">' + FH.HTML.Format(Inventory + NeedSum) + '</td>');
             
             h.push('</tr>');
         }
