@@ -41,6 +41,7 @@
 	--window-head-text: #222;
 	--window-head-shadow: inset 0 -1px 0 0 #fdb962;
 	--window-head-btn-bg: url(../images/hud/box-sprite-dark.png), linear-gradient(to bottom, #cd532c, #cd532c);
+	--window-head-edit-icon: url(../images/hud/edit-dark.png);
 	--window-head-btn-shadow: inset -1px -1px 0 0 #be4c26;
 
 	--btn-bg-red: linear-gradient(to bottom, #8f0c0c, #520606);

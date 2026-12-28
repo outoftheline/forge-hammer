@@ -151,12 +151,6 @@
 	},
 
 	{
-		"name": "MenuContent",
-		"callback": "MenuContent",
-		"group": "Extension",
-		"sort": 1
-	},
-	{
 		"name": "MenuAppearance",
 		"callback": "MenuAppearanceSettings",
 		"group": "Extension",
