@@ -591,8 +591,10 @@ const Profile = {
 
         let units = boosts.units + boosts['units-next'];
         if (units > 0) {
-			content.push(`<span>${img('/shared/gui/pvp_arena/hud/pvp_arena_icon_army.png')}${format(units)}</span><br>`);
+			content.push(`<span>${img('/shared/gui/pvp_arena/hud/pvp_arena_icon_army.png')}${format(units)}</span> `);
         }
+        if (boosts.fsp > 0)
+            content.push(`<span>${img('/shared/icons/reward_icons/reward_icon_rush_single_event_building_instant.png')}${FH.HTML.Format(percentage(boosts.fsp))}</span>`);
 
         content.push(`<div class="goods">`);
         let goodsFactor = 1 + boosts.goods_production/100;
@@ -692,6 +694,13 @@ const Profile = {
 
             for (let type of productionTypes)
                 add(values, type, Productions.getRatingValueForType(building, type));
+
+            if (building.state.connected && building.chainBuilding?.type !== "linked") {
+                for (let item of Productions.showBuildingItems(false, building)[2]) {
+                    if (!item.itemId?.includes("rush_event_buildings_instant")) continue;
+                    add(values, 'fsp', (item.amount + item.random) / (item.fragment ? 30 : 1));
+                }
+            }
 
             for (let boost of (building.boosts || [])) {
                 if (boost.needsLink && building.setBuilding !== undefined && boost.requiredLinks > (building.setBuilding.uniqueAdjacentCount || 0)) continue;
