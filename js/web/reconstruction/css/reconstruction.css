@@ -89,6 +89,39 @@
   transform: skewX(-63.5deg) skewY(14deg) scale(var(--scale-x), var(--scale-y)) translate(var(--tx), var(--ty));
   opacity: 0.9;
 }
+#ReconstructionMap.following {
+  display: none !important;
+}
+.settingsbox-wrapper.map-settings-panel {
+  position: fixed;
+  right: auto;
+}
+.settingsbox-wrapper.map-settings-panel::after {
+  right: auto;
+  left: 0;
+}
+.map-settings-panel .scale-view, .map-settings-panel .scale-view + br {
+  display: none;
+}
+#ReconstructionMapVisibilityButton img {
+  width: 33px;
+  height: 17px;
+  object-fit: contain;
+}
+#ReconstructionMapLayer {
+  position: fixed;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+}
+#ReconstructionMapLayer .map-grid-wrapper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: visible;
+}
+#ReconstructionMapLayer .map-bg { display: none; }
 .map-grid-wrapper .map-bg {
   position: absolute;
   width: 80px;
@@ -116,33 +149,20 @@
 .map-grid-wrapper .map-building-ghost.street {
 	background-color: #fff9;
 }
-.map-building.production {
-	background-color: var(--background-color-production);
-}
-.map-building.greatbuilding {
-	background-color: var(--background-color-greatbuilding);
-}
-.map-building.main_building {
-	background-color: var(--background-color-main_building);
-}
-.map-building.main_building.matched {
-	background-color: #97e968;
-}
-.map-building.roadless {
-	background-color: var(--background-color-noStreet);
-}
-.map-building.street {
-	background-color: var(--background-color-street);
-}
-.map-building.street.matched {
-	border-color: #096941;
-	background-color: #096941;
-}
+.map-building.production { background-color: var(--background-color-production); }
+.map-building.greatbuilding { background-color: var(--background-color-greatbuilding); }
+.map-building.main_building { background-color: var(--background-color-main_building); }
+.map-building.main_building.matched { background-color: #97e968; }
+.map-building.roadless { background-color: var(--background-color-noStreet); }
+.map-building.street { background-color: var(--background-color-street); }
+.map-building.street.matched { border-color: #096941; background-color: #096941; }
 .map-building.matched {
 	background-color: #3cc719d7;
 	border-color: #032007;
 	border-width: 2px;
 }
+.map-building.moving { box-shadow: inset 0 0 0 2px #fff; }
+.map-building.moving-origin { opacity: 0.3; }
 .map-building.highlight {
 	background-color: #daffd1d7;
 	border-color: #00e61f;

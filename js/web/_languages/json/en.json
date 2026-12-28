@@ -1289,6 +1289,7 @@
   "Boxes.QiProgress.Title": "QI Overview",
   "Boxes.ReconstructionList.Button": "Size List",
   "Boxes.ReconstructionList.Title": "Reconstruction Size List",
+  "Boxes.ReconstructionMap.FollowCamera": "Pseudo flat-mode",
   "Boxes.ReconstructionMap.LoadPlan": "Load from City Planner",
   "Boxes.ReconstructionMap.Title": "Map",
   "Boxes.RecurringQuests.AND": "AND",

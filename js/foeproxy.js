@@ -544,4 +544,22 @@ if (typeof globalThis.FH == 'undefined') {
             }
         };
     })());
+
+    // The game's objects can't be reached from the page, so these setters catch them when their constructor assigns a field only that class uses.
+    FH.game = { isoScenes: [], windowViews: [], constructionMenus: [], dragModes: [] };
+    let catchGameObjects = (field, list, test, keep = 5) => {
+        Object.defineProperty(Object.prototype, field, {
+            configurable: true,
+            set(value) {
+                Object.defineProperty(this, field, { value, writable: true, enumerable: true, configurable: true });
+                if (!test(this)) return;
+                list.push(this);
+                if (list.length > keep) list.shift();
+            }
+        });
+    };
+    catchGameObjects('_cameraInitialized', FH.game.isoScenes, o => typeof o.isoToScreen === 'function');
+    catchGameObjects('_stashedWindows', FH.game.windowViews, o => typeof o.hasOpenWindow === 'function');
+    catchGameObjects('_tabInitialized', FH.game.constructionMenus, o => typeof o.getBounds === 'function');
+    catchGameObjects('_prevTileCoord', FH.game.dragModes, o => typeof o.handleTileOver === 'function', 30);
 }

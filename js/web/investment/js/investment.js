@@ -183,20 +183,17 @@ let Investment = {
 		let lastupdate = (InvestmentSettings && InvestmentSettings.lastupdate !== undefined) ? InvestmentSettings.lastupdate : 0;
 		let removeUnsafeCalc = (InvestmentSettings && InvestmentSettings.removeUnsafeCalc !== undefined) ? InvestmentSettings.removeUnsafeCalc : 0;
 
-		b.push(`<div class="total-wrapper dark-bg">`);
-
-		b.push(`<div id="invest-bar">${FH.t('Boxes.Investment.InvestBar')} <strong class="invest-storage">0</strong></div>`);
-		b.push(`<div id="reward-bar">${FH.t('Boxes.Investment.CurrReward')}<strong class="reward-storage">0</strong>${removeUnsafeCalc ? '<span class="safe">  (' + FH.t('Boxes.Investment.Safe') + ')</span>':''}</div>`);
-		b.push(`<div id="total-fp" class="text-center">${FH.t('Boxes.Investment.TotalFP')}<strong class="total-storage-invest">0</strong></div>`);
+		b.push(`<div class="total-wrapper dark-bg">
+			<div id="invest-bar">${FH.t('Boxes.Investment.InvestBar')} <strong class="invest-storage">0</strong></div>
+			<div id="reward-bar">${FH.t('Boxes.Investment.CurrReward')}<strong class="reward-storage">0</strong>${removeUnsafeCalc ? '<span class="safe">  (' + FH.t('Boxes.Investment.Safe') + ')</span>':''}</div>
+			<div id="total-fp" class="text-center">${FH.t('Boxes.Investment.TotalFP')}<strong class="total-storage-invest">0</strong></div>`);
 		
 		if (showMedals === 1) {
 			b.push('<div id="total-medals" class="text-center"><span class="invest-tooltip icon medal" title="' + FH.HTML.Tooltip(FH.t('Boxes.Investment.Overview.MedalsProfit')) + '"></span><strong class="total-medals-reward">0</strong></div>');
 		}
-		b.push(`<div id="hidden-bar" class="hide text-center"><img class="invest-tooltip" src="${FH.extUrl}js/web/investment/images/unvisible.png" title="${FH.t('Boxes.Investment.HiddenGB')}" onclick="Investment.ToggleHidden()" /> <strong class="hidden-elements">0</strong></div>`);
-
-		b.push(`</div>`);
-
-		b.push(`<div id="history-wrapper"></div>`);
+		b.push(`<div id="hidden-bar" class="hide text-center"><img class="invest-tooltip" src="${FH.extUrl}images/hud/open-eye-hidden.png" title="${FH.t('Boxes.Investment.HiddenGB')}" onclick="Investment.ToggleHidden()" /> <strong class="hidden-elements">0</strong></div>
+		</div>
+		<div id="history-wrapper"></div>`);
 
 		$('#invest-contributions').html(b.join('')).promise().done(function(){
 			Investment.CalcFPs();

@@ -73,7 +73,7 @@ FH.proxy.addRequestHandler('CityReconstructionService', 'saveDraft', (data) => {
             }
             FH.proxy.triggerCustomHandler('ReconstructionBuildingPlaced',{id:x.entityId,last:(reconstruction.count[id].stored==0)})
 
-            $('#ReconstructionMapBody .map-grid').append(reconstruction.placeBuildingOnMap(x));
+            $('#ReconstructionMapGrid .map-grid').append(reconstruction.placeBuildingOnMap(x));
         } else if (!x.position) {
             reconstruction.count[id].placed--;
             reconstruction.count[id].stored++;
@@ -81,10 +81,10 @@ FH.proxy.addRequestHandler('CityReconstructionService', 'saveDraft', (data) => {
                 reconstruction.pageUpdate(id);
                 pagesUpdated=true;
             }
-            $(`#ReconstructionMapBody [data-id=${x.entityId}]`).remove();
+            $(`#ReconstructionMapGrid [data-id=${x.entityId}]`).remove();
         } else if (x.position && reconstruction.draft[x.entityId].position) {
-            $(`#ReconstructionMapBody [data-id=${x.entityId}]`).remove();
-            $('#ReconstructionMapBody .map-grid').append(reconstruction.placeBuildingOnMap(x));
+            $(`#ReconstructionMapGrid [data-id=${x.entityId}]`).remove();
+            $('#ReconstructionMapGrid .map-grid').append(reconstruction.placeBuildingOnMap(x));
         }
 
         reconstruction.draft[x.entityId] = x
@@ -121,6 +121,11 @@ let reconstruction = {
     planBuildings:null,
     selectedPlanId:null,
     mapScale: 20,
+    followFrame: null,
+    followFailed: false,
+    followEnabled: FH.Storage.getItem('ReconstructionMapFollow') !== 'false',
+    overlayHidden: false,
+    mapButtonState: null,
     filterValue: '',
     sizeTermRegEx: /^\d+x\d*$/,
 
@@ -261,13 +266,55 @@ let reconstruction = {
             id: 'ReconstructionMapButton',
             maps: ['reconstruction'],
             content: FH.t('Boxes.ReconstructionMap.Title'),
-            class: 'clickable',
-            onClick: () => reconstruction.showMap()
+            class: $('#ReconstructionMap').length ? 'clickable active' : 'clickable',
+            onClick: () => $('#ReconstructionMap').length ? FH.HTML.CloseOpenBox('ReconstructionMap') : reconstruction.showMap()
         });
+    },
+
+    // While the map follows the camera its window is hidden: the Map button turns it on and off, an eye next to it hides and shows the overlay, and a gear opens the settings.
+    updateMapButtons:(open, following)=>{
+        FH.HammerBar.setItem({ id: 'ReconstructionMapButton', class: open ? 'clickable active' : 'clickable' });
+        if (following) {
+            FH.HammerBar.setItem({
+                id: 'ReconstructionMapVisibilityButton',
+                maps: ['reconstruction'],
+                content: `<img src="${FH.extUrl}images/hud/${reconstruction.overlayHidden ? 'open-eye-hidden' : 'open-eye'}.png" alt="">`,
+                class: 'clickable',
+                onClick: () => {
+                    reconstruction.overlayHidden = !reconstruction.overlayHidden;
+                    reconstruction.updateMapButtons(true, true);
+                }
+            });
+            FH.HammerBar.setItem({
+                id: 'ReconstructionMapSettingsButton',
+                maps: ['reconstruction'],
+                content: '<span class="fh-icon-settings"></span>',
+                class: 'clickable',
+                onClick: () => reconstruction.toggleMapSettings()
+            });
+        } else {
+            FH.HammerBar.removeItem('ReconstructionMapVisibilityButton');
+            FH.HammerBar.removeItem('ReconstructionMapSettingsButton');
+            $('.map-settings-panel').remove();
+        }
+    },
+
+    toggleMapSettings:()=>{
+        if ($('#ReconstructionMapSettingsBox').length) {
+            $('#ReconstructionMapSettingsBox').remove();
+            return;
+        }
+        let gear = document.getElementById('ReconstructionMapSettingsButton').getBoundingClientRect();
+        $('<div id="ReconstructionMapSettingsBox" class="settingsbox-wrapper map-settings-panel"></div>')
+            .css({ left: `${gear.left}px`, top: `${gear.bottom + 12}px` })
+            .appendTo('#game_body');
+        reconstruction.mapSettings();
     },
 
     showMap:(stayOpen = false)=>{
         if ( $('#ReconstructionMap').length === 0 ) {
+            reconstruction.followFailed = false;
+            reconstruction.overlayHidden = false;
             FH.HTML.Box({
                 id: 'ReconstructionMap',
                 title: FH.t('Boxes.ReconstructionMap.Title'),
@@ -284,8 +331,9 @@ let reconstruction = {
         }
 
         let storedUnit = parseInt(FH.Storage.getItem('ReconstructionMapScale') || 80);
+        let storedOpacity = parseFloat(FH.Storage.getItem('ReconstructionMapOpacity') || 0.9);
 
-        let c = `<div class="map-grid-wrapper" style="--scale:${storedUnit}">
+        let c = `<div id="ReconstructionMapGrid" class="map-grid-wrapper" style="--scale:${storedUnit};opacity:${storedOpacity}">
                 <div class="map-grid">`;
 
         for(let area of CityMap.Main.unlockedAreas) {
@@ -305,8 +353,181 @@ let reconstruction = {
 
         c += `</div>
         </div>`;
+        $('#ReconstructionMapGrid').remove();
         $('#ReconstructionMapBody').html(c);
         reconstruction.filterBuildings();
+        reconstruction.followCamera();
+    },
+
+    /* While the game's city view is known, the grid lives in its own layer right above the game canvas, so the extension's windows stay on top.
+     * Without a city view (the hook found nothing, e.g. after a game update) it stays in the window body with its fixed CSS position. The same
+     *   happens when following is turned off in the settings, or after an error until the map is opened again.
+     */
+    followCamera:()=>{
+        if (reconstruction.followFrame) return;
+        let setStyle = (el, prop, value) => {
+            if (el.dataset[prop] === value) return;
+            el.dataset[prop] = value;
+            el.style[prop] = value;
+        };
+        let step = () => {
+            let box = document.getElementById('ReconstructionMap');
+            let grid = document.getElementById('ReconstructionMapGrid');
+            let setButtons = (open, following) => {
+                let state = `${open}|${following}`;
+                if (reconstruction.mapButtonState === state) return;
+                reconstruction.mapButtonState = state;
+                reconstruction.updateMapButtons(open, following);
+            };
+            if (!box || !grid) {
+                $('#ReconstructionMapLayer').remove();
+                setButtons(false, false);
+                reconstruction.followFrame = null;
+                return;
+            }
+            let canvas = document.querySelector('#openfl-content canvas');
+            let rect = canvas?.getBoundingClientRect();
+            let canFollow = reconstruction.followEnabled && !reconstruction.followFailed;
+            let scene = canFollow ? reconstruction.activeIsoScene() : null;
+            let ratio = rect && scene ? rect.width / (scene._viewPort?.width || rect.width) : 0;
+            let transform = ratio ? reconstruction.cameraTransform(scene, ratio) : null;
+            let layer = document.getElementById('ReconstructionMapLayer');
+
+            if (transform === null) {
+                if (layer) {
+                    $('#ReconstructionMapBody').append(grid);
+                    grid.style.transform = grid.dataset.transform = '';
+                    grid.dataset.moving = '';
+                    $('#ReconstructionMapMoving').remove();
+                    $(grid).find('.moving-origin').removeClass('moving-origin');
+                    box.classList.remove('following');
+                    layer.remove();
+                }
+                setButtons(true, false);
+            } else {
+                if (!layer) {
+                    layer = $('<div id="ReconstructionMapLayer"></div>').insertAfter('#container')[0];
+                }
+                if (grid.parentElement !== layer) {
+                    layer.append(grid);
+                    box.classList.add('following');
+                }
+                setButtons(true, true);
+                reconstruction.drawMovingBuilding(grid);
+                setStyle(layer, 'display', reconstruction.overlayHidden || reconstruction.gameWindowOpen() ? 'none' : '');
+                setStyle(layer, 'left', `${rect.left}px`);
+                setStyle(layer, 'top', `${rect.top}px`);
+                setStyle(layer, 'width', `${rect.width}px`);
+                setStyle(layer, 'height', `${rect.height}px`);
+                setStyle(layer, 'clipPath', reconstruction.hudClipPath(rect.width, rect.height));
+                setStyle(grid, 'transform', transform);
+            }
+            reconstruction.followFrame = requestAnimationFrame(safeStep);
+        };
+        let safeStep = () => {
+            try {
+                step();
+            } catch (error) {
+                console.error('Reconstruction map: could not follow the camera', error);
+                // A second error comes from the fallback itself, so trying again would only repeat it on every frame.
+                reconstruction.followFrame = reconstruction.followFailed ? null : requestAnimationFrame(safeStep);
+                reconstruction.followFailed = true;
+            }
+        };
+        reconstruction.followFrame = requestAnimationFrame(safeStep);
+    },
+
+    // The game draws its menus into the city's canvas, so the map leaves holes for them.
+    hudClipPath:(width, height)=>{
+        let menu = (FH.game?.constructionMenus || []).findLast(m => m.__class__?.__name__?.endsWith('.ReconstructionMenu') && m.stage);
+        let holes = [];
+        try {
+            let ratio = width / menu.stage.stageWidth;
+            let bounds = menu.getBounds(menu.stage);
+            holes.push([bounds.x * ratio, bounds.y * ratio, bounds.width * ratio, bounds.height * ratio]);
+        } catch (e) {
+            holes.push([0, height - 535, 225, 535]);
+        }
+        holes.push([width - 40, 0, 40, height]);
+        holes.push([width / 2 - 85, 0, 190, 70]);
+
+        let path = `M0 0H${width}V${height}H0Z`;
+        for (let [x, y, w, h] of holes) {
+            path += ` M${x} ${y}h${w}v${h}h${-w}Z`;
+        }
+        return `path(evenodd, "${path}")`;
+    },
+
+    /* The game draws the building being dragged (from storage or from its old place) only under the map, so the map draws it too and dims its
+     *   old place until the game reports the new one.
+     */
+    drawMovingBuilding:(grid)=>{
+        let moving = null;
+        for (let mode of (FH.game?.dragModes || [])) {
+            try {
+                let entity = mode._selectedEntity;
+                if (!entity) continue;
+                let position = entity.get_tilePosition();
+                moving = { id: entity.get_id(), x: position.x, y: position.y };
+                break;
+            } catch (e) {}
+        }
+        let key = moving ? `${moving.id}|${moving.x}|${moving.y}` : '';
+        if (grid.dataset.moving === key) return;
+        grid.dataset.moving = key;
+
+        $('#ReconstructionMapMoving').remove();
+        $(grid).find('.moving-origin').removeClass('moving-origin');
+        if (!moving || !FH.Main.CityMapData[moving.id]) return;
+        $(grid).find(`[data-id=${moving.id}]`).addClass('moving-origin');
+        $(reconstruction.placeBuildingOnMap({ entityId: moving.id, position: { x: moving.x, y: moving.y } }))
+            .attr({ id: 'ReconstructionMapMoving', 'data-id': null })
+            .addClass('moving')
+            .appendTo($(grid).find('.map-grid'));
+    },
+
+    // Any game window (a confirmation like "Revert Changes" included) hides the map, since the game draws it into the canvas below the map.
+    gameWindowOpen:()=>{
+        return (FH.game?.windowViews || []).some(view => {
+            try {
+                return view.stage && view.hasOpenWindow();
+            } catch (e) {
+                return false;
+            }
+        });
+    },
+
+    // The newest caught city view that is on stage now. Its container is a Starling object, unlike the game's menus and windows.
+    activeIsoScene:()=>{
+        return (FH.game?.isoScenes || []).findLast(scene => {
+            try {
+                return scene._camera && scene._parentContainer.get_stage();
+            } catch (e) {
+                return false;
+            }
+        }) || null;
+    },
+
+    // Maps the flat grid (mapScale px per tile) onto the canvas from where the game puts three tile corners right now.
+    cameraTransform:(scene, ratio)=>{
+        try {
+            let origin = scene.isoToScreen(0, 0);
+            let right = scene.isoToScreen(1, 0);
+            let down = scene.isoToScreen(0, 1);
+            let unit = reconstruction.mapScale;
+            let matrix = [
+                (right.x - origin.x) * ratio / unit,
+                (right.y - origin.y) * ratio / unit,
+                (down.x - origin.x) * ratio / unit,
+                (down.y - origin.y) * ratio / unit,
+                origin.x * ratio,
+                origin.y * ratio
+            ];
+            if (matrix.some(v => !isFinite(v))) return null;
+            return `matrix(${matrix.join(', ')})`;
+        } catch (e) {
+            return null;
+        }
     },
     placeBuildingOnMap:(data)=>{
         let meta = FH.Main.CityEntities[FH.Main.CityMapData[data.entityId].cityentity_id];
@@ -375,26 +596,37 @@ let reconstruction = {
     },
     mapSettings:()=>{
         let storedUnit = parseFloat(FH.Storage.getItem('ReconstructionMapScale') || 80);
-        let c = `<select class="scale-view" name="reconstructionscale">
+        let storedOpacity = parseFloat(FH.Storage.getItem('ReconstructionMapOpacity') || 0.9);
+        let c = `<label><input type="checkbox" class="follow-camera" ${reconstruction.followEnabled ? 'checked' : ''} /> ${FH.t('Boxes.ReconstructionMap.FollowCamera')}</label>
+            <br><select class="scale-view" name="reconstructionscale">
 			<option data-scale="50" ${storedUnit === 50 ? 'selected' : ''}>S</option>
 			<option data-scale="80" ${storedUnit === 80 ? 'selected' : ''}>M</option>
-			<option data-scale="100" ${storedUnit === 110 ? 'selected' : ''}>L</option>
+			<option data-scale="100" ${storedUnit === 100 ? 'selected' : ''}>L</option>
 			<option data-scale="156.1" ${storedUnit === 156.1 ? 'selected' : ''}>XL</option>
             </select>
-            <br><input type="range" class="opacity" name="opacity" min="0.01" max="1" step="0.01" value="0.9" />
+            <br><label>${FH.t('Boxes.CityBuilder.Opacity')} <input type="range" class="opacity" name="opacity" min="0.01" max="1" step="0.01" value="${storedOpacity}" /></label>
             <br><select class="plan-overlay" name="planoverlay"><option value="">- ${FH.t('Boxes.ReconstructionMap.LoadPlan')} -</option></select>`;
 
 		$('#ReconstructionMapSettingsBox').html(c).promise().done(function() {
 
+            // The window and the gear use the same settings box id, so the box must not stay behind in the window when that gets hidden.
+            $('#ReconstructionMapSettingsBox .follow-camera').on('change', function(){
+                reconstruction.followEnabled = this.checked;
+                reconstruction.followFailed = false;
+                FH.Storage.setItem('ReconstructionMapFollow', this.checked);
+                $('#ReconstructionMapSettingsBox').remove();
+            });
+
             $('#ReconstructionMapSettingsBox .scale-view').on('change', function(){
                 let unit = parseFloat($('.scale-view option:selected').data('scale'));
                 FH.Storage.setItem('ReconstructionMapScale', unit);
-                $('#ReconstructionMapBody .map-grid-wrapper').css('--scale', unit);
+                $('#ReconstructionMapGrid').css('--scale', unit);
             });
 
             $('#ReconstructionMapSettingsBox .opacity').on('change', function(){
                 let val = parseFloat($('#ReconstructionMapSettingsBox .opacity').val());
-                $('#ReconstructionMapBody .map-grid-wrapper').css('opacity', val);
+                FH.Storage.setItem('ReconstructionMapOpacity', val);
+                $('#ReconstructionMapGrid').css('opacity', val);
             });
 
             FH.Main.sendExtMessage({ type: 'Planner.getPlanList' }).then(plans => {

@@ -160,28 +160,26 @@
 	max-height: 18px;
 }
 #InvestmentBody table tbody td .hideicon {
-	width: 18px;
+	width: 20px;
 	height: 18px;
 	display: block;
 	background-size: contain;
 }
 #InvestmentBody table tbody td .hideicon.ishidden-off {
-	background: url(../images/visible.png);
+	background: url(../../../../images/hud/open-eye.png) center no-repeat;
 	background-size: contain;
 }
 
 #InvestmentBody table tbody td .hideicon.ishidden-on {
-	background: url(../images/unvisible.png);
+	background: url(../../../../images/hud/open-eye-hidden.png) center no-repeat;
 	background-size: contain;
 }
 
-#InvestmentBody #hidden-bar.hide{
-	display:none;
-}
+#InvestmentBody #hidden-bar.hide { display:none; }
 
-#InvestmentBody #hidden-bar img{
-	width: 16px;
-	height: 16px;
+#InvestmentBody #hidden-bar img {
+	width: 20px;
+	height: 15px;
 }
 
 #InvestmentBody .last-update-message {

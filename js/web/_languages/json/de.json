@@ -1284,6 +1284,7 @@
   "Boxes.QiProgress.Title": "QI Übersicht",
   "Boxes.ReconstructionList.Button": "Größenliste",
   "Boxes.ReconstructionList.Title": "Umbau-Menü Größenliste",
+  "Boxes.ReconstructionMap.FollowCamera": "Pseudo-Flacher Modus",
   "Boxes.ReconstructionMap.LoadPlan": "Aus dem Stadtplaner laden",
   "Boxes.ReconstructionMap.Title": "Karte",
   "Boxes.RecurringQuests.AND": "UND",
