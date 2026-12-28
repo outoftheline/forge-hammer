@@ -60,8 +60,8 @@
 	gap: 4px;
 	padding: 6px;
 	white-space: nowrap;
-	background: var(--bg-light);
-	color: var(--text-dark);
+	background: var(--input-bg);
+	color: var(--input-color);
 	border: 1px solid var(--text-dark);
 	border-radius: 4px;
 	box-shadow: 0 1px 1px var(--black-50);
@@ -92,9 +92,13 @@
 	border-top: 1px solid var(--text-medium);
 }
 
+#GBGActionLogBody .gbg-log-popup[data-match="multiselect"] label:has(:checked) {
+	background-color: var(--dropdown-bg-selected);
+	font-weight: bold;
+}
+
 #GBGActionLogBody .gbg-log-popup[data-match="multiselect"] label:hover {
-	background-color: var(--bg-light);
-	color: var(--text-dark);
+	background-color: var(--dropdown-bg-hover);
 }
 
 #GBGActionLogBody thead .gbg-log-popup[data-match="multiselect"] .gbg-log-filter {

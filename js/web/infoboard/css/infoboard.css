@@ -26,10 +26,6 @@
 	padding: 5px;
 }
 
-#BackgroundInfo #BackgroundInfoBody .filter-row span.arrow {
-	top: 7px;
-}
-
 #BackgroundInfo #BackgroundInfoBody .filter-row span input {
 	position: relative;
 	margin: 0;

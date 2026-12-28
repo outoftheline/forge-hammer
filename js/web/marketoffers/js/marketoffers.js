@@ -69,12 +69,11 @@ let MarketOffers = {
             Market.TradeFairStock = true;
             Market.TradeFair = true;
             Market.TradeDisadvantage = true;
+            Market.OnlyMissing = false;
 
-            Market.Offer = 6 * Math.floor(GoodIndex/5) + 2 + GoodIndex%5;
-            Market.OfferSelect = FH.Goods.List[GoodIndex]['name'];
+            Market.Offer = [FH.Goods.List[GoodIndex]['id']];
 
-            Market.Need = 0;
-            Market.NeedSelect = null;
+            Market.Need = [];
 
             Market.Show(true);
         });
@@ -95,12 +94,11 @@ let MarketOffers = {
             Market.TradeFairStock = true;
             Market.TradeFair = true;
             Market.TradeDisadvantage = true;
+            Market.OnlyMissing = false;
 
-            Market.Offer = 0;
-            Market.OfferSelect = null;
+            Market.Offer = [];
 
-            Market.Need = 6 * Math.floor(GoodIndex / 5) + 2 + GoodIndex % 5;
-            Market.NeedSelect = FH.Goods.List[GoodIndex]['name'];
+            Market.Need = [FH.Goods.List[GoodIndex]['id']];
 
             Market.Show(true);
         });

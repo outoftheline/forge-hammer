@@ -60,6 +60,8 @@
     --input-bg: #c2e6b9;
     --input-color: #3a2210;
     --input-border: 1px solid #351f0f;
+    --dropdown-bg-hover: #95c988;
+    --dropdown-bg-selected: #d6d27e;
 
 	--tabs-bg: linear-gradient(#412706, #341e07);
 	--text-tab: #b9b1a1;

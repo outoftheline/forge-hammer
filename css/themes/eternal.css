@@ -66,6 +66,8 @@
     --input-bg: #ebe4d9;
     --input-color: #35271d;
     --input-border: 1px solid #33271e;
+    --dropdown-bg-hover: #c3c0e2;
+    --dropdown-bg-selected: #f0cfae;
 
 	--btn-bg-red: linear-gradient(to bottom, #832419, #340505);
 	--btn-bg-red-active: linear-gradient(to bottom, #a71f1f,#590d0d);
