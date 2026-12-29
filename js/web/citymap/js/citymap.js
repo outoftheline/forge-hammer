@@ -887,7 +887,7 @@ let CityMap = {
 	setHeatMapData(buildings) {
 		let rawData = new Map(), scaledData = new Map();
 		let weighted = CityMap.ratingWeighted;
-		let types = CityMap.ratingValues.filter(t => Productions.Rating.Data?.[t]?.active && (!weighted || Productions.Rating.Data[t].perTile > 0));
+		let types = CityMap.ratingValues.filter(t => Productions.isRatingColumn(t) && (!weighted || Productions.Rating.Data[t].perTile > 0));
 		let list = Object.values(buildings).filter(b => b.type !== 'street' && b.rating);
 		if (!types.length || !list.length) return {rawData, scaledData};
 
@@ -984,8 +984,8 @@ let CityMap = {
 			
 		if (!Productions.Rating.Data) Productions.Rating.load();
 
-		for (let [rating, data] of Object.entries(Productions.Rating.Data)) {
-			if (!data.active) continue;
+		for (let rating of Object.keys(Productions.Rating.Data)) {
+			if (!Productions.isRatingColumn(rating)) continue;
 			let checked = CityMap.ratingValues.includes(rating) ? ' checked' : '';
 			o += `<label for="maprating-${rating}"><input type="checkbox" data-rating value="${rating}" id="maprating-${rating}"${checked} /> <span class="resicon ${rating}"></span> ${Productions.GetTypeName(rating)}</label>`;
 		}
@@ -3312,6 +3312,8 @@ let CityBuildings = {
 		if (FH.ActiveMap === 'OtherPlayer') {
 			data = Object.values(CityMap.OtherPlayer.mapData);
 		}
+		else if (!Productions.BoostableSums)
+			Productions.BoostableSums = {}; // rating a building would start this function again
 		let newOtherPlayerBuildings = false;
 
 		for (let building of data) {
@@ -3342,9 +3344,23 @@ let CityBuildings = {
 					}
 				}
 			}
+		}
+
+		// only rate production boosts when all productions of the city are available
+		if (newOtherPlayerBuildings || FH.ActiveMap !== 'OtherPlayer') {
+			let buildings = Object.values(FH.ActiveMap === 'OtherPlayer' ? CityMap.OtherPlayer.mapData : FH.Main.CityBuildingsData);
+			let boostableSums = {};
+			for (let type of Object.values(Productions.CalculatedBoosts).flat())
+				boostableSums[type] = Productions.getBoostableSum(type, buildings);
+
+			if (FH.ActiveMap === 'OtherPlayer')
+				CityMap.OtherPlayer.boostableSums = boostableSums;
+			else
+				Productions.BoostableSums = boostableSums;
+
 			// rate again
 			for (let building of buildings) {
-				if (building.boosts?.some(boost => boost.isMultiplier))
+				if (building.boosts?.some(boost => (boost.isMultiplier && newOtherPlayerBuildings) || boost.type.some(type => Productions.CalculatedBoosts[type])))
 					building.rating = Productions.rateBuilding(building);
 			}
 		}

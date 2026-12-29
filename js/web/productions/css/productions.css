@@ -146,7 +146,8 @@
 #ProductionsRatingBody.tilevalues .buildingvalue, 
 #ProductionsRatingBody:not(.tilevalues) .tilevalue, 
 #ProductionsRatingBody .items, 
-#ProductionsRating #ProductionsRatingSettings .foe-table li input.hidden {
+#ProductionsRating #ProductionsRatingSettings .foe-table li input.hidden,
+#ProductionsRating #ProductionsRatingSettings .foe-table li select.hidden {
 	display: none;
 }
 #ProductionsRatingBody .settings .inventory {
@@ -227,10 +228,6 @@
 	top: 41px;
 	right: 10px;
 	z-index: 1500;
-}
-#ProductionsRating .show-all img {
-	width: 18px;
-	height: 18px;
 }
 #efficiencyBuildingFilter {
 	width: 130px;

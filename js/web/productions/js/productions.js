@@ -45,6 +45,11 @@ let Productions = {
 		'guild_goods_production', // guild goods boost
 		'guild_raids'
 	],
+	CalculatedBoosts: {
+		'forge_points_production': ['strategy_points'],
+		'goods_production': ['goods-previous', 'goods-current', 'goods-next']
+	},
+	BoostableSums: null, // unboosted production of the city
 	FSPqualifiedResources: ["strategy_points","clan_goods","goods-previous","goods-current","goods-next"],
 
 	HappinessBoost: 0,
@@ -427,8 +432,7 @@ let Productions = {
 			FH.Storage.setItem(AF.StorageKey, JSON.stringify(AF.State || AF.getDefaultState()));
 		},
 
-		getTypes: () => (Productions.Rating.Types || []).filter(type => Productions.Rating.Data?.[type]?.active),
-
+		getTypes: () => (Productions.Rating.Types || []).filter(type => Productions.isRatingColumn(type)),
 
 		getSelectedFilters: () => {
 			const AF = Productions.AdvancedFilter;
@@ -549,8 +553,8 @@ let Productions = {
 
 			let h = '';
 			state.criteria.forEach((criterion, index) => {
-				// type was switched off in the settings after the criterion was created
-				let stale = !Productions.Rating.Data?.[criterion.type]?.active;
+				// type was switched off in the settings
+				let stale = !Productions.isRatingColumn(criterion.type);
 				h += `<span class="af-criterion${stale ? ' af-stale' : ''}" data-index="${index}"`+
 					(stale ? ` data-original-title="${FH.t('Boxes.ProductionsRating.AdvancedStale')}"` : '')+'>';
 				h += `<span class="resicon ${criterion.type}" data-original-title="${Productions.GetTypeName(criterion.type)}"></span>`;
@@ -1155,6 +1159,35 @@ let Productions = {
 	},
 
 
+	// Unboosted average daily production
+	getBoostableSum: (type, buildings) => {
+		let sum = 0;
+		for (let building of buildings) {
+			if (!building.state.connected || building.chainBuilding?.type === "linked") continue;
+			if (building.type === 'greatbuilding') continue; // GB productions can not be boosted
+
+			if (type === 'goods' || type === 'clan_goods') {
+				let goods = (type === 'goods' ? CityBuildings.getBuildingGoodsByEra(false, building) : CityBuildings.getBuildingGuildGoodsByEra(false, building));
+				sum += Object.values(goods?.eras || {}).reduce((total, x) => total + x, 0);
+			}
+			else if (type.startsWith('goods-'))
+				sum += Productions.getRatingValueForType(building, type, null, Productions.getRatingGoodsEra(building)) || 0;
+			else if (type === 'special_goods') {
+				for (const production of building.production || []) {
+					if (production?.type === 'special_goods')
+						sum += Object.values(production.resources).reduce((total, x) => total + x, 0);
+				}
+			}
+			else if (building.isBoostable) {
+				let production = Productions.getBuildingProductionByCategory(false, building, type);
+				let doubled = production.doubleWhenMotivated && (type === 'money' || type === 'supplies');
+				sum += production.amount * (doubled ? 2 : 1);
+			}
+		}
+		return sum;
+	},
+
+
 	buildTableByType(type) {
 		let table = [],
 			tableGr = [],
@@ -1193,26 +1226,9 @@ let Productions = {
 				return Productions.buildQITable(type);
 
 			// calculate unboosted production for "passive" column
-			for (const b of Productions.BuildingsProducts[boostedType] || []) {
-				let building = CityBuildings.getBuildingById(b.id);
-				if (building?.player_id !== FH.Player.ID || !building.state.connected || building.chainBuilding?.type === "linked") continue;
-				if (building.type === 'greatbuilding') continue;
-
-				if (boostedType === 'goods' || boostedType === 'clan_goods') {
-					let goods = (boostedType === 'goods' ? CityBuildings.getBuildingGoodsByEra(false, building) : CityBuildings.getBuildingGuildGoodsByEra(false, building));
-					boostableSum += Object.values(goods?.eras || {}).reduce((sum, x) => sum + x, 0);
-				}
-				else if (boostedType === 'special_goods') {
-					for (const production of building.production || []) {
-						if (production?.type === 'special_goods')
-							boostableSum += Object.values(production.resources).reduce((sum, x) => sum + x, 0);
-					}
-				}
-				else if (building.isBoostable) {
-					let production = Productions.getBuildingProductionByCategory(false, building, boostedType);
-					let doubled = production.doubleWhenMotivated && (boostedType === 'money' || boostedType === 'supplies');
-					boostableSum += production.amount * (doubled ? 2 : 1);
-				}
+			if (boostedType) {
+				let producers = (Productions.BuildingsProducts[boostedType] || []).map(b => CityBuildings.getBuildingById(b.id));
+				boostableSum = Productions.getBoostableSum(boostedType, producers.filter(building => building?.player_id === FH.Player.ID));
 			}
 
 			for (const b of buildingIds) {
@@ -2374,16 +2390,29 @@ let Productions = {
 			let wrongValue = building.rating[type+'-wrong'] || 0;
 			let wrongTile = building.rating[type+'-wrong-tile'] || 0;
 
-			let tooltip = '';
+			let tooltip = '', tileTooltip = '';
 			if (type === "units")
-				tooltip = `data-original-title="${randomUnits}"`;
+				tooltip = tileTooltip = `data-original-title="${randomUnits}"`;
+			else if (building.rating[type+'-boost']) {
+				let boostType = Object.keys(Productions.CalculatedBoosts).find(x => Productions.CalculatedBoosts[x].includes(type));
+				let boostName = Productions.GetTypeName(boostType);
+				let production = building.rating[type+'-production'];
+
+				if (production === 0) // everything comes from the boost, the value is already in the column
+					tooltip = tileTooltip = `data-original-title="${boostName}"`;
+				else {
+					let breakdown = (production, boost) => `data-original-title="${FH.t('Boxes.ProductionsRating.BuildingProduction')}: ${FH.HTML.Format(Math.round(production * 100) / 100)}<br>${boostName}: ${FH.HTML.Format(Math.round(boost * 100) / 100)}"`;
+					tooltip = breakdown(production, building.rating[type+'-boost']);
+					tileTooltip = breakdown(building.rating[type+'-tile'] - building.rating[type+'-boost-tile'], building.rating[type+'-boost-tile']);
+				}
+			}
 
 			h.push(`<td class="text-right${type==="units" ? " units":""} buildingvalue" data-number="${Math.round(parseFloat(building.rating[type]))}" ${tooltip}>${withWrong(building.rating[type], wrongValue)}</td>`);
 
 			let roundingFactor = building.rating[type+'-tile'] > 100 || building.rating[type+'-tile'] < -100 ? 1 : 100;
 			let tileValue = Math.round(building.rating[type+'-tile'] * roundingFactor) / roundingFactor;
 			let wrongTileValue = Math.round(wrongTile * roundingFactor) / roundingFactor;
-			h.push(`<td class="text-right${type==="units" ? " units":""} tilevalue" data-number="${tileValue}" ${tooltip}>${withWrong(tileValue, wrongTileValue)}</td>`);
+			h.push(`<td class="text-right${type==="units" ? " units":""} tilevalue" data-number="${tileValue}" ${tileTooltip}>${withWrong(tileValue, wrongTileValue)}</td>`);
 		}
 		return h.join('');
 	},
@@ -2804,7 +2833,8 @@ let Productions = {
 			if (isChecked && Productions.Rating.Data[type]?.perTile === null)
 				Productions.Rating.Data[type].perTile = 0;
 
-			$('#ProdPerTile-' + type).toggleClass('hidden', !isChecked);
+			$('#ProdPerTile-' + type).toggleClass('hidden', !isChecked || Productions.isCalculatedBoost(type));
+			$('#BoostMode-' + type).toggleClass('hidden', !isChecked);
 
 			Productions.Rating.Data[type].active = isChecked;
 			Productions.calculateFSP(type, 0);
@@ -2814,6 +2844,14 @@ let Productions = {
 		$('#showallies, label[allies]').on('click', async function () {
 			SaveSettings("showallies");
 			await Productions.CalcRatingBody();
+		});
+
+		// settings: add boosts to the production or rate the flat percentage
+		$('#ProductionsRatingSettings .boost-mode').on('change', function () {
+			let type = this.dataset.type;
+			Productions.Rating.Data[type].flat = this.value === 'flat';
+			$('#ProdPerTile-' + type).toggleClass('hidden', Productions.isCalculatedBoost(type));
+			Productions.Rating.save();
 		});
 
 		// settings: change any number
@@ -3025,9 +3063,9 @@ let Productions = {
 				return 0
 			});
 
-			let ratingTypes = Productions.Rating.Types.filter(type => Productions.Rating.Data[type]?.active);
+			let ratingTypes = Productions.Rating.Types.filter(type => Productions.isRatingColumn(type));
 
-			let colNumber = Object.values(Productions.Rating.Data).filter(x=>x.active).length;
+			let colNumber = ratingTypes.length;
 
 			h.push(`<div class="ratingtable">
 				<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Settings">${FH.t('Boxes.ProductionsRating.Settings')}</a>
@@ -3243,7 +3281,14 @@ let Productions = {
 				h.push('<span class="no-grow resicon ' + type + '"></span>')
 				h.push('<label for="Enabled-'+type+'">' + Productions.GetTypeName(type) + '</label>')
 				if (type=="fsp") h.push(`<span id="ShowFSPCalculator" class="clickable" data-original-title="${FH.t("Boxes.ProductionsRating.ShowFSPCalculator")}">🧮</span>`)
-				h.push('<input type="number" id="ProdPerTile-' + type + '" step="0.01" min="0" max="1000000" class="no-grow helperTT '+(Productions.Rating.Data[type]?.active ? '': 'hidden')+'" value="' + (Productions.Rating.Data[type]?.perTile||0) + '", data-callback_tt="Efficiency", data-type="'+type+'-tile">')
+				if (Productions.CalculatedBoosts[type]) {
+					let isCalculated = Productions.isCalculatedBoost(type);
+					h.push(`<select id="BoostMode-${type}" class="boost-mode no-grow ${activeSetting ? '' : 'hidden'}" data-type="${type}" data-original-title="${FH.t('Boxes.ProductionsRating.BoostModeTooltip')}">
+						<option value="calculated" ${isCalculated ? 'selected' : ''}>${FH.t('Boxes.ProductionsRating.BoostModeCalculated')}</option>
+						<option value="flat" ${isCalculated ? '' : 'selected'}>${FH.t('Boxes.ProductionsRating.BoostModeFlat')}</option>
+					</select>`);
+				}
+				h.push('<input type="number" id="ProdPerTile-' + type + '" step="0.01" min="0" max="1000000" class="no-grow helperTT '+(activeSetting && !Productions.isCalculatedBoost(type) ? '': 'hidden')+'" value="' + (Productions.Rating.Data[type]?.perTile||0) + '", data-callback_tt="Efficiency", data-type="'+type+'-tile">')
 				h.push('</li>');
 			}
 
@@ -3286,6 +3331,27 @@ let Productions = {
 	},
 
 
+	isCalculatedBoost: (type) => {
+		return Productions.CalculatedBoosts[type] !== undefined && !Productions.Rating.Data[type]?.flat;
+	},
+
+
+	// calculated boosts have no column of their own, they are part of the resources they produce
+	isRatingColumn: (type) => {
+		return Productions.Rating.Data?.[type]?.active === true && !Productions.isCalculatedBoost(type);
+	},
+
+
+	getBoostableSums: (isOtherPlayer) => {
+		if (isOtherPlayer) return CityMap.OtherPlayer.boostableSums || {};
+
+		// city was not evaluated yet, e.g. building tooltips right after loading the game
+		if (!Productions.BoostableSums && FH.ActiveMap !== 'OtherPlayer' && Object.keys(FH.Main.CityMapData).length > 0)
+			CityBuildings.createBuildings();
+		return Productions.BoostableSums || {};
+	},
+
+
 	rateBuilding: (building) => {
 		if (!Productions.Rating.Data) Productions.Rating.load();
 		let size = building.size.width * building.size.length;
@@ -3295,27 +3361,44 @@ let Productions = {
 		let units = null; // split once, used by "units" and "units-next"
 		let goodsEra = Productions.getRatingGoodsEra(building);
 
+		// what the boosts of the building produce, based on current city production
+		let boostAmounts = {};
+		for (const [boost, resources] of Object.entries(Productions.CalculatedBoosts)) {
+			if (!Productions.Rating.Data[boost].active || !Productions.isCalculatedBoost(boost)) continue;
+			let percentage = Productions.getRatingValueForType(building, boost);
+			if (percentage === 0) continue;
+
+			let sums = Productions.getBoostableSums(CityBuildings.isOtherPlayerEntity(building));
+			for (const resource of resources)
+				boostAmounts[resource] = (sums[resource] || 0) * percentage / 100;
+		}
+
 		for (const type of Object.keys(Productions.Rating.Data)) {
-			if (Productions.Rating.Data[type].active) {
+			if (Productions.isRatingColumn(type)) {
 				let desiredValuePerTile = parseFloat(Productions.Rating.Data[type].perTile) || 0;
 				if (desiredValuePerTile !== null && !isNaN(desiredValuePerTile)) {
 					let isUnits = type === 'units' || type === 'units-next';
 					if (isUnits && !units) units = Productions.splitRatingUnits(building);
 					let typeValue = Productions.getRatingValueForType(building, type, units, goodsEra) || 0; // production amount
+					if (boostAmounts[type]) {
+						score[type+'-production'] = typeValue;
+						score[type+'-boost'] = boostAmounts[type];
+						score[type+'-boost-tile'] = boostAmounts[type] / size;
+						typeValue += boostAmounts[type];
+					}
 					let valuePerTile = typeValue / size;
 
 					if (valuePerTile !== 0 && desiredValuePerTile !== 0)  
 						score.totalScore += (valuePerTile / desiredValuePerTile);
 
-					score[type] = ( Math.round( typeValue * 100 ) / 100 ) || 0;
-					// cut off decimals for battle boosts
-					if (type.includes('att') || type.includes('def')) score[type] = Math.trunc(score[type]);
+					// cut off decimals, rounded first because of floating point errors
+					score[type] = Math.trunc( Math.round( typeValue * 100 ) / 100 ) || 0;
 					score[type+'-tile'] = valuePerTile || 0;
 
 					// units of different eras are not part of the score
 					if (isUnits) {
 						let wrongValue = units.wrong[type] || 0;
-						score[type+'-wrong'] = ( Math.round( wrongValue * 100 ) / 100 ) || 0;
+						score[type+'-wrong'] = Math.trunc( Math.round( wrongValue * 100 ) / 100 ) || 0;
 						score[type+'-wrong-tile'] = (wrongValue / size) || 0;
 					}
 				}
