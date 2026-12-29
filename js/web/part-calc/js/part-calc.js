@@ -1625,6 +1625,7 @@ let Parts = {
 					$Next = $Row.next('.pl-unlock-row'),
 					Stock = FH.RessourceStock || {},
 					Compare = Parts.PowerLevelingIsOwnGB,
+					GoodsList = [],
 					o = [];
 
 				if ($Next.length) {
@@ -1655,12 +1656,25 @@ let Parts = {
 
 				if (UnlockSums.Goods) {
 					for (let Good of Parts.GetEraGoods(EntityID)) {
-						o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Good.id), Good.name, UnlockSums.Goods.Base, Compare ? (Stock[Good.id] || 0) : undefined));
+						let GoodStock = Compare ? (Stock[Good.id] || 0) : undefined,
+							Missing = UnlockSums.Goods.Base - (GoodStock || 0);
+
+						o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Good.id), Good.name, UnlockSums.Goods.Base, GoodStock));
+						if (Missing > 0) GoodsList.push(FH.HTML.Format(Missing) + ' ' + Good.name);
 					}
+				}
+				if (GoodsList.length) {
+					o.push(`<span class="btn btn-slim button-powerlevel-copygoods">${FH.t('Boxes.PowerLeveling.' + (Compare ? 'CopyMissingGoods' : 'CopyGoods'))}</span>`);
 				}
 				o.push('</div></td></tr>');
 				$(this).addClass('btn-active');
 				$Row.after(o.join(''));
+				$Row.next('.pl-unlock-row').find('.button-powerlevel-copygoods').data('goods', GoodsList.join('\n'));
+			});
+
+			// copy missing goods (other player: all goods) of unlock costs
+			box.on('click', '.button-powerlevel-copygoods', function () {
+				FH.helper.str.copyToClipboardLegacy($(this).data('goods'));
 			});
 		}
 		else if (!event) {

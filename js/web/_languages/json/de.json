@@ -1090,6 +1090,8 @@
   "Boxes.PlayerProfile.Settlements": "Abgeschlossene Siedlungen",
   "Boxes.PlayerProfile.Tooltip": "Öffne dein Kurz-Profil",
   "Boxes.Popgame.Warning": "Wenn rechts kein Werkzeug ausgewählt ist, ist der Bereich unten durchklickbar - klicken interagiert mit dem Spiel!",
+  "Boxes.PowerLeveling.CopyGoods": "Güter kopieren",
+  "Boxes.PowerLeveling.CopyMissingGoods": "Fehlende Güter kopieren",
   "Boxes.PowerLeveling.CopyValues": "Kopieren",
   "Boxes.PowerLeveling.DoubleCollection": "Doppelernte",
   "Boxes.PowerLeveling.EndLevel": "Ziel-Level",
