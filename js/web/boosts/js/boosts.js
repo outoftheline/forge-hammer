@@ -77,6 +77,8 @@ let Boosts = {
         'attacker_defense_boost': ['def_boost_attacker'],
         'attack_boost': ['att_boost_attacker'],
         'defense_boost': ['def_boost_defender'],
+        'goods_production_boost': ['goods_production'],
+        'special_goods_production_boost': ['special_goods_production'],
     },
     Sums: {
         'contribution_boost': 0,
