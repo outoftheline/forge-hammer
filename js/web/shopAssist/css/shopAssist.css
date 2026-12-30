@@ -5,132 +5,239 @@
 
 #shopAssist {
 	top: 50px;
-	left: calc(100vw - 350px);
-	width: 280px;
-    height: 300px;
+	left: calc(100vw - 900px);
+	width: 850px;
+	height: 450px;
 }
 
 #shopAssistBody {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+#shopAssistBody [hidden] {
+	display: none;
+}
+
+.shopAssistScroll {
+	flex: 1;
+	min-height: 0;
 	overflow: auto;
 }
 
+#shopAssist .shopAssistTable img {
+	height: 20px;
+	vertical-align: middle;
+}
 
-.shopAssistTable thead tr:last-child {
-	position: sticky;
-	top: 0;
-}
-.shopAssistTable thead {
-	text-align: center;
-}
-.shopAssistTable thead tr:nth-child(1) th:nth-child(1),
-.shopAssistTable thead tr:nth-child(2) th:nth-child(2), 
-.shopAssistTable td:nth-child(3){
-	text-align: left;
-}
-.shopAssistTable thead tr:nth-child(1) th:nth-child(2){ 
-	text-align: right;
-}
-#shopAssist .shopResource {
-	margin-right: 10px;
-	opacity: 0.5;
-}
-#shopAssist .shopResource.active {
-	opacity: 1;
-}
-#shopAssist .shopResource:hover {
-	filter: drop-shadow(0px 0px 4px goldenrod);
-}
 .shopAssistTable td {
-	text-align: center;
 	white-space: nowrap;
 }
-.shopAssistTable td:nth-child(3) {
-	width:70%;
-	white-space: wrap;
-}
-.shopAssistTable td.canBuy {
-	background-color: var(--table-bg-success);
-	color: var(--success);
-}
+
 .shopAssistTable td.locked {
 	background-color: var(--table-bg-error);
 	color: var(--text-red);
 }
-.shopAssistTable td.costs {
-	vertical-align: bottom;
-	text-align: right;
-	padding: 2px 7px;
-}
-.shopAssistTable td:nth-last-child(3) {
-	border-left: 1px solid var(--border-table-top);
-}
-.shopAssistTable td:nth-last-child(4) {
-	border-right: 1px solid var(--border-table-bottom);
+
+#shopAssist .shopAssistTable thead tr {
+	position: sticky;
+	top: 0;
+	z-index: 1;
 }
 
-.shopAssistTable.favouritesOnly tbody tr:not(.isShopFavourite), 
-.shopAssistTable.unlockedOnly tbody tr:not(.isUnlocked), 
-.shopAssistTable.searchFilter tbody tr {
+#shopAssist .shopAssistTable th {
+	text-align: left;
+	white-space: nowrap;
+}
+
+#shopAssist .shopAssistTable th.text-right {
+	text-align: right;
+}
+
+#shopAssist .shopAssistTable tbody td {
+	padding: 1px 4px;
+	height: 24px;
+}
+
+#shopAssist .shopAssistTable .shopImage {
+	flex: 0 0 30px;
+	text-align: center;
+}
+
+#shopAssist .shopAssistTable .shopImage img {
+	height: 22px;
+	max-width: 30px;
+	object-fit: contain;
+}
+
+#shopAssist .shopAssistTable .shopImage.helperTT:hover img {
+	filter: drop-shadow(0 0 4px var(--text-highlight));
+}
+
+#shopAssist .shopName {
+	width: 100%;
+	min-width: 220px;
+	max-width: 0;
+}
+
+#shopAssist .itemName {
+	align-items: center;
+}
+
+#shopAssist .itemName div {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+}
+
+#shopAssist .itemName .shopItemName {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#shopAssist .shopName small {
+	flex-shrink: 0;
+	opacity: 0.7;
+}
+
+#shopAssist .shopSale {
+	flex-shrink: 0;
+	color: var(--success);
+	background: var(--table-bg-success);
+	border-radius: 4px;
+	padding: 0 4px;
+	font-size: 80%;
+}
+
+#shopAssist s {
+	color: var(--text);
+	font-size: 85%;
+	opacity: 0.6;
+}
+
+#shopAssist thead:has(.ascending, .descending) ~ .shopAssistRows .shopGroup {
 	display: none;
 }
-.shopAssistTable.searchFilter tbody tr.searchResult {
-	display: table-row;
+
+#shopAssist thead:has(.ascending, .descending) ~ .shopAssistList .shopGrip,
+#shopAssist thead:has(.ascending, .descending) ~ .shopAssistList .shopTotal {
+	visibility: hidden;
 }
 
-
-.shopAssistTable .shopFavourite:after{
-	content: '☆';
+#shopAssist .shopGroup td {
+	background-color: var(--table-bg-darker);
 	color: var(--text-highlight);
-	font-size: large;
-}
-.shopAssistTable .isShopFavourite .shopFavourite:after{
-	content: '★';
-	color: var(--text-highlight);
-}
-.shopAssistTable .shopAlert:after {
-	content: '🔕';
-	font-size: smaller;
-}
-.shopAssistTable .shopAlert.alertActive:after {
-	content: '🔔';	
+	font-weight: 600;
 }
 
-.shopAssistTable .shopAlert:hover,
-.shopAssistTable .shopFavourite:hover{
-	text-shadow: 0 0 3px var(--text-highlight);
-	opacity: 1;
-}
-
-.shopAssistTable tr.soldOut {
+#shopAssist tr.soldOut,
+#shopAssist tr.isShopHidden {
 	opacity: 0.5;
 }
 
-.shopAssistTable img {
-	height: 21px;
-	padding-left: 2px;
+#shopAssist .shopGrip {
+	min-width: 12px;
+	text-align: center;
+	opacity: 0.6;
+	cursor: url('../../../../images/cursor_drag.cur'), grab !important;
 }
 
-.shopAssistTable img[src*="tooltip_fragment"] {
-	height: 19px;
-	padding-right: 3px;
-	padding-left: 0;
+#shopAssist .shopDropPlace {
+	outline: 2px dashed var(--text-highlight);
+	outline-offset: -3px;
 }
 
-#shopAssistUnlock {
-	margin-left: 10px;
+#shopAssist .shopDropPlace td {
+	opacity: 0;
 }
 
-#shopAssist .shopDiscount::before {
-	content: '▼';
-	margin-right: 2px;
+#shopAssist .shopDragRow {
+	display: table;
+	border: 1px solid var(--text-highlight);
+	border-radius: 4px;
+	box-shadow: var(--window-shadow);
+	opacity: 1 !important;
 }
 
-#shopAssist .buyable {
-	color: var(--success);
-    font-weight: 600;
-    text-shadow: 0px 0px 3px var(--black);
+#shopAssist .shopDragRow td {
+	box-sizing: border-box;
+	max-width: none;
+	opacity: 1;
 }
 
-#shopAssist .currencyFiltered {
-	display: none;
+#shopAssist .shopAmount {
+	width: 50px;
+	text-align: right;
+}
+
+#shopAssist .shopRestocks {
+	color: var(--text-highlight);
+}
+
+#shopAssist .shopFavourite,
+#shopAssist .shopAlert,
+#shopAssist .shopHide {
+	opacity: 0.4;
+}
+
+#shopAssist .shopFavourite:hover,
+#shopAssist .isShopFavourite .shopFavourite,
+#shopAssist .shopAlert:hover,
+#shopAssist .shopAlert.alertActive,
+#shopAssist .shopHide:hover,
+#shopAssist .isShopHidden .shopHide {
+	opacity: 1;
+}
+
+#shopAssist .shopAssistTable .shopHide {
+	height: 14px;
+}
+
+#shopAssist .shopResource {
+	opacity: 0.4;
+}
+
+#shopAssist .shopResource.active {
+	opacity: 1;
+}
+
+#shopAssist .shopResource:hover {
+	filter: drop-shadow(0 0 4px var(--text-highlight));
+}
+
+#shopAssist .shopResource img {
+	height: 17px;
+	vertical-align: middle;
+}
+
+#shopAssist .shopSummary {
+	gap: 4px 20px;
+	padding: 4px 0;
+}
+
+#shopAssistSearch {
+	width: 110px;
+}
+
+.ally-skill-tt.shopAllyTT {
+	max-width: none;
+}
+
+.shopAllyTT td,
+.shopAllyTT th {
+	text-align: left;
+	white-space: nowrap;
+}
+
+.shopAllyTT td div {
+	min-height: 26px;
+	line-height: 26px;
+}
+
+.shopAllyTT .shopAllyPortrait {
+	width: 40px;
+	height: 40px;
+	vertical-align: middle;
 }
