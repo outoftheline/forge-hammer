@@ -329,6 +329,9 @@ document.addEventListener("DOMContentLoaded", function () {
 	FH.proxy.addCustomHandler('InventoryUpdated', () => {
 		Main.Allies.updateAllyList();
 	});
+	FH.proxy.addCustomHandler('ResourcesUpdated', () => {
+		Main.Allies.updatePlan();
+	});
 	FH.proxy.addCustomHandler('ActiveMapUpdated', () => {
 		$('.MapActivityCheck:not(.ActiveOn'+FH.ActiveMap+")").remove();
 		$('.MapActivityHide').hide();
@@ -1739,6 +1742,24 @@ let Main = {
 		names:null,
 		buildingBoostSums:[],
 		rarityOrder: [],
+		plan: {},
+		rarityPlan: {},
+		planRows: {},
+		selected: new Set(),
+		boostList: [
+			{feature:"all",type: "att_boost_attacker"},
+			{feature:"all",type: "att_boost_defender"},
+			{feature:"battleground",type: "att_boost_attacker"},
+			{feature:"battleground",type: "att_boost_defender"},
+			{feature:"guild_expedition",type: "att_boost_attacker"},
+			{feature:"guild_expedition",type: "att_boost_defender"},
+			{feature:"all",type: "def_boost_attacker"},
+			{feature:"all",type: "def_boost_defender"},
+			{feature:"battleground",type: "def_boost_attacker"},
+			{feature:"battleground",type: "def_boost_defender"},
+			{feature:"guild_expedition",type: "def_boost_attacker"},
+			{feature:"guild_expedition",type: "def_boost_defender"},
+		],
 		HideFragments: FH.Storage.getItem('AllyListHideFragments') !== 'false',
 		HideUnassigned: FH.Storage.getItem('AllyListHideUnassigned') !== 'false',
 		HideEmptyRooms: FH.Storage.getItem('AllyListHideEmptyRooms') !== 'false',
@@ -1852,7 +1873,7 @@ let Main = {
 				});
 				AllySkills.BuildTabs();
 				FH.HTML.on('AllyList', 'change', '#AllyListOverview .ally-popup input[type=checkbox]', () => {
-					Main.Allies.rarityFilter = $('#AllyListOverview .ally-popup input:checked').get().map(input => input.value);
+					Main.Allies.rarityFilter = $('#AllyListOverview .ally-popup input[type=checkbox]:checked').get().map(input => input.value);
 					Main.Allies.applyFilter();
 				});
 				FH.HTML.on('AllyList', 'input', '#AllyListOverview .ally-popup input[type=search]', function () {
@@ -1885,6 +1906,8 @@ let Main = {
 				(!rarities.length || rarities.includes(e.dataset.rarity)) &&
 				(!searched.length || searched.some(name => e.dataset.name.includes(name)))
 			));
+			Main.Allies.updatePlan();
+			Main.Allies.updateSelection();
 		},
 
          portrait: (allyId) => {
@@ -1917,20 +1940,6 @@ let Main = {
 			let buildings = Object.assign({},...Object.values(Main.CityMapData).map(x=>({id:x.id,metaID:x.cityentity_id,rooms:structuredClone(Main.CityEntities[x.cityentity_id]?.components?.AllAge?.ally?.rooms)})).filter(x=>x.rooms!==undefined).map(x=>({[x.id]:x})))
 			let rooms = {}
 			let unassigned = 0;
-			let boostList = [
-				{feature:"all",type: "att_boost_attacker"},
-				{feature:"all",type: "att_boost_defender"},
-				{feature:"battleground",type: "att_boost_attacker"},
-				{feature:"battleground",type: "att_boost_defender"},
-				{feature:"guild_expedition",type: "att_boost_attacker"},
-				{feature:"guild_expedition",type: "att_boost_defender"},
-				{feature:"all",type: "def_boost_attacker"},
-				{feature:"all",type: "def_boost_defender"},
-				{feature:"battleground",type: "def_boost_attacker"},
-				{feature:"battleground",type: "def_boost_defender"},
-				{feature:"guild_expedition",type: "def_boost_attacker"},
-				{feature:"guild_expedition",type: "def_boost_defender"},
-			]
 			Object.values(Main.Allies.allyList).forEach(x=>{
 				if (x.mapEntityId) {
 					let rs=buildings[x.mapEntityId].rooms
@@ -1947,6 +1956,7 @@ let Main = {
 					}
 				} else {
 					rooms[0+"#" + unassigned] = {
+						planKey: String(x.id),
 						allyId: x.allyId || "",
 						allyRarity: x.rarity?.value || "",
 						allyLevel: x.level || null,												
@@ -1962,6 +1972,7 @@ let Main = {
 						buildingName: Main.CityEntities[b.metaID].name,
 						buildingMeta:b.metaID,
 						roomRarity: r.rarity?.value || Object.keys(Main.Allies.rarities).join("#"),
+						planKey: r.ally ? String(r.ally.id) : null,
 						allyRarity: r.ally?.rarity?.value || "",
 						allyId: r.ally?.allyId || "",
 						allyLevel: r.ally?.level || null,												
@@ -1973,6 +1984,7 @@ let Main = {
 			Object.values(Main.Inventory).filter(x=>x?.item?.reward?.assembledReward?.type=="ally").forEach(x=>{
 				if (!x.inStock) return;
 				rooms[0+"#" + unassigned] = {
+					planKey: 'f' + x.id,
 					fragmentsAmount: x.inStock,
 					fragmentsNeeded: x.item.reward.requiredAmount,
 					allyRarity: x.item.reward.assembledReward.rarity?.value || "",
@@ -1984,18 +1996,24 @@ let Main = {
 				unassigned++
 			})
 
-			let html=`<div class="dark-bg p5">`
+			let html=`<div class="ally-overview-bar sticky dark-bg p5">`
 				for (let [filter, label] of [['HideFragments', 'FilterFragments'], ['HideUnassigned', 'FilterUnassigned'], ['HideEmptyRooms', 'FilterEmptyRooms']]) {
 					html+=`<label class="clickable" style="margin-right:8px"><input type="checkbox" ${Main.Allies[filter] ? 'checked' : ''} onchange="FH.Main.Allies.setFilter('${filter}', this.checked)"> ${FH.t('Boxes.AllyList.' + label)}</label>`
 				}
-			html+=`</div>`
+			html+=`<span class="ally-plan-bar">
+					<label class="game-cursor"><span id="AllyPlanAllLabel">${FH.t('Boxes.Stats.BtnAll')}</span>: <input type="number" id="AllyPlanAll" min="1" max="100"></label>
+					<button id="AllyPlanReset" class="btn btn-slim">${FH.t('General.Reset')}</button>
+				</span>
+				<div id="AllyPlanTotal" class="flex itemscenter gap5"></div>
+				</div>`
 			html+=`<table id="AllyListTable" class="foe-table">`
 			html+=`<thead class="sticky"><tr class="sorter-header sort2">
+							<th class="no-sort"><input type="checkbox" id="AllySelectAll" class="game-cursor"></th>
 							<th class="no-sort"></th>
 							<th class="no-sort">${FH.t('Boxes.AllyList.Ally')} ${AllySkills.NamePopup(Main.Allies.nameFilter)}</th>
 							<th class="is-number" data-type="ally-list">${FH.t('Boxes.AllySkills.Rarity')} ${AllySkills.RarityPopup(Main.Allies.rarityFilter)}</th>
 							<th class="is-number" data-type="ally-list">${FH.t('Boxes.AllyList.Level')}</th>`;
-							for (const b of boostList) {
+							for (const b of Main.Allies.boostList) {
 								html+= `<th class="is-number" data-type="ally-list"><span class="resicon ${b.type}-${b.feature}"></span></th>`
 							}
 					html+=`</tr>
@@ -2004,14 +2022,31 @@ let Main = {
 
 			const sortRank = (r) => Main.Allies.rarityOrder.indexOf(r.allyRarity) + (r.buildingName?10:0) + (r.fragmentsAmount?100:0);
 			let sortedRooms = Object.entries(rooms).sort((a,b) => sortRank(a[1]) - sortRank(b[1]));
-				
+
+			// Drops the plans that are reached and the plans and ticks whose copy is gone; hidden fragments keep theirs
+			let plan = {}, rarityPlan = {}, selected = new Set();
+			for (let r of Object.values(rooms)) {
+				if (Main.Allies.plan[r.planKey] > r.allyLevel) plan[r.planKey] = Main.Allies.plan[r.planKey];
+				let rarity = Main.Allies.rarityPlan[r.planKey];
+				if (rarity && Main.Allies.rarityIndex(r.allyId, rarity) > Main.Allies.rarityIndex(r.allyId, r.allyRarity)) rarityPlan[r.planKey] = rarity;
+				if (Main.Allies.selected.has(r.planKey)) selected.add(r.planKey);
+			}
+			Main.Allies.plan = plan;
+			Main.Allies.rarityPlan = rarityPlan;
+			Main.Allies.selected = selected;
+			Main.Allies.planRows = {};
+
 			for (let [roomId,r] of sortedRooms) {
 				let buildingId=roomId.split("#")[0]
 				if (Main.Allies.HideFragments && r.fragmentsAmount) continue
 				if (Main.Allies.HideUnassigned && buildingId==0 && !r.fragmentsAmount) continue
 				if (Main.Allies.HideEmptyRooms && buildingId!=0 && !r.allyId) continue
+				if (r.planKey) Main.Allies.planRows[r.planKey] = r;
+				r.entityId = buildingId;
+				let level = Main.Allies.plannedLevel(r);
 
-				html+=`<tr class="allyRoomRow ${r.fragmentsAmount?"fragmented":""}" data-rarity="${r.allyRarity}" data-name="${FH.HTML.escapeHtml((r.allyName || '').toLowerCase())}">
+				html+=`<tr class="allyRoomRow ${r.fragmentsAmount?"fragmented":""}" data-rarity="${r.allyRarity}" data-name="${FH.HTML.escapeHtml((r.allyName || '').toLowerCase())}"${r.planKey ? ` data-plan="${r.planKey}"` : ''}>
+							<td class="tdmin">${r.planKey ? `<input type="checkbox" class="ally-select game-cursor" data-key="${r.planKey}" ${Main.Allies.selected.has(r.planKey) ? 'checked' : ''}>` : ''}</td>
 	 						<td class="tdmin">${Main.Allies.portrait(r.allyId)}</td>
 						   	<td class="wsnw">
 								${r.allyName || ""}${r.fragmentsAmount?srcLinks.icons("icon_tooltip_fragment") + r.fragmentsAmount+"/"+r.fragmentsNeeded:""}
@@ -2025,14 +2060,10 @@ let Main = {
 									${buildingId!=0?`<img class="show-entity clickable" data-id="${buildingId}" src="${ FH.extUrl + 'images/hud/open-eye.png'}">`:""}
 								${r.allyId ? '</small>' : '</span>'}
 							</td>
-						   	<td class="wsnw ally-rarity" data-number="${Main.Allies.rarityOrder.indexOf(r.allyRarity)}">${Main.Allies.rarityStars(r.allyRarity) || '-'}</td>
-						   	<td data-number="${(r.allyLevel || 0)}">${r.allyLevel || ""}</td>`;
-							for (let b of boostList) {
-								let allyB = Main.Allies.boostsArray(r.allyBoosts);
-								let boost = allyB.find(x => x.type == b.type && x.feature == b.feature);
-						   		html+=`<td data-number="${(boost ? boost.value : 0)}">${(boost ? boost.value : '-')}</td>`
-							}
-						html+=`</tr>`;
+						   	<td class="wsnw ally-rarity" data-number="${Main.Allies.rarityOrder.indexOf(Main.Allies.plannedRarity(r))}">${r.planKey ? Main.Allies.rarityButton(r) : (Main.Allies.rarityStars(r.allyRarity) || '-')}</td>
+						   	<td class="ally-level" data-number="${(level || 0)}">${r.planKey ? Main.Allies.levelInput(r, level) : (r.allyLevel || "")}</td>
+							${Main.Allies.boostCells(r, level)}
+						</tr>`;
 				
 				// gather sums of all boosts
 				if (buildingId!=0 && r.allyBoosts !== null) {
@@ -2055,17 +2086,232 @@ let Main = {
 				if (a.targetedFeature > b.targetedFeature) return 1
 				return 0
 			});
-			html+=`</tbody><tr><td colspan="19" class="text-center dark-bg">
-				${Main.Allies.boosts(Main.Allies.buildingBoostSums)}
-				</td></tr></table>`
-			
+			html+=`</tbody><tr><td colspan="20" id="AllyBoostSums" class="text-center dark-bg"></td></tr></table>`
+
 			$('#AllyListOverview').html(html).promise().done(function () {
 				AllySkills.BindPopups($('#AllyListTable'));
+				// Filled on opening, so that the skills follow the planned level
+				$('#AllyListTable').on('click', '.ally-rarity-btn', function (e) {
+					e.stopImmediatePropagation();
+					let $popup = $(this).next('.ally-popup'),
+						wasOpen = $popup.is(':visible');
+					$('.ally-popup').hide();
+					if (!wasOpen) $popup.html(Main.Allies.rarityPopup(this.dataset.key)).show();
+				});
 				$('#AllyListTable').tableSorter();
 			})
 			Main.Allies.applyFilter();
+
+			// The table header sticks right below the bar, which gets higher when it wraps in a narrow window.
+			let bar = $('.ally-overview-bar')[0];
+			Main.Allies.barObserver?.disconnect();
+			Main.Allies.barObserver = new ResizeObserver(() => bar.parentElement?.style.setProperty('--bar-height', Math.floor(bar.getBoundingClientRect().height) + 'px'));
+			Main.Allies.barObserver.observe(bar);
+
+			FH.HTML.on('AllyList', 'change', '.ally-select', function () {
+				this.checked ? Main.Allies.selected.add(this.dataset.key) : Main.Allies.selected.delete(this.dataset.key);
+				Main.Allies.updateSelection();
+			});
+			FH.HTML.on('AllyList', 'change', '#AllySelectAll', function () {
+				for (let key of Main.Allies.visiblePlanKeys()) {
+					this.checked ? Main.Allies.selected.add(key) : Main.Allies.selected.delete(key);
+					$(`#AllyListTable tr[data-plan="${key}"] .ally-select`).prop('checked', this.checked);
+				}
+				Main.Allies.updateSelection();
+			});
+
+			// While typing, the box isn't corrected: "8" on the way to "80" would jump to the current level
+			FH.HTML.on('AllyList', 'input', '.ally-plan', function () {
+				Main.Allies.setPlan(this.dataset.key, +this.value);
+				Main.Allies.updatePlan();
+			});
+			FH.HTML.on('AllyList', 'change', '.ally-plan', function () {
+				this.value = Main.Allies.plannedLevel(Main.Allies.planRows[this.dataset.key]);
+			});
+			FH.HTML.on('AllyList', 'change', '.ally-rarity-popup input', function () {
+				Main.Allies.setRarity(this.dataset.key, this.value);
+				Main.Allies.updatePlan();
+			});
+			FH.HTML.on('AllyList', 'change', '#AllyPlanAll', function () {
+				for (let key of Main.Allies.targetKeys()) {
+					let level = Main.Allies.setPlan(key, +this.value);
+					$(`#AllyListTable tr[data-plan="${key}"] .ally-plan`).val(level);
+				}
+				Main.Allies.updatePlan();
+			});
+			FH.HTML.on('AllyList', 'click', '#AllyPlanReset', () => {
+				Main.Allies.plan = {};
+				Main.Allies.rarityPlan = {};
+				Main.Allies.updateAllyList();
+			});
 			AllySkills.Update();
 			return rooms
+		},
+
+		plannedLevel: (r) => Math.max(r.allyLevel || 0, Main.Allies.plan[r.planKey] || 0),
+
+		maxLevel: (rarity) => Main.Allies.rarities?.[rarity]?.maxLevel || 100,
+
+		plannedRarity: (r) => Main.Allies.rarityPlan[r.planKey] || r.allyRarity,
+
+		// The position in the ally's own list of rarities, which evolve in this order
+		rarityIndex: (allyId, rarity) => Main.Allies.meta[allyId]?.rarityInfo.findIndex(info => info.rarity.value === rarity) ?? -1,
+
+		levelInput: (r, level) => `<input type="number" class="ally-plan${level > r.allyLevel ? ' text-success text-bold' : ''}" data-key="${r.planKey}"
+			min="${r.allyLevel}" max="${Main.Allies.maxLevel(Main.Allies.plannedRarity(r))}" value="${level}">`,
+
+		rarityButton: (r) => {
+			let rarity = Main.Allies.plannedRarity(r);
+			return `<button type="button" class="ally-rarity-btn game-cursor${rarity != r.allyRarity ? ' planned' : ''}" data-key="${r.planKey}">${Main.Allies.rarityStars(rarity)}</button>
+				<div class="ally-popup ally-rarity-popup"></div>`;
+		},
+
+		// The current rarity and each higher one, with what it adds at the planned level and what the evolution costs from now
+		rarityPopup: (key) => {
+			let A = Main.Allies, r = A.planRows[key];
+			if (!r) return '';
+			let level = A.plannedLevel(r),
+				planned = A.plannedRarity(r),
+				era = AllySkills.GetEra(r.entityId),
+				lines = (A.meta[r.allyId]?.rarityInfo || []).slice(Math.max(A.rarityIndex(r.allyId, r.allyRarity), 0)).map(info => ({
+					rarity: info.rarity.value,
+					skills: AllySkills.GetSkills(r.allyId, info.rarity.value, level, era),
+					cost: A.evolutionCost(r.allyId, r.allyRarity, info.rarity.value)
+				})),
+				// Every line gets the same cells, so that the numbers line up in columns
+				skillColumns = Math.max(0, ...lines.map(line => line.skills.length)),
+				resources = [...new Set(lines.flatMap(line => Object.keys(line.cost)))],
+				cells = (icon, number, cls = '') => icon ? `<span class="ally-rarity-icon ${cls}">${icon}</span><span class="text-right">${number}</span>` : '<span></span><span></span>';
+
+			return `<div class="p5">${FH.t('Boxes.AllyList.Level')} ${level}</div>` + lines.map(line => `<label class="game-cursor">
+					<span><input type="radio" name="ally-rarity-${key}" value="${line.rarity}" data-key="${key}" ${line.rarity == planned ? 'checked' : ''}></span>
+					<span>${A.rarityStars(line.rarity)}</span>
+					${Array.from({length: skillColumns}, (_, i) => cells(line.skills[i]?.icon, line.skills[i]?.number)).join('')}
+					${resources.map(id => cells(line.cost[id] && srcLinks.icons(id), FH.HTML.Format(line.cost[id]), 'ally-rarity-res')).join('')}
+				</label>`).join('');
+		},
+
+		// Each step's cost is stored with the rarity before the evolution
+		evolutionCost: (allyId, from, to) => {
+			let infos = Main.Allies.meta[allyId]?.rarityInfo || [], sum = {};
+			for (let i = Math.max(Main.Allies.rarityIndex(allyId, from), 0); i < Main.Allies.rarityIndex(allyId, to); i++) {
+				for (let [id, amount] of Object.entries(infos[i].evolutionCost?.resources || {})) sum[id] = (sum[id] || 0) + amount;
+			}
+			return sum;
+		},
+
+		hasPlan: (r) => Main.Allies.plannedLevel(r) > r.allyLevel || Main.Allies.plannedRarity(r) != r.allyRarity,
+
+		// Heroic Scrolls from one level to another; the game keeps a cost table per ally
+		levelCost: (allyId, from, to) => {
+			let costs = Main.Allies.meta[allyId]?.levelUpCosts, sum = 0;
+			for (let l = from + 1; l <= to; l++) sum += costs?.[l]?.resources?.historical_allies_train_manual_1 || 0;
+			return sum;
+		},
+
+		boostCells: (r, level) => {
+			let now = Main.Allies.boostsArray(r.allyBoosts),
+				planned = Main.Allies.boostsArray(Main.Allies.getAllyBoosts(r.allyId, level, Main.Allies.plannedRarity(r))),
+				value = (list, b) => list.find(x => x.type == b.type && x.feature == b.feature)?.value || 0;
+
+			return Main.Allies.boostList.map(b => {
+				let v = value(planned, b), gain = v - value(now, b);
+				return `<td class="ally-boost" data-number="${v}">${v || '-'}${gain ? ` <span class="text-success">+${gain}</span>` : ''}</td>`;
+			}).join('');
+		},
+
+		// Stores the level within the limits of the copy and updates its row; returns the level
+		setPlan: (key, value) => {
+			let A = Main.Allies, r = A.planRows[key];
+			if (!r) return;
+			let level = Math.min(Math.max(value || 0, r.allyLevel), A.maxLevel(A.plannedRarity(r)));
+			if (level > r.allyLevel) A.plan[key] = level;
+			else delete A.plan[key];
+
+			let $row = $(`#AllyListTable tr[data-plan="${key}"]`);
+			$row.find('.ally-level').attr('data-number', level);
+			$row.find('.ally-plan').toggleClass('text-success text-bold', level > r.allyLevel);
+			A.updateBoostCells(key);
+			return level;
+		},
+
+		// Leaves the popup open, so that the choice can still be changed
+		setRarity: (key, rarity) => {
+			let A = Main.Allies, r = A.planRows[key];
+			if (!r) return;
+			if (rarity != r.allyRarity) A.rarityPlan[key] = rarity;
+			else delete A.rarityPlan[key];
+
+			let $row = $(`#AllyListTable tr[data-plan="${key}"]`);
+			$row.find('.ally-rarity').attr('data-number', A.rarityOrder.indexOf(rarity));
+			$row.find('.ally-rarity-btn').toggleClass('planned', rarity != r.allyRarity).html(A.rarityStars(rarity));
+			A.updateBoostCells(key);
+		},
+
+		updateBoostCells: (key) => {
+			let A = Main.Allies, r = A.planRows[key],
+				$row = $(`#AllyListTable tr[data-plan="${key}"]`);
+			$row.find('.ally-boost').remove();
+			$row.find('.ally-level').after(A.boostCells(r, A.plannedLevel(r)));
+		},
+
+		visiblePlanKeys: () => Object.keys(Main.Allies.planRows).filter(key => $(`#AllyListTable tr[data-plan="${key}"]`)[0]?.style.display !== 'none'),
+
+		// The rows that the "All" box sets: the ticked ones among the visible rows, or every visible row when none is ticked
+		targetKeys: () => {
+			let visible = Main.Allies.visiblePlanKeys(),
+				ticked = visible.filter(key => Main.Allies.selected.has(key));
+			return ticked.length ? ticked : visible;
+		},
+
+		updateSelection: () => {
+			let visible = Main.Allies.visiblePlanKeys(),
+				ticked = visible.filter(key => Main.Allies.selected.has(key)).length;
+			$('#AllyPlanAllLabel').text(ticked ? `${FH.t('XPlan.Buttons.Selection')} (${ticked})` : FH.t('Boxes.Stats.BtnAll'));
+			$('#AllySelectAll').prop({checked: ticked > 0 && ticked === visible.length, indeterminate: ticked > 0 && ticked < visible.length});
+		},
+
+		// The scroll total follows the filters; the boost sums below the table count every copy in a building, as before
+		updatePlan: () => {
+			let A = Main.Allies, scrolls = 'historical_allies_train_manual_1', need = 0, otherNeed = {}, gains = {};
+			if (!$('#AllyPlanTotal').length) return;
+
+			// Evolution scrolls join the level scrolls; any other evolution resource gets its own figure
+			for (let key of A.visiblePlanKeys()) {
+				let r = A.planRows[key];
+				need += A.levelCost(r.allyId, r.allyLevel, A.plannedLevel(r));
+				for (let [id, amount] of Object.entries(A.evolutionCost(r.allyId, r.allyRarity, A.plannedRarity(r)))) {
+					if (id == scrolls) need += amount;
+					else otherNeed[id] = (otherNeed[id] || 0) + amount;
+				}
+			}
+
+			for (let r of Object.values(A.planRows)) {
+				if (!r.buildingName || !A.hasPlan(r)) continue;
+				let now = A.boostsArray(r.allyBoosts);
+				for (let b of A.boostsArray(A.getAllyBoosts(r.allyId, A.plannedLevel(r), A.plannedRarity(r)))) {
+					let id = b.type + '|' + b.feature;
+					gains[id] = (gains[id] || 0) + b.value - (now.find(x => x.type == b.type && x.feature == b.feature)?.value || 0);
+				}
+			}
+			$('#AllyBoostSums').html(A.boosts(A.buildingBoostSums.map(b => {
+				let gain = gains[b.type + '|' + b.targetedFeature] || 0;
+				return {...b, value: b.value + gain, gain};
+			})));
+
+			// The bar is the stock; the filled part is what the plans use, all of it in red when they need more
+			let stock = FH.RessourceStock?.[scrolls] || 0,
+				left = stock - need,
+				used = stock ? Math.min(need / stock, 1) * 100 : (need ? 100 : 0);
+			$('#AllyPlanTotal').html(`${srcLinks.icons(scrolls)}
+				<span class="wsnw">${FH.t('Boxes.Technologies.DescRequired')}: <b>${FH.HTML.Format(need)}</b></span>
+				<div class="ally-plan-chart"><div class="${left < 0 ? 'over' : ''}" style="width:${used}%"></div></div>
+				<span class="wsnw">${FH.t('Boxes.Technologies.DescInStock')}: ${FH.HTML.Format(stock)}
+				${need ? `(<b class="${left < 0 ? 'text-danger' : 'text-success'}">${left > 0 ? '+' : ''}${FH.HTML.Format(left)}</b>)` : ''}</span>
+				${Object.entries(otherNeed).map(([id, amount]) => {
+					let have = FH.RessourceStock?.[id] || 0;
+					return `<span class="wsnw">${srcLinks.icons(id)} <b class="${amount > have ? 'text-danger' : 'text-success'}">${FH.HTML.Format(amount)}</b> / ${FH.HTML.Format(have)}</span>`;
+				}).join('')}`);
 		},
 
 		rarityStars: (r) => {
@@ -2091,7 +2337,7 @@ let Main = {
 			}
 			let ret=""
 			for (let b of boosts||[]) {
-				ret+=`<span class="${b.targetedFeature}">${srcLinks.icons(b.type+feature[b.targetedFeature])} ${b.value + Boosts.percent(b.type)}</span>`
+				ret+=`<span class="${b.targetedFeature}">${srcLinks.icons(b.type+feature[b.targetedFeature])} ${b.value + Boosts.percent(b.type)}${b.gain ? ` <span class="text-success">+${b.gain}</span>` : ''}</span>`
 			}
 			return ret
 		},
