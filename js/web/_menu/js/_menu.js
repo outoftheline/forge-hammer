@@ -263,7 +263,7 @@ _menu = {
 		if (HiddenItems !== null) {
 			_menu.HiddenItems = JSON.parse(HiddenItems);
 		} else {
-			let visible = ['launcher', ..._menu_launcher.Groups[0].items];
+			let visible = ['partCalc', 'cityMap', 'productionsRating', 'playerProfile', 'gildFight', 'launcher',];
 			_menu.HiddenItems = unique([..._menu.Items, ..._menu.HiddenItems]).filter(val => !visible.includes(val));
 		}
 		_menu.Items = _menu.Items.filter(val => !_menu.HiddenItems.includes(val));
@@ -345,7 +345,7 @@ _menu = {
 			$('<div />').attr({
 				id: `${slug}-Btn`,
 				'data-slug': slug
-			}).addClass('hud-btn'),
+			}).addClass('hud-btn clickable'),
 			btnData?.title,
 			(btnData?.warning||"") + btnData?.description,
 			`${slug}-btn`
@@ -925,7 +925,7 @@ let _menu_bottom = {
 	 */
 	BuildOverlayMenu: () => {
 
-		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-bottom'}).addClass('game-cursor'),
+		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-bottom'}),
 			hudWrapper = $('<div />').attr('id', 'forgehammer-hud-wrapper'),
 			hudInner = $('<div />').attr('id', 'forgehammer-hud-slider');
 
@@ -1375,7 +1375,7 @@ let _menu_box = {
 let _menu_right = {
 
 	BuildOverlayMenu: () => {
-		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-right'}).addClass('game-cursor'),
+		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-right'}),
 			hudWrapper = $('<div />').attr('id', 'forgehammer-hud-wrapper'),
 			hudInner = $('<div />').attr('id', 'forgehammer-hud-slider');
 
@@ -1650,7 +1650,7 @@ let _menu_right2 = {
 	gap: 2,
 
 	BuildOverlayMenu: () => {
-		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-right2'}).addClass('game-cursor'),
+		let hud = $('<div />').attr({'id': 'forgehammer-hud','class': 'hud-right2'}),
 			hudWrapper = $('<div />').attr('id', 'forgehammer-hud-wrapper'),
 			hudInner = $('<div />').attr('id', 'forgehammer-hud-slider'),
 			btnToggle = $('<span />').addClass('hud-btn-toggle');
@@ -1835,20 +1835,17 @@ let _menu_launcher = {
 
 	// Default order and headlines of the launcher list
 	Groups: [
-		{ title: 'Menu.Launcher.Group.Essentials', items: ['partCalc', 'productionsRating', 'cityMap', 'blueGalaxy', 'productions', 'hiddenRewards', 'gildFight', 'settings'] },
+		{ title: 'Menu.Launcher.Group.Essentials', items: ['partCalc', 'productionsRating', 'cityMap', 'blueGalaxy', 'productions', 'hiddenRewards', 'settings'] },
+		{ title: 'Menu.Launcher.Group.Features', items: ['allies', 'shopAssist', 'market', 'outpost', 'technologies', 'castle', 'gildFight', 'gexStat', 'negotiation'] },
 		{ title: 'Menu.Launcher.Group.Notifications', items: ['infobox', 'alerts', 'discord'] },
-		{ title: 'Menu.Launcher.Group.Data', items: ['stats', 'playerProfile', 'investment', 'recurringQuests', 'notes'] },
-		{ title: 'Menu.Launcher.Group.Situational', items: ['gexStat', 'guildMemberstat', 'moppelHelper', 'negotiation'] },
-		{ title: 'Menu.Launcher.Group.Features', items: ['allies', 'shopAssist', 'market', 'outpost', 'technologies', 'castle'] },
+		{ title: 'Menu.Launcher.Group.Data', items: ['stats', 'investment', 'fpCollector', 'recurringQuests', 'playerProfile', 'moppelHelper', 'guildMemberstat', 'notes'] },
 	],
 
 	Search: '',
-	Editing: false,
 
 
 	Open: () => {
 		_menu_launcher.Search = '';
-		_menu_launcher.Editing = false;
 
 		FH.HTML.Box({
 			id: 'menu-launcher',
@@ -1857,21 +1854,12 @@ let _menu_launcher = {
 			dragdrop: false,
 			minimize: false,
 			scrollable: false,
-			class: 'game-cursor',
-			custom_buttons: [{
-				class: 'window-edit',
-				callback: () => {
-					_menu_launcher.Editing = !_menu_launcher.Editing;
-					_menu_launcher.Search = '';
-					$('#menu-launcher').toggleClass('editing', _menu_launcher.Editing).find('.launcher-find input').val('');
-					_menu_launcher.Show();
-				}
-			}]
+			settings: () => {
+				$('#menu-launcherSettingsBox').html(`<p><button class="btn launcher-add">${FH.t('Menu.Launcher.AddGroup')}</button></p>`);
+			}
 		});
 
 		let panel = $('#menu-launcher');
-
-		panel.find('.window-edit').attr('title', FH.t('Menu.Launcher.Edit'));
 
 		$('#menu-launcherBody').html(`<div class="launcher-find"><input type="text" placeholder="${FH.t('Menu.Launcher.Search')}" /></div>
 			<div class="launcher-list"></div>`);
@@ -1906,14 +1894,20 @@ let _menu_launcher = {
 			_menu_launcher.Search = $(this).val();
 			_menu_launcher.Show();
 		})
+		.on('click', '.launcher-rename', function () {
+			let group = $(this).closest('.launcher-group'),
+				title = _menu_launcher.Load()[group.data('index')].title;
+
+			group.find('.launcher-head .title').replaceWith(`<input type="text" class="launcher-name" value="${FH.HTML.escapeHtml(title)}" />`);
+			group.find('.launcher-name').trigger('focus').trigger('select');
+		})
 		.on('change', '.launcher-name', _menu_launcher.Save)
+		.on('focusout', '.launcher-name', () => setTimeout(_menu_launcher.Show))
 		.on('click', '.launcher-favorite', function () {
 			_menu.ToggleItemVisibility($(this).closest('.launcher-row').data('id'));
 			_menu_launcher.Show();
 		})
 		.on('click', '.launcher-item', function () {
-			if (_menu_launcher.Editing) return;
-
 			let id = $(this).closest('.launcher-row').data('id');
 
 			$(`#${id}-Btn`).children('span').first().trigger('click');
@@ -1936,19 +1930,16 @@ let _menu_launcher = {
 
 			groups.push({ title: FH.t('Menu.Launcher.NewGroup'), items: [] });
 			FH.Storage.setItem('MenuLauncherGroups', JSON.stringify(groups));
+
+			$('#menu-launcherSettingsBox').remove();
+			panel.find('.launcher-find input').val('');
+			_menu_launcher.Search = '';
 			_menu_launcher.Show();
 
-			panel.find('.launcher-groups .launcher-name').last().trigger('focus').trigger('select');
-		})
-		.on('click', '.launcher-reset', function () {
-			if (!confirm(FH.t('Menu.Launcher.ResetConfirm'))) return;
-
-			FH.Storage.removeItem('MenuLauncherGroups');
-			_menu_launcher.Show();
+			panel.find('.launcher-rename').last().trigger('click');
 		});
 
 		document.addEventListener('mousedown', _menu_launcher.OutsideClick, true);
-		document.addEventListener('keydown', _menu_launcher.KeyDown, true);
 		$(window).on('resize.launcher', _menu_launcher.Close);
 
 		panel.find('.launcher-find input').trigger('focus');
@@ -1962,7 +1953,7 @@ let _menu_launcher = {
 	},
 
 
-	// Saves order, headlines and tools of the groups as shown in edit mode
+	// Saves order, headlines and tools of the groups as shown in the list
 	Save: () => {
 		let old = _menu_launcher.Load(),
 			list = $('#menu-launcher .launcher-list'),
@@ -1970,7 +1961,7 @@ let _menu_launcher = {
 				let group = old[$(this).data('index')];
 
 				return {
-					title: $(this).find('.launcher-name').val().trim() || group.title,
+					title: $(this).find('.launcher-name').val()?.trim() || group.title,
 					items: [
 						...$(this).find('.launcher-row').map((i, row) => $(row).data('id')).get(),
 						...group.items.filter(id => list.find(`.launcher-row[data-id="${id}"]`).length === 0)
@@ -1985,7 +1976,6 @@ let _menu_launcher = {
 
 	Show: () => {
 		let q = _menu_launcher.Search.trim().toLowerCase(),
-			editing = _menu_launcher.Editing,
 			available = [...new Set([..._menu.Items, ..._menu.HiddenItems])]
 				.filter(id => id !== 'launcher' && $(`#${id}-Btn`).length > 0),
 			groups = _menu_launcher.Load(),
@@ -2004,19 +1994,17 @@ let _menu_launcher = {
 				title = FH.HTML.escapeHtml(group.title);
 
 			if (index === -1) html.push('</div>');
-			if (rows.length === 0 && !editing) continue;
+			if (rows.length === 0 && (q !== '' || index === -1)) continue;
 
 			found += rows.length;
 
-			if (editing && index > -1) {
-				html.push(`<div class="launcher-group" data-index="${index}"><div class="launcher-head">
-					<span class="launcher-grip clickable"></span>
-					<input type="text" class="launcher-name" value="${title}" />
-					<span class="btn btn-slim btn-delete icon launcher-delete" title="${FH.HTML.escapeHtml(FH.t('Menu.Launcher.DeleteGroup'))}"></span>
-				</div>`);
-			} else {
-				html.push(`<div class="launcher-group${index === -1 ? ' launcher-other' : ''}"><div class="launcher-head">${title}</div>`);
-			}
+			html.push(`<div class="launcher-group" data-index="${index}"><div class="launcher-head">
+				<span class="launcher-grip${index > -1 && q === '' ? ' clickable' : ''}"></span>
+				<span class="title wsnw">${title}</span>
+				<span class="btn-group">
+				${index > -1 && q === '' ? `<span class="btn btn-slim btn-edit launcher-rename" title="${FH.HTML.escapeHtml(FH.t('Menu.Launcher.Rename'))}"></span>
+				<span class="btn btn-slim btn-delete icon launcher-delete" title="${FH.HTML.escapeHtml(FH.t('Menu.Launcher.DeleteGroup'))}"></span>` : ''}</span>
+			</div>`);
 
 			html.push('<div class="launcher-items">');
 
@@ -2029,7 +2017,7 @@ let _menu_launcher = {
 
 				html.push(`<div class="launcher-row" data-id="${row.id}">
 					<span class="launcher-item clickable${btn.hasClass('hud-btn-red') ? ' disabled' : ''}">
-						<span class="launcher-icon"></span>
+						<span class="launcher-icon${q === '' ? ' draggable' : ''}"></span>
 						<span class="title wsnw">${row.title}</span>
 						${showCounter ? `<span class="hammer-counter launcher-count" style="background-color: ${counter.css('background-color')}; box-shadow: ${counter.css('box-shadow')}">${counter.text()}</span>` : ''}
 					</span>
@@ -2043,13 +2031,6 @@ let _menu_launcher = {
 
 		if (q !== '' && found === 0) {
 			html.push(`<p>${FH.t('Menu.Launcher.NoResults')}</p>`);
-		}
-
-		if (editing) {
-			html.push(`<div class="btn-group launcher-actions">
-				<button class="btn launcher-add">${FH.t('Menu.Launcher.AddGroup')}</button>
-				<button class="btn launcher-reset">${FH.t('Menu.Launcher.Reset')}</button>
-			</div>`);
 		}
 
 		list.find('.launcher-info').tooltip('destroy');
@@ -2073,17 +2054,18 @@ let _menu_launcher = {
 				});
 		});
 
-		if (editing) {
+		if (q === '') {
 			list.find('.launcher-items').sortable({
 				connectWith: '#menu-launcher .launcher-items',
 				items: '.launcher-row',
+				handle: '.launcher-icon',
 				placeholder: 'launcher-drop',
 				stop: _menu_launcher.Save
 			});
 
 			list.find('.launcher-groups').sortable({
 				items: '.launcher-group',
-				handle: '.launcher-grip',
+				handle: '.launcher-head .launcher-grip',
 				axis: 'y',
 				placeholder: 'launcher-drop',
 				stop: _menu_launcher.Save
@@ -2096,13 +2078,7 @@ let _menu_launcher = {
 
 	OutsideClick: (e) => {
 		if (!$(e.target).closest('#menu-launcher, #launcher-Btn').length) {
-			_menu_launcher.Close();
-		}
-	},
-
-
-	KeyDown: (e) => {
-		if (e.key === 'Escape') {
+			$('#menu-launcher .launcher-name').trigger('blur');
 			_menu_launcher.Close();
 		}
 	},
@@ -2112,7 +2088,6 @@ let _menu_launcher = {
 		$('#menu-launcher .launcher-info').tooltip('destroy');
 		$('#menu-launcher').remove();
 		document.removeEventListener('mousedown', _menu_launcher.OutsideClick, true);
-		document.removeEventListener('keydown', _menu_launcher.KeyDown, true);
 		$(window).off('resize.launcher');
 	},
 };

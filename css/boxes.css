@@ -1228,51 +1228,19 @@ hammerBar */
 	border-left-width: 0;
 }
 
-/*******************************************************************************/
-
-.game-cursor,
-.game-cursor option,
-.window-minimize,
-.window-settings,
-.window-box,
-.window-close,
-.window-head:not(span),
-.forgehammer-overlay,
-.button-own,
-.window-box,
-.cursor-default,
-.button--lg,
-.custom-option,
-.hud-btn, label:hover, 
-a {
+.game-cursor, .game-cursor option, .window-minimize, .window-settings, .window-box, .window-close, .window-head:not(span), .forgehammer-overlay, .button-own,
+.window-box, .cursor-default, .button--lg, .custom-option, .hud-btn, label:hover, a {
 	cursor: url('../images/cursor_default.cur'), auto !important;
 }
 
-.game-cursor:hover,
-.game-cursor option:hover,
-.window-minimize:hover,
-.window-settings:hover,
-.window-map:hover,
-.window-close:hover,
-.window-head:not(span):hover,
-.button-own:hover,
-.button--lg:hover,
-.hud-btn:hover,
-.hud-btn-toggle:hover,
-a:hover, input[type="radio"], .clickable {
-	cursor: url('../images/cursor_hover.cur'), auto !important;
+.game-cursor:hover, .game-cursor option:hover, .window-minimize:hover, .window-settings:hover, .window-map:hover, .window-close:hover, .window-head:not(span):hover,
+.button-own:hover, .button--lg:hover, .hud-btn:hover, .hud-btn-toggle:hover, a:hover, input[type="radio"], .clickable, .clickable span {
+	cursor: url('../images/cursor_hover.cur'), pointer !important;
 }
-
-/*******************************************************************************/
 
 .OwnPartBoxBackground .outerArrow:before,
 .OwnPartBoxBackground .outerArrow span.arrow,
-.window-minimize,
-.window-ask,
-.window-settings,
-.window-speaker,
-.window-close,
-.window-popout {
+.window-minimize, .window-ask, .window-settings, .window-speaker, .window-close, .window-popout {
 	background-image: url('../images/hud/box-sprite.png'), url('../images/hud/box-sprite.png');
 }
 
@@ -2381,27 +2349,8 @@ input[type="range"]::-webkit-slider-thumb {
 	height: auto;
 }
 
-#menu-launcher .window-edit {
-	background-image: var(--window-head-edit-icon, url('../images/hud/edit.png')), var(--window-head-btn-bg);
-	background-size: 12px, 240px, auto;
-	background-repeat: no-repeat;
-	background-position: center, 100px center, 0 0;
-}
-
-#menu-launcher.editing .window-edit {
-	filter: brightness(160%);
-}
-
-#menu-launcher.editing .launcher-find, #menu-launcher.editing .launcher-info, #menu-launcher.editing .launcher-favorite, #menu-launcher.editing .launcher-count {
-	display: none;
-}
-
-#menu-launcher.editing .launcher-list {
-	padding-top: 4px;
-}
-
-#menu-launcher.editing .launcher-items {
-	min-height: 24px;
+#menu-launcher .launcher-items {
+	min-height: 10px;
 }
 
 #menu-launcher .launcher-drop {
@@ -2412,16 +2361,8 @@ input[type="range"]::-webkit-slider-thumb {
 	box-sizing: border-box;
 }
 
-#menu-launcher.editing .launcher-groups > .launcher-drop {
+#menu-launcher .launcher-groups > .launcher-drop {
 	height: 60px;
-}
-
-#menu-launcher.editing .launcher-head {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	height: 28px;
-	padding: 0 6px;
 }
 
 #menu-launcher .launcher-grip {
@@ -2430,6 +2371,27 @@ input[type="range"]::-webkit-slider-thumb {
 	height: 14px;
 	background-image: radial-gradient(var(--text-medium) 1.2px, transparent 1.4px);
 	background-size: 4px 4px;
+	opacity: 0;
+}
+
+#menu-launcher .launcher-grip.clickable,
+#menu-launcher .launcher-icon.draggable:hover {
+	cursor: url('../images/cursor_drag.cur'), grab !important;
+}
+
+#menu-launcher .launcher-head:hover .launcher-grip.clickable,
+#menu-launcher .launcher-head:hover .btn {
+	opacity: 1;
+}
+
+#menu-launcher .launcher-icon.draggable:hover {
+	box-sizing: border-box;
+	padding: 4px 7px;
+	background: radial-gradient(var(--text-medium) 1.2px, transparent 1.4px) 0 0 / 4px 4px content-box !important;
+}
+
+#menu-launcher .launcher-icon.draggable:hover img {
+	display: none;
 }
 
 #menu-launcher .launcher-name {
@@ -2438,18 +2400,13 @@ input[type="range"]::-webkit-slider-thumb {
 	font-weight: 600;
 }
 
-#menu-launcher .launcher-delete {
+#menu-launcher .launcher-head .btn {
 	flex: none;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
 	margin: 0;
-}
-
-#menu-launcher .launcher-actions {
-	display: flex;
-	padding: 8px 6px;
-}
-
-#menu-launcher .launcher-actions .btn {
-	flex: 1;
+	opacity: 0;
 }
 
 #menu-launcher .launcher-info {
@@ -2476,14 +2433,16 @@ input[type="range"]::-webkit-slider-thumb {
 
 #menu-launcher .launcher-list {
 	flex: 1;
-	overflow-y: auto;
+	overflow: hidden auto;
 }
 
 #menu-launcher .launcher-head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	height: 26px;
-	padding: 0 10px;
+	padding: 0 4px;
 	font-weight: 600;
-	line-height: 26px;
 	background: var(--bg-dark);
 }
 
@@ -2536,6 +2495,10 @@ input[type="range"]::-webkit-slider-thumb {
 	text-overflow: ellipsis;
 }
 
+#menu-launcher .launcher-head .title {
+	flex: 1;
+}
+
 #menu-launcher .launcher-count {
 	margin-left: auto;
 	padding: 1px 4px;
@@ -2547,15 +2510,23 @@ input[type="range"]::-webkit-slider-thumb {
 	justify-content: center;
 	width: 26px;
 	opacity: 0.6;
+	transition: all 0.2s ease-in-out;
+	transform-origin: center 66%;
 }
 
 #menu-launcher .launcher-favorite:hover {
 	opacity: 1;
+	transform: scale(1.5);
+	color: var(--text-highlight);
 }
 
 #menu-launcher .launcher-favorite.active {
 	color: var(--text-highlight);
-	font-size: 130%;
+	transform: scale(1.5);
+	opacity: 0.8;
+}
+#menu-launcher .launcher-favorite.active:hover {
+	transform: scale(1);
 }
 
 .menu-placeholder {
