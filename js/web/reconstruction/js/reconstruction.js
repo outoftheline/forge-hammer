@@ -210,7 +210,14 @@ let reconstruction = {
 				dragdrop: true,
 				minimize: true,
 				resize: true,
-			    active_maps: "reconstruction"
+			    active_maps: "reconstruction",
+				popout: {w: 500, h: 600},
+				settings: () => {
+					$('#ReconstructionListSettingsBox').html(`<label><input type="checkbox" class="auto-open" ${Settings.GetSetting('ShowReconstructionList') ? 'checked' : ''} /> ${FH.t('Boxes.Settings.Autostart')}</label>`);
+					$('#ReconstructionListSettingsBox .auto-open').on('change', function(){
+						Settings.SetSetting('ShowReconstructionList', this.checked);
+					});
+				}
 			});
         } else {
             FH.HTML.CloseOpenBox('ReconstructionList');
