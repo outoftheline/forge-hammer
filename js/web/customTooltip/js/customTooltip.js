@@ -694,7 +694,7 @@ let Tooltips = {
                     }
                     if (product.type == "genericReward") {
                         let rewBA=Tooltips.genericEval(minLookup[product.reward.id])
-                        let rewMax=Tooltips.genericEval(maxLookup[maxProductions?.[oIndex]?.products?.[pIndex]?.reward?.id])
+                        let rewMax=Tooltips.genericEval(maxLookup[chainMax?.config?.bonuses?.[i]?.productions?.[pIndex]?.reward?.id] ?? minLookup[product.reward.id])
                         
                         prods+=`<tr><td class="isGeneric">${b.level + "x" + srcLinks.icons(chain.chainId)} ► ${rewBA.icon + range(rewBA.amount,rewMax.amount) + rewBA.fragment + longSpan(rewBA.name)}</td></tr>`
                     }
