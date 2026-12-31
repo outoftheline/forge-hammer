@@ -168,7 +168,7 @@
 }
 
 #shopAssist .shopAmount {
-	width: 50px;
+	width: 40px;
 	text-align: right;
 }
 
@@ -176,14 +176,47 @@
 	color: var(--text-highlight);
 }
 
-#shopAssist .shopFavourite,
+#shopAssist .shopFavourite {
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+	padding: 1px;
+	border-radius: 3px;
+	user-select: none;
+}
+
+#shopAssist tr:not(.isShopFavourite) .shopFavourite:not(:hover) img {
+	filter: grayscale(1);
+	opacity: 0.5;
+}
+
+#shopAssist .shopFavourite:hover::after,
+#shopAssist .isShopFavourite .shopFavourite::after {
+	content: '✓';
+	position: absolute;
+	right: -4px;
+	bottom: -4px;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	font-size: 8px;
+	line-height: 11px;
+	text-align: center;
+	color: var(--white);
+	background: var(--success);
+	pointer-events: none;
+}
+
+#shopAssist .isShopFavourite .shopFavourite:hover::after {
+	content: '✕';
+	background: var(--danger-red);
+}
+
 #shopAssist .shopAlert,
 #shopAssist .shopHide {
 	opacity: 0.4;
 }
 
-#shopAssist .shopFavourite:hover,
-#shopAssist .isShopFavourite .shopFavourite,
 #shopAssist .shopAlert:hover,
 #shopAssist .shopAlert.alertActive,
 #shopAssist .shopHide:hover,

@@ -739,7 +739,7 @@ let shopAssist = {
 			let canBuy = true;
 			for (let [res, amount] of Object.entries(slot.baseCost?.resources||{})) {
 				let cost = Math.ceil(amount*(1-(slot.discount||0)))
-				if (FH.RessourceStock[res] > cost) continue
+				if (FH.RessourceStock[res] >= cost) continue;
 				canBuy = false;
 				break;
 			}
