@@ -9,6 +9,8 @@ FH.proxy.addHandler('GuildRaidsService', 'getMemberActivityOverview', (data, pos
 });
 
 FH.proxy.addHandler('GuildRaidsService', 'getState', (data, postData) => {
+	QiProgress.SetChampionship(data.responseData.championship);
+
 	QiProgress.GlobalRankingTimeout = setTimeout(()=>{
 		if (data.responseData.__class__ == 'GuildRaidsRunningState') 
 			QiProgress.CurrentQISeason = data.responseData.endsAt;
@@ -22,6 +24,14 @@ FH.proxy.addHandler('GuildRaidsService', 'getState', (data, postData) => {
 			QiProgress.curDateEndFilter = moment.unix(QiProgress.CurrentQISeason).format('YYYYMMDD')
 		}
 	},500)
+});
+
+// global ranking: the first page, then the pages the player turns to
+FH.proxy.addHandler('RankingService', 'searchRanking', (data, postData) => {
+	QiProgress.HandleRanking(data.responseData, true);
+});
+FH.proxy.addHandler('RankingService', 'getRanking', (data, postData) => {
+	QiProgress.HandleRanking(data.responseData);
 });
 
 FH.proxy.addHandler('GuildRaidsMapService', 'getOverview', (data, postData) => {
@@ -188,6 +198,9 @@ let QiProgress = {
 			snapshots: '&[player_id+qiround+time],[qiround+player_id], [date+player_id], qiround',
 			history: '&qiround'
 		});
+		QiProgress.db.version(2).stores({
+			guildRanking: '[championship+time], championship'
+		});
 
 		LegacyDB.attach(QiProgress.db);
 
@@ -196,21 +209,9 @@ let QiProgress = {
 
 
 	ShowProgressList: () => {
-		if ($('#QiProgressList').length === 0) {
+		QiProgress.CreateBox();
+		QiProgress.OpenTab('members');
 
-			FH.HTML.Box({
-				id: 'QiProgressList',
-				title: FH.t('Boxes.QiProgress.Title'),
-				auto_close: true,
-				dragdrop: true,
-				minimize: true,
-				resize: true,
-				settings: QiProgress.ShowSettings,
-			    active_maps:"guild_raids"
-			});
-			FH.HTML.AddCssFile('qiprogress');
-		}
-			
 		if (Settings.GetSetting('ShowQIPlayerInfo') == false) {
 			$('#QiProgressList').css({'display': 'none'})
 		}
@@ -385,7 +386,7 @@ let QiProgress = {
 			let time = duration.humanize();
 
 			$('.time-diff').text(
-				FH.helper.str.Replacer(FH.t('Boxes.QiProgress.LastSnapshot'), { time: time })
+				FH.helper.str.Replacer(FH.t('Boxes.GuildFights.LastSnapshot'), { time: time })
 			);
 		}
 	},
@@ -502,8 +503,8 @@ let QiProgress = {
 			h.push(`<div class="datetimepicker"><button id="qiLogDatepicker" class="btn">${QiProgress.formatRange()}</button></div>
 				<table id="QiProgressLogTable" class="foe-table qilog"><thead>
 				<tr class="sorter-header">
-				<th class="is-number" data-type="qi-log-group">${FH.t('Boxes.QiProgress.Date')}</th>
-				<th class="case-sensitive" data-type="qi-log-group">${FH.t('Boxes.QiProgress.Player')}</th>
+				<th class="is-number" data-type="qi-log-group">${FH.t('Boxes.GuildFights.Date')}</th>
+				<th class="case-sensitive" data-type="qi-log-group">${FH.t('Boxes.GuildFights.Player')}</th>
 				<th class="is-number text-center" data-type="qi-log-group">${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Actions'))}</th>
 				<th class="is-number text-center" data-type="qi-log-group">${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Progress'))}</th>
 				</tr>
@@ -519,6 +520,9 @@ let QiProgress = {
 			});
 
 			h.push(`</tbody></table>`);
+		}
+		else if (content === "guild") {
+			h.push(QiProgress.BuildGuildLog(d.guild_id));
 		}
 
 		$('#QiProgressPlayerDetailsBody').html(h.join('')).promise().done(function () {
@@ -620,7 +624,7 @@ let QiProgress = {
 
 			if (qiRound === QiProgress.CurrentQISeason) {
 				h.push(`<div id="qiLogFilter" style="float:right">
-					<button id="qi_filterProgressList" title="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.ProgressFilterDesc'))}" class="btn btn-mid" disabled>&#8593;</button>
+					<button id="qi_filterProgressList" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildFights.ProgressFilterDesc'))}" class="btn btn-mid" disabled>&#8593;</button>
 					</div>`);
 			}
 			h.push(`</div>`);
@@ -628,7 +632,7 @@ let QiProgress = {
 
 		h.push(`<div id="qiContentWrapper"></div>`);
 
-		$('#QiProgressListBody').html(h.join('')).promise().done(function () {
+		$('#QiProgressMembers').html(h.join('')).promise().done(function () {
 
 			$('.btn-set-week').off().on('click', function () {
 				QiProgress.HistoryView = true;
@@ -643,9 +647,9 @@ let QiProgress = {
 				QiProgress.HistoryView = true;
 				let week = parseInt($(this).val());
 
-				if (!QiProgress.AllRounds.includes(week) || week === QiProgress.CurrentQISeason) { return}
+				if (!QiProgress.AllRounds.includes(week)) return;
 
-				QiProgress.BuildPlayerContent(week);
+				QiProgress.BuildProgressList(week);
 			});
 
 			$('button#qi_showLog').off('click').on('click', function () {
@@ -662,10 +666,19 @@ let QiProgress = {
 
 	ShowSettings: () => {
 		let c = [];
-		c.push(`<p>${FH.t('Boxes.General.Export')}: <span class="btn-group"><button class="btn" onclick="FH.HTML.ExportTable($('#QiProgressTable'),'csv','QI')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportCSV'))}">CSV</button>`);
-		c.push(`<button class="btn" onclick="FH.HTML.ExportTable($('#QiProgressTable'),'json','QI')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportJSON'))}">JSON</button></span></p>`);
+		c.push(`<p>${FH.t('Boxes.General.Export')}: <span class="btn-group"><button class="btn" onclick="QiProgress.ExportList('csv')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportCSV'))}">CSV</button>`);
+		c.push(`<button class="btn" onclick="QiProgress.ExportList('json')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportJSON'))}">JSON</button></span></p>`);
 
 		$('#QiProgressListSettingsBox').html(c.join(''));
+	},
+
+
+	/**
+	 * Exports the list of the open tab
+	 */
+	ExportList: (format) => {
+		let isGuilds = $('#QiProgressGuilds').is(':visible');
+		FH.HTML.ExportTable($(isGuilds ? '#QiGuildsTable' : '#QiProgressTable'), format, isGuilds ? 'QI-Guilds' : 'QI-GuildMembers');
 	},
 
     /**
@@ -799,4 +812,743 @@ let QiProgress = {
    DeleteOldSnapshots: async (qiround) => {
        let deleteCount = await QiProgress.db.snapshots.where("qiround").notEqual(qiround).delete();
    },
+
+	// tabs and guild list
+
+	GuildList: {
+		round: null,
+		guilds: new Map(), // id => all known points of the guild up to the end of the round, oldest first
+	},
+
+
+	CreateBox: () => {
+		if ($('#QiProgressList').length > 0) return;
+
+		FH.HTML.Box({
+			id: 'QiProgressList',
+			title: FH.t('Boxes.QiProgress.Title'),
+			auto_close: true,
+			dragdrop: true,
+			minimize: true,
+			resize: true,
+			settings: QiProgress.ShowSettings,
+			active_maps: "guild_raids"
+		});
+		FH.HTML.AddCssFile('qiprogress');
+
+		$('#QiProgressListBody').html(`
+			<div class="tabs">
+				<ul class="horizontal dark-bg">
+					<li data-tab="members"><span>${FH.t('Boxes.QiProgress.TabMembers')}</span></li>
+					<li data-tab="guilds"><span>${FH.t('Boxes.QiProgress.TabGuilds')}</span></li>
+				</ul>
+			</div>
+			<div id="QiProgressMembers"></div>
+			<div id="QiProgressGuilds"></div>
+		`);
+
+		$('#QiProgressListBody')
+			.on('click', '[data-tab]', function () {
+				let tab = $(this).data('tab');
+				QiProgress.OpenTab(tab);
+
+				if (tab === 'members' && $('#QiProgressMembers').is(':empty')) QiProgress.ShowStoredMembers();
+				if (tab === 'guilds' && $('#QiProgressGuilds').is(':empty')) QiProgress.BuildGuildList();
+			})
+			.on('click', '#QiProgressGuilds [data-round]', function () {
+				QiProgress.BuildGuildList($(this).data('round'));
+			})
+			.on('change', '#QiProgressGuilds select', function () {
+				QiProgress.BuildGuildList(parseInt($(this).val()));
+			})
+			.on('click', '[data-action="stats"]', QiProgress.ShowStats)
+			.on('click', '[data-action="changed"]', function () {
+				$(this).toggleClass('btn-green');
+				$('#QiGuildsTable tbody tr:not(.new)').toggle(!$(this).hasClass('btn-green'));
+			})
+			.on('click', '#QiGuildsTable [data-guild]', function () {
+				QiProgress.ShowPlayerDetailsBox({ content: 'guild', guild_id: $(this).data('guild') });
+			});
+	},
+
+
+	OpenTab: (tab) => {
+		$('#QiProgressListBody [data-tab]').each(function () {
+			$(this).toggleClass('active', $(this).data('tab') === tab);
+		});
+		$('#QiProgressMembers').toggle(tab === 'members');
+		$('#QiProgressGuilds').toggle(tab === 'guilds');
+	},
+
+
+	/**
+	 * Member list from the stored data, for when the game hasn't sent the member activity yet
+	 */
+	ShowStoredMembers: async () => {
+		if (!QiProgress.NewAction && QiProgress.CurrentQISeason) {
+			let stored = await QiProgress.db.history.get(QiProgress.CurrentQISeason);
+			QiProgress.NewAction = stored?.participation ?? null;
+		}
+
+		if (!QiProgress.NewAction) {
+			$('#QiProgressMembers').html(`<p class="text-center">${FH.t('Boxes.QiProgress.NoMembers')}</p>`);
+			return;
+		}
+
+		// only HandleQiProgress may save, otherwise the same progress would be logged twice
+		QiProgress.HistoryView = true;
+		QiProgress.BuildProgressList(QiProgress.CurrentQISeason);
+	},
+
+
+	/**
+	 * Rounds with at least one snapshot, newest first. The break after a round still belongs to it
+	 */
+	GetStoredRounds: async () => {
+		let keys = await QiProgress.db.guildRanking.toCollection().primaryKeys(),
+			stored = new Map();
+
+		for (let [championship, time] of keys) {
+			let round = QiProgress.GetRounds(championship).findLast(r => r.start <= time);
+			if (round) stored.set(round.start, { ...round, championship });
+		}
+		return [...stored.values()].sort((a, b) => b.start - a.start);
+	},
+
+
+	BuildGuildList: async (start = null) => {
+		let rounds = await QiProgress.GetStoredRounds(),
+			index = Math.max(0, rounds.findIndex(r => r.start === start)),
+			round = rounds[index];
+
+		if (!round) {
+			$('#QiProgressGuilds').html(`<p class="text-center">${FH.t('Boxes.QiProgress.Stats.NoData')}</p>`);
+			return;
+		}
+
+		let { snapshots, guilds } = await QiProgress.LoadRanking(round.championship, round.next),
+			newest = QiProgress.NewestTime(snapshots),
+			isCurrent = moment().unix() < round.next,
+			changed = 0;
+
+		QiProgress.GuildList = { round, guilds };
+
+		let rows = [...guilds.values()]
+			.map(points => ({ points, guild: points[points.length - 1] }))
+			.sort((a, b) => a.guild.rank - b.guild.rank || b.guild.time - a.guild.time)
+			.map(({ points, guild }) => {
+				let previous = points[points.length - 2],
+					isNewest = guild.index === snapshots.length - 1,
+					gained = isCurrent && isNewest && previous ? guild.points - previous.points : 0,
+					rate = QiProgress.GetRate(guild, points),
+					stale = QiProgress.StaleText(guild, newest, isCurrent),
+					name = FH.HTML.escapeHtml(guild.name);
+
+				if (gained > 0) changed++;
+
+				return `<tr class="clickable ${gained > 0 ? 'new bg-green' : ''} ${guild.id === FH.Guild.ID ? 'mark-row' : ''}" data-guild="${guild.id}">
+					<td style="display:none">${guild.id}</td>
+					<td class="tdmin" data-number="${guild.rank}">${guild.rank}.</td>
+					<td class="tdmin">${guild.flag ? `<img src="${srcLinks.get('/shared/clanflags/' + guild.flag.toLowerCase() + '.jpg', true)}">` : ''}</td>
+					<td exportvalue="${name}">${name}${stale ? ` <small class="text-warning" title="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Stats.StaleDesc'))}">&#9888; ${isCurrent ? stale : FH.t('Boxes.QiProgress.Stats.Older').replace('__time__', stale)}</small>` : ''}</td>
+					<td class="text-center" data-number="${guild.points}">${FH.HTML.Format(guild.points)}${gained > 0 ? ` <small class="text-success">&#8593; ${FH.HTML.Format(gained)}</small>` : ''}</td>
+					<td class="text-center" data-number="${rate === null ? '' : Math.round(rate)}">${rate === null ? '&ndash;' : FH.HTML.Format(Math.round(rate))}</td>
+				</tr>`;
+			});
+
+		let switchButton = (target, label) => `<button class="btn btn-mid" ${target ? `data-round="${target.start}"` : 'disabled'}>${label}</button>`,
+			options = rounds.map(r => `<option value="${r.start}"${r === round ? ' selected' : ''}>${moment.unix(r.start).format(FH.t('Date'))} - ${moment.unix(r.end).format(FH.t('Date'))}</option>`);
+
+		$('#QiProgressGuilds').html(`
+			<div id="qi_guildswitch" class="dark-bg flex between">
+				<div>
+					${FH.t('Boxes.QiProgress.QiRound')} ${switchButton(rounds[index + 1], '&lt;')}
+					<select>${options.join('')}</select>
+					${switchButton(rounds[index - 1], '&gt;')}
+				</div>
+				<div>
+					<button class="btn btn-mid" data-action="stats">${FH.t('Boxes.QiProgress.Stats.Open')}</button>
+					${isCurrent ? `<button class="btn btn-mid" data-action="changed" title="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.ChangedGuilds'))}"${changed ? '' : ' disabled'}>&#8593; ${changed || ''}</button>` : ''}
+				</div>
+			</div>
+			<table id="QiGuildsTable" class="foe-table">
+				<thead class="sticky">
+					<tr>
+						<th style="display:none" data-export="Guild_ID"></th>
+						<th data-export="Rank"></th>
+						<th></th>
+						<th data-export="Guild">${FH.t('General.Guild')}</th>
+						<th class="text-center" data-export="Points">${FH.t('Boxes.QiProgress.Stats.Points')}</th>
+						<th class="text-center" data-export="PointsPerHour">${FH.t('Boxes.QiProgress.Stats.Rate')}</th>
+					</tr>
+				</thead>
+				<tbody>${rows.join('')}</tbody>
+			</table>
+		`);
+	},
+
+
+	/**
+	 * Daily log of a guild in the round shown in the list: the last known points of each day
+	 */
+	BuildGuildLog: (guildId) => {
+		let { round, guilds } = QiProgress.GuildList,
+			points = guilds.get(guildId),
+			days = [...new Map(points.map(p => [moment.unix(p.time).format('YYYYMMDD'), p])).values()];
+
+		let rows = days.map((day, i) => ({ ...day, gained: i > 0 ? day.points - days[i - 1].points : null }))
+			.filter(day => day.time >= round.start)
+			.reverse()
+			.map(day => `<tr>
+				<td class="is-number" data-number="${day.time}">${moment.unix(day.time).format(FH.t('Date'))}</td>
+				<td class="is-number text-center" data-number="${day.gained ?? 0}">${day.gained === null ? '&ndash;' : FH.HTML.Format(day.gained)}</td>
+				<td class="is-number text-center" data-number="${day.points}">${FH.HTML.Format(day.points)}</td>
+			</tr>`);
+
+		return `<div class="pname dark-bg text-center">${FH.HTML.escapeHtml(points[points.length - 1].name)}: ${moment.unix(round.start).format(FH.t('DateShort'))} - ${moment.unix(round.end).format(FH.t('Date'))}</div>
+			<p class="dark-bg" style="padding:5px;margin:0;">${FH.t('Boxes.QiProgress.GuildLogDisclaimer')}</p>
+			<table class="foe-table qilog">
+				<thead>
+					<tr class="sorter-header">
+						<th class="is-number" data-type="qi-guildlog-group">${FH.t('General.Date')}</th>
+						<th class="is-number text-center" data-type="qi-guildlog-group">${FH.t('Boxes.QiProgress.Gained')}</th>
+						<th class="is-number text-center" data-type="qi-guildlog-group">${FH.t('Boxes.QiProgress.Stats.Points')}</th>
+					</tr>
+				</thead>
+				<tbody class="qi-guildlog-group">${rows.join('')}</tbody>
+			</table>`;
+	},
+
+	// ranking chart
+
+	StatsConfig: {
+		roundLength: 14 * 86400,
+		roundDuration: 11 * 86400,
+		rounds: 6,
+		defaultGuilds: 5,
+		maxGuilds: 10,
+		staleAfter: 3600,
+		rateWindow: 86400,
+		ownColor: '#ffe7ba',
+		// the order keeps neighbouring lines apart for color-blind players
+		colors: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263', '#b0b0b0'],
+	},
+	Stats: {
+		chart: null,
+		view: 'championship',
+		snapshots: [],
+		offset: 0, // number of snapshots before the shown period
+		guilds: new Map(), // id => all known points of the guild, oldest first
+		drawn: [],
+		colors: {},
+		hidden: new Set(),
+	},
+
+
+	/**
+	 * End of the running championship. Stored, because the ranking can be opened before the game sends it again
+	 */
+	SetChampionship: (championship) => {
+		if (!championship?.endsAtTimestamp) return;
+		FH.Storage.setItem('QiProgress.ChampionshipEnd', championship.endsAtTimestamp);
+	},
+
+
+	GetChampionship: () => {
+		return parseInt(FH.Storage.getItem('QiProgress.ChampionshipEnd')) || null;
+	},
+
+
+	/**
+	 * Saves a page of the QI ranking. Pages opened within the same hour share a snapshot, unchanged points are saved too:
+	 * they show that the guild was checked
+	 */
+	HandleRanking: async (ranking, openBox = false) => {
+		let championship = QiProgress.GetChampionship(),
+			now = moment().unix();
+
+		if (ranking?.category?.value !== 'guild_raids' || !ranking.rankings?.length) return;
+		if (!championship || now > championship) return;
+
+		let time = moment().startOf('hour').unix(),
+			table = QiProgress.db.guildRanking;
+
+		await QiProgress.db.transaction('rw', table, async () => {
+			let snapshot = await table.get([championship, time]),
+				guilds = new Map((snapshot?.guilds ?? []).map(g => [g.id, g]));
+
+			for (let { clan, rank, points } of ranking.rankings) {
+				if (clan) guilds.set(clan.id, { id: clan.id, name: clan.name, flag: clan.flag, rank: rank, points: points || 0, time: now });
+			}
+
+			await table.put({ championship, time, guilds: [...guilds.values()] });
+		});
+
+		if (openBox && Settings.GetSetting('ShowQIPlayerInfo') != false) {
+			QiProgress.CreateBox();
+			QiProgress.OpenTab('guilds');
+		}
+		if ($('#QiProgressList').length > 0) QiProgress.BuildGuildList();
+		if ($('#QiStats').length > 0) QiProgress.BuildStats();
+	},
+
+
+	/**
+	 * Snapshots of a championship and the points of every guild in them
+	 */
+	LoadRanking: async (championship, until = Infinity) => {
+		let all = await QiProgress.db.guildRanking.where('championship').equals(championship).sortBy('time'),
+			snapshots = all.filter(s => s.time < until),
+			guilds = new Map();
+
+		snapshots.forEach((snapshot, index) => {
+			for (let guild of snapshot.guilds) {
+				if (!guilds.has(guild.id)) guilds.set(guild.id, []);
+				guilds.get(guild.id).push({ ...guild, index });
+			}
+		});
+		return { snapshots, guilds };
+	},
+
+
+	ShowStats: async () => {
+		if ($('#QiStats').length > 0) {
+			FH.HTML.CloseOpenBox('QiStats');
+			return;
+		}
+
+		FH.HTML.Box({
+			id: 'QiStats',
+			title: FH.t('Boxes.QiProgress.Stats.Title'),
+			auto_close: true,
+			dragdrop: true,
+			minimize: true,
+		});
+		FH.HTML.AddCssFile('stats');
+		FH.HTML.AddCssFile('qiprogress');
+
+		QiProgress.Stats.view = 'championship';
+		QiProgress.Stats.hidden.clear();
+
+		$('#QiStatsBody').html(`
+			<div class="tabs">
+				<ul class="horizontal dark-bg">
+					<li class="active" data-view="championship"><span>${FH.t('Boxes.QiProgress.Stats.Championship')}</span></li>
+					<li data-view="round"><span>${FH.t('Boxes.QiProgress.Stats.Round')}</span></li>
+				</ul>
+			</div>
+			<div id="QiStatsInfo" class="dark-bg p5 flex between"><span></span><button class="btn btn-slim" data-action="csv">CSV</button></div>
+			<div id="QiStatsChart"></div>
+			<div id="QiStatsTooltip" class="chartTooltip" style="display:none;"></div>
+			<div id="QiStatsFooter" class="dark-bg p5">
+				<div id="QiStatsPicker" style="display:none;">
+					<input type="text" placeholder="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Stats.Search'))}">
+					<div class="guilds"></div>
+				</div>
+				<div id="QiStatsLegend" class="chartLegend text-center"></div>
+			</div>
+		`);
+
+		$('#QiStats').on('click', '#QiStatsclose', () => {
+			QiProgress.Stats.chart?.destroy();
+			QiProgress.Stats.chart = null;
+		});
+
+		$('#QiStatsBody')
+			.on('click', '[data-view]', function () {
+				$(this).addClass('active').siblings().removeClass('active');
+				QiProgress.Stats.view = $(this).data('view');
+				QiProgress.BuildStats();
+			})
+			.on('click', '[data-action="csv"]', QiProgress.ExportStats)
+			.on('click', '[data-action="add"]', () => {
+				$('#QiStatsPicker').toggle();
+				$('#QiStatsPicker input').val('').trigger('input').trigger('focus');
+			})
+			.on('click', '[data-action="remove"]', function (e) {
+				e.stopPropagation();
+				QiProgress.SetAddedGuilds(QiProgress.GetAddedGuilds().filter(id => id !== $(this).closest('[data-guild]').data('guild')));
+			})
+			.on('click', '#QiStatsLegend [data-toggleall]', QiProgress.ToggleAllGuilds)
+			.on('click', '#QiStatsLegend [data-guild]', function () {
+				QiProgress.ToggleGuild($(this).data('guild'));
+			})
+			.on('click', '#QiStatsPicker [data-guild]', function () {
+				if (QiProgress.Stats.drawn.length >= QiProgress.StatsConfig.maxGuilds) return;
+				QiProgress.SetAddedGuilds([...QiProgress.GetAddedGuilds(), $(this).data('guild')]);
+			})
+			.on('input', '#QiStatsPicker input', QiProgress.BuildPicker)
+			.on('click', (e) => {
+				if (!$(e.target).closest('#QiStatsPicker, [data-action="add"]').length) $('#QiStatsPicker').hide();
+			});
+
+		await FH.helper.loadChartJS();
+		await QiProgress.BuildStats();
+	},
+
+
+	/**
+	 * Guilds the player added to the chart, they last for one championship
+	 */
+	GetAddedGuilds: () => {
+		let stored = JSON.parse(FH.Storage.getItem('QiProgress.StatsGuilds') || '{}');
+		return stored.championship === QiProgress.GetChampionship() ? stored.guilds : [];
+	},
+
+
+	SetAddedGuilds: (guilds) => {
+		FH.Storage.setItem('QiProgress.StatsGuilds', JSON.stringify({ championship: QiProgress.GetChampionship(), guilds: guilds }));
+		QiProgress.BuildStats();
+	},
+
+
+	ToggleGuild: (id) => {
+		let { hidden, chart, drawn } = QiProgress.Stats;
+
+		if (!hidden.delete(id)) hidden.add(id);
+		chart.getDatasetMeta(drawn.indexOf(id)).hidden = hidden.has(id);
+		chart.update();
+		QiProgress.BuildLegend();
+	},
+
+
+	ToggleAllGuilds: () => {
+		let { hidden, chart, drawn } = QiProgress.Stats,
+			hide = !drawn.every(id => hidden.has(id));
+
+		drawn.forEach((id, i) => {
+			hide ? hidden.add(id) : hidden.delete(id);
+			chart.getDatasetMeta(i).hidden = hide;
+		});
+		chart.update();
+		QiProgress.BuildLegend();
+	},
+
+
+	/**
+	 * The own guild with the 2 guilds before and after it. At the top of the ranking the list is filled from below
+	 */
+	GetDefaultGuilds: () => {
+		let { snapshots } = QiProgress.Stats,
+			count = QiProgress.StatsConfig.defaultGuilds,
+			snapshot = snapshots.findLast(s => s.guilds.some(g => g.id === FH.Guild.ID)) ?? snapshots[snapshots.length - 1],
+			own = snapshot.guilds.find(g => g.id === FH.Guild.ID),
+			first = Math.max(1, (own?.rank ?? 1) - Math.floor(count / 2));
+
+		return snapshot.guilds.filter(g => g.rank >= first && g.rank < first + count).map(g => g.id);
+	},
+
+
+	/**
+	 * Loads the snapshots of the championship and draws everything in the box again
+	 */
+	BuildStats: async () => {
+		let { Stats, StatsConfig } = QiProgress,
+			championship = QiProgress.GetChampionship(),
+			{ snapshots, guilds } = championship ? await QiProgress.LoadRanking(championship) : { snapshots: [], guilds: new Map() };
+
+		if ($('#QiStats').length === 0) return;
+
+		Stats.chart?.destroy();
+		Stats.chart = null;
+
+		Stats.snapshots = snapshots;
+		Stats.guilds = guilds;
+
+		$('#QiStatsInfo button').toggle(snapshots.length > 0);
+		$('#QiStatsFooter').toggle(snapshots.length > 0);
+		if (snapshots.length === 0) {
+			$('#QiStatsInfo span').text('');
+			$('#QiStatsChart').html(`<p class="text-center">${FH.t('Boxes.QiProgress.Stats.NoData')}</p>`);
+			return;
+		}
+
+		let rank = id => QiProgress.LastKnown(id).rank,
+			added = QiProgress.GetAddedGuilds().filter(id => Stats.guilds.has(id));
+		Stats.drawn = [...new Set([...QiProgress.GetDefaultGuilds(), ...added])].slice(0, StatsConfig.maxGuilds).sort((a, b) => rank(a) - rank(b));
+
+		// a guild keeps its color as long as it is drawn
+		Stats.colors = Object.fromEntries(Stats.drawn.filter(id => Stats.colors[id]).map(id => [id, Stats.colors[id]]));
+		for (let id of Stats.drawn) {
+			Stats.colors[id] ??= id === FH.Guild.ID ? StatsConfig.ownColor : StatsConfig.colors.find(c => !Object.values(Stats.colors).includes(c));
+		}
+
+		let newest = QiProgress.NewestTime();
+		$('#QiStatsInfo span').text(`${FH.t('Boxes.QiProgress.Stats.LastSnapshot')}: ${FH.DateFormat.format(newest * 1000, 'dateTimeLong')} (${moment.unix(newest).fromNow()})`);
+
+		QiProgress.BuildChart(championship);
+		QiProgress.BuildLegend();
+		QiProgress.BuildPicker();
+	},
+
+
+	NewestTime: (snapshots = QiProgress.Stats.snapshots) => {
+		return Math.max(...snapshots[snapshots.length - 1].guilds.map(g => g.time));
+	},
+
+
+	/**
+	 * Newest points of a guild, up to a snapshot
+	 */
+	LastKnown: (id, index = Infinity) => {
+		return QiProgress.Stats.guilds.get(id)?.findLast(p => p.index <= index);
+	},
+
+
+	/**
+	 * Age of a guild's points, empty while they are as new as the rest
+	 */
+	StaleText: (point, reference, suffix = true) => {
+		if (reference - point.time <= QiProgress.StatsConfig.staleAfter) return '';
+		return suffix ? moment.unix(point.time).fromNow() : moment.duration(reference - point.time, 's').humanize();
+	},
+
+
+	/**
+	 * Start of every round, counted back from the end of the championship
+	 */
+	GetRounds: (championship) => {
+		let { rounds, roundLength, roundDuration } = QiProgress.StatsConfig;
+
+		return Array.from({ length: rounds }, (_, i) => {
+			let start = championship - (rounds - i) * roundLength;
+			return { number: i + 1, start: start, end: start + roundDuration, next: start + roundLength };
+		});
+	},
+
+
+	BuildChart: (championship) => {
+		let { Stats } = QiProgress,
+			rounds = QiProgress.GetRounds(championship),
+			current = rounds.findLast(r => r.start <= moment().unix()) ?? rounds[0],
+			visible = Stats.snapshots.filter(s => Stats.view !== 'round' || s.time >= current.start),
+			span = visible.length ? visible[visible.length - 1].time - visible[0].time : 0;
+
+		Stats.offset = Stats.snapshots.length - visible.length;
+
+		let datasets = Stats.drawn.map(id => {
+			let points = new Map(Stats.guilds.get(id).map(p => [p.index, p]));
+
+			return {
+				label: QiProgress.LastKnown(id).name,
+				guildId: id,
+				borderColor: Stats.colors[id],
+				backgroundColor: Stats.colors[id],
+				borderWidth: id === FH.Guild.ID ? 3 : 2,
+				hidden: Stats.hidden.has(id),
+				spanGaps: true,
+				// dashed where snapshots without this guild lie in between
+				segment: { borderDash: ctx => ctx.p0.skip || ctx.p1.skip ? [5, 4] : undefined },
+				// every dataset has an entry for each snapshot, the shared tooltip relies on the index
+				data: visible.map((snapshot, i) => {
+					let point = points.get(i + Stats.offset);
+					return { x: (point?.time ?? snapshot.time) * 1000, y: point?.points ?? null };
+				}),
+			};
+		});
+
+		let canvas = document.createElement('canvas');
+		canvas.width = 1050;
+		canvas.height = 450;
+		$('#QiStatsTooltip').hide();
+		$('#QiStatsChart').empty().append(canvas);
+
+		Chart.Tooltip.positioners.cursor = function (items, eventPosition) {
+			return eventPosition ?? Chart.Tooltip.positioners.average.call(this, items);
+		};
+
+		let roundMarks = {
+			id: 'qiRounds',
+			beforeDatasetsDraw: (chart) => {
+				let { ctx, chartArea, scales: { x } } = chart;
+
+				ctx.save();
+				ctx.strokeStyle = ctx.fillStyle = '#ffe7ba80';
+				ctx.font = '11px sans-serif';
+				ctx.setLineDash([2, 3]);
+				for (let round of rounds) {
+					if (round.end * 1000 < x.min || round.start * 1000 > x.max) continue;
+
+					let left = chartArea.left;
+					if (round.start * 1000 >= x.min) {
+						left = x.getPixelForValue(round.start * 1000);
+						ctx.beginPath();
+						ctx.moveTo(left, chartArea.top);
+						ctx.lineTo(left, chartArea.bottom);
+						ctx.stroke();
+					}
+					ctx.fillText(FH.t('Boxes.QiProgress.Stats.RoundNumber').replace('__number__', round.number), left + 4, chartArea.top + 10);
+				}
+				ctx.restore();
+			}
+		};
+
+		Stats.chart = new Chart(canvas, {
+			type: 'line',
+			data: { datasets: datasets },
+			options: {
+				animation: false,
+				color: '#ccc',
+				interaction: { mode: 'index', intersect: false },
+				pointRadius: 2,
+				pointHitRadius: 5,
+				scales: {
+					x: {
+						type: 'time',
+						time: {
+							unit: span > 3 * 86400 ? 'day' : 'hour',
+							displayFormats: { hour: 'dd, HH:mm', day: 'dd, DD.MM' }
+						},
+						ticks: { maxRotation: 45, color: '#ccc' }
+					},
+					y: { beginAtZero: false, ticks: { color: '#ccc' } }
+				},
+				plugins: {
+					legend: { display: false },
+					tooltip: {
+						enabled: false,
+						position: 'cursor',
+						external: ({ chart, tooltip }) => QiProgress.ShowStatsTooltip(chart, tooltip),
+					},
+					zoom: {
+						pan: { enabled: true, mode: 'x' },
+						zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+					},
+				},
+			},
+			plugins: [roundMarks]
+		});
+	},
+
+
+	BuildLegend: () => {
+		let { drawn, colors, hidden } = QiProgress.Stats,
+			newest = QiProgress.NewestTime(),
+			defaults = QiProgress.GetDefaultGuilds(),
+			isFull = drawn.length >= QiProgress.StatsConfig.maxGuilds;
+
+		let items = drawn.map(id => {
+			let guild = QiProgress.LastKnown(id),
+				stale = QiProgress.StaleText(guild, newest);
+
+			return `<div class="stats-legend-item clickable ${hidden.has(id) ? 'stats-legend-hidden' : ''}" data-guild="${id}">
+				<span class="stats-legend-swatch" style="background:${colors[id]}"></span>
+				<span class="stats-legend-label">${guild.rank}. ${FH.HTML.escapeHtml(guild.name)}</span>
+				${stale ? `<span class="text-warning" title="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Stats.StaleDesc'))}">&#9888; ${stale}</span>` : ''}
+				${defaults.includes(id) ? '' : `<span class="remove" data-action="remove" title="${FH.HTML.Tooltip(FH.t('Boxes.QiProgress.Stats.Remove'))}">&times;</span>`}
+			</div>`;
+		});
+
+		let title = isFull ? FH.t('Boxes.QiProgress.Stats.Full').replace('__count__', drawn.length) : '';
+		items.push(`<button class="btn btn-slim" data-action="add" title="${FH.HTML.Tooltip(title)}"${isFull ? ' disabled' : ''}>+ ${FH.t('Boxes.QiProgress.Stats.Add')}</button>`);
+
+		if (isFull) $('#QiStatsPicker').hide();
+		$('#QiStatsLegend').html(Stats.renderToggleAllLegendItem(drawn.every(id => hidden.has(id))) + items.join(''));
+	},
+
+
+	BuildPicker: () => {
+		let { guilds, drawn } = QiProgress.Stats,
+			newest = QiProgress.NewestTime(),
+			search = ($('#QiStatsPicker input').val() || '').trim().toLowerCase();
+
+		let rows = [...guilds.keys()]
+			.filter(id => !drawn.includes(id))
+			.map(id => QiProgress.LastKnown(id))
+			.filter(guild => guild.name.toLowerCase().includes(search))
+			.sort((a, b) => a.rank - b.rank)
+			.map(guild => `<tr class="clickable" data-guild="${guild.id}">
+				<td class="text-right">${guild.rank}.</td>
+				<td>${FH.HTML.escapeHtml(guild.name)}</td>
+				<td class="text-right">${FH.HTML.Format(guild.points)}</td>
+				<td class="text-warning">${QiProgress.StaleText(guild, newest)}</td>
+			</tr>`);
+
+		$('#QiStatsPicker .guilds').html(rows.length ? `<table class="foe-table">${rows.join('')}</table>` : `<p>${FH.t('Boxes.QiProgress.Stats.NotFound')}</p>`);
+	},
+
+
+	/**
+	 * Points per hour up to a known point, measured back to the one closest to rateWindow earlier
+	 */
+	GetRate: (point, points) => {
+		let target = point.time - QiProgress.StatsConfig.rateWindow,
+			earlier = points.filter(p => p.index < point.index);
+
+		if (!earlier.length) return null;
+
+		let reference = earlier.reduce((closest, p) => Math.abs(p.time - target) < Math.abs(closest.time - target) ? p : closest),
+			hours = (point.time - reference.time) / 3600;
+
+		return hours > 0 ? Math.max(0, point.points - reference.points) / hours : null;
+	},
+
+
+	ShowStatsTooltip: (chart, tooltip) => {
+		let el = document.getElementById('QiStatsTooltip');
+		if (!el) return;
+
+		if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+			el.style.display = 'none';
+			return;
+		}
+
+		let { drawn, colors, hidden, snapshots, offset } = QiProgress.Stats,
+			index = tooltip.dataPoints[0].dataIndex + offset,
+			time = Math.max(...snapshots[index].guilds.map(g => g.time)),
+			num = value => value === null ? '&ndash;' : Math.round(value).toLocaleString(FH.t('Local'));
+
+		let rows = drawn.filter(id => !hidden.has(id))
+			.map(id => QiProgress.LastKnown(id, index))
+			.filter(Boolean)
+			.sort((a, b) => b.points - a.points)
+			.map(guild => {
+				let next = snapshots[guild.index].guilds.find(g => g.rank === guild.rank + 1),
+					stale = QiProgress.StaleText(guild, time, false);
+
+				return `<tr${stale ? ' class="stale"' : ''}>
+					<td><span class="stats-tooltip-swatch" style="background:${colors[guild.id]}"></span> ${guild.rank}. ${FH.HTML.escapeHtml(guild.name)}</td>
+					<td class="text-right">${num(guild.points)}</td>
+					<td class="text-right">${num(next ? guild.points - next.points : null)}</td>
+					<td class="text-right">${num(QiProgress.GetRate(guild, QiProgress.Stats.guilds.get(guild.id)))}</td>
+					<td>${stale ? FH.t('Boxes.QiProgress.Stats.Older').replace('__time__', stale) : ''}</td>
+				</tr>`;
+			});
+
+		el.innerHTML = `<div class="stats-tooltip-title">${FH.DateFormat.format(time * 1000, 'dateTimeLong')}</div>
+			<table class="stats-tooltip-table">
+				<tr>
+					<th>${FH.t('General.Guild')}</th>
+					<th class="text-right">${FH.t('Boxes.QiProgress.Stats.Points')}</th>
+					<th class="text-right">${FH.t('Boxes.QiProgress.Stats.Ahead')}</th>
+					<th class="text-right">${FH.t('Boxes.QiProgress.Stats.Rate')}</th>
+					<th></th>
+				</tr>
+				${rows.join('')}
+			</table>`;
+
+		let boxRect = document.getElementById('QiStats').getBoundingClientRect(),
+			canvasRect = chart.canvas.getBoundingClientRect();
+
+		el.style.display = 'block';
+
+		let left = canvasRect.left - boxRect.left + tooltip.caretX + 16,
+			top = canvasRect.top - boxRect.top + tooltip.caretY + 16;
+
+		if (left + el.offsetWidth > boxRect.width) left -= el.offsetWidth + 32;
+		if (top + el.offsetHeight > boxRect.height) top -= el.offsetHeight + 32;
+
+		el.style.left = Math.max(0, left) + 'px';
+		el.style.top = Math.max(0, top) + 'px';
+	},
+
+
+	ExportStats: () => {
+		let series = QiProgress.Stats.chart.data.datasets.map(ds => ({
+			name: ds.label.replace(/"/g, '""'),
+			data: ds.data.filter(p => p.y !== null),
+		}));
+
+		Stats.exportCSV(series, `qi-guilds-${moment().format('YYYY-MM-DD')}.csv`);
+	},
 }

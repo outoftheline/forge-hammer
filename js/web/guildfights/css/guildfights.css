@@ -274,6 +274,15 @@
 	padding: 0 2px;
 }
 
+/* same height as a .progress bar, so each speed sits level with its bar */
+#LiveGuildFightingBody .fight-speed .speed-line {
+	display: block;
+	line-height: 12px;
+	border: 1px solid transparent;
+	font-size: 85%;
+	margin: 1px 0 0;
+}
+
 #LiveGuildFightingBody .smaller {
 	font-size: 8px;
 	bottom: 2px;
