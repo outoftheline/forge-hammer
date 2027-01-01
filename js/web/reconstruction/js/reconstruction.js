@@ -180,6 +180,7 @@ let reconstruction = {
         }
     },
     updateTable:()=>{
+        if (!reconstruction.rcIcons) return; // the list was never opened
         for (let [page,list] of Object.entries(reconstruction.pages)) {
             for (let i = 0;i<list.length;i++) {
                 $('.reconstructionLine[data-page_id="'+list[i]+'"] td:nth-child(3)').html(`<img src="${reconstruction.rcIcons[page]}">`+(Math.floor(i/4)+1))
@@ -202,8 +203,6 @@ let reconstruction = {
         }             
         
         if ( $('#ReconstructionList').length === 0 ) {
-			FH.HTML.AddCssFile('reconstruction');
-
 			FH.HTML.Box({
 				id: 'ReconstructionList',
 				title: FH.t('Boxes.ReconstructionList.Title'),
@@ -263,6 +262,7 @@ let reconstruction = {
     },
     
     addToHammerBar:()=>{
+        FH.HTML.AddCssFile('reconstruction');
         FH.HammerBar.setItem({
             id: 'ReconstructionListButton',
             maps: ['reconstruction'],
