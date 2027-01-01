@@ -70,6 +70,18 @@
   "Boxes.AllyList.Ally": "Allié",
   "Boxes.AllyList.Boosts": "bonus",
   "Boxes.AllyList.Building": "Bâtiment",
+  "Boxes.AllyList.FilterEmptyRooms": {
+    "s": "Cacher les bâtiments vides",
+    "r": "Hide empty buildings"
+  },
+  "Boxes.AllyList.FilterFragments": {
+    "s": "Cacher les fragments",
+    "r": "Hide fragments"
+  },
+  "Boxes.AllyList.FilterUnassigned": {
+    "s": "Cacher les alliés sans bâtiments",
+    "r": "Hide allies without building"
+  },
   "Boxes.AllyList.HideFragments": {
     "s": "Montrer les fragments",
     "r": "Show fragments"
@@ -80,6 +92,54 @@
     "r": "Hide Fragments"
   },
   "Boxes.AllyList.Title": "Aperçu des Alliés",
+  "Boxes.AllySkills.AllSkills": {
+    "s": "Toutes les compétences",
+    "r": "All skills"
+  },
+  "Boxes.AllySkills.EvolutionCost": {
+    "s": "Prochaine évolution",
+    "r": "Next evolution:"
+  },
+  "Boxes.AllySkills.NotOwned": {
+    "s": "Non détenu",
+    "r": "Not owned"
+  },
+  "Boxes.AllySkills.NotPlaced": {
+    "s": "Non placé",
+    "r": "Not placed"
+  },
+  "Boxes.AllySkills.PerAlly": {
+    "s": "Groupé",
+    "r": "Grouped"
+  },
+  "Boxes.AllySkills.PerAllyDesc": {
+    "s": "Une ligne par allié si vous en avez plusieurs. La liste affiche d'abord la rareté la plus élevée, puis le niveau le plus élevé.",
+    "r": "One row per ally if you have multiple ones. List shows the highest rarity, then the highest level"
+  },
+  "Boxes.AllySkills.PerCopy": {
+    "s": "en solo",
+    "r": "Single"
+  },
+  "Boxes.AllySkills.PerCopyDesc": {
+    "s": "Une ligne pour chaque exemplaire que vous possédez, chacun avec sa propre rareté et son propre niveau",
+    "r": "One row for every copy you own, each with its own rarity and level"
+  },
+  "Boxes.AllySkills.Rarity": {
+    "s": "Rareté",
+    "r": "Rarity"
+  },
+  "Boxes.AllySkills.ShowAll": {
+    "s": "Tous __count__ Alliés",
+    "r": "All __count__ allies"
+  },
+  "Boxes.AllySkills.TabSkills": {
+    "s": "Compétences",
+    "r": "Skills"
+  },
+  "Boxes.AllySkills.UnitAbility": {
+    "s": "Capacité de l'unité",
+    "r": "Unit ability"
+  },
   "Boxes.AuctionSettings.Add": "Ajouter",
   "Boxes.AuctionSettings.Bid": "Offre",
   "Boxes.AuctionSettings.Factor": "Facteur",
@@ -1149,6 +1209,10 @@
   "Boxes.GuildMemberStat.GuildPower": "Puissance de guilde",
   "Boxes.GuildMemberStat.GuildSupportBuildings": "Bâtiments de puissance de guilde",
   "Boxes.GuildMemberStat.GuildTreasuryNotification": "Visiter l'onglet Trésorerie dans le profil de la guilde pour mettre à jour les ressources de la trésorerie de votre guilde.",
+  "Boxes.GuildMemberStat.HideMessages": {
+    "s": "masquer les messages envoyés",
+    "r": "hide sent messages"
+  },
   "Boxes.GuildMemberStat.Inactivity": "Inactivité",
   "Boxes.GuildMemberStat.Instantly": "immédiatement",
   "Boxes.GuildMemberStat.LastUpdate": "dernière mise à jour",
@@ -1171,6 +1235,18 @@
   },
   "Boxes.GuildMemberStat.Rank": "Rang",
   "Boxes.GuildMemberStat.ResetMessageCounter": "remettre à zéro le compteur de message",
+  "Boxes.GuildMemberStat.ResultMode": {
+    "s": "Résultat EG/CBG/IQ",
+    "r": "GE/GBG/QI results"
+  },
+  "Boxes.GuildMemberStat.ResultModeAverage": {
+    "s": "moyenne des saisons terminées",
+    "r": "average of finished seasons"
+  },
+  "Boxes.GuildMemberStat.ResultModeLast": {
+    "s": "Dernière saison",
+    "r": "last season"
+  },
   "Boxes.GuildMemberStat.Search": "Rechercher",
   "Boxes.GuildMemberStat.ShowBattlesWon": "Afficher les batailles gagnées",
   "Boxes.GuildMemberStat.ShowDeletedMembers": "afficher les ex-membres",
@@ -1677,7 +1753,15 @@
   "Boxes.Productions.Headings.military": "Militaire",
   "Boxes.Productions.Headings.name": "Objet",
   "Boxes.Productions.Headings.number": "Nombre",
+  "Boxes.Productions.Headings.numberCurrent": {
+    "s": "Actuel",
+    "r": "Current"
+  },
   "Boxes.Productions.Headings.off_grid": "Spéciaux",
+  "Boxes.Productions.Headings.passive": {
+    "s": "Passif",
+    "r": "Passive"
+  },
   "Boxes.Productions.Headings.production": "Production",
   "Boxes.Productions.Headings.random_production": "Aléatoire",
   "Boxes.Productions.Headings.residential": "Résidentiel",
@@ -2354,6 +2438,10 @@
     "s": "Ignorer",
     "r": "Dismiss"
   },
+  "General.DisplaySettings": {
+    "s": "Afficher les réglages",
+    "r": "Display settings"
+  },
   "General.Efficiency": {
     "s": "Efficience",
     "r": "Efficiency"
@@ -2968,6 +3056,10 @@
   "Settings.ShowOwnPartOnAllGBs.Title": {
     "s": "Modifie la Calculatrice GM pour tous les GM",
     "r": "Updates the 'GB calculator' for all GBs"
+  },
+  "Settings.ShowOwnPartTotals.Desc": {
+    "s": "Afficher les coûts pour sa propre participation",
+    "r": "Show running costs of own FP"
   },
   "Settings.ShowPlayersMotivation.Desc": "Les activités de motivation doivent-elles être enregistrées via l'historique des événements ?<br><br><em>Recharger le jeu après les modifications</em>",
   "Settings.ShowPlayersMotivation.Title": "Activité PO/MO",

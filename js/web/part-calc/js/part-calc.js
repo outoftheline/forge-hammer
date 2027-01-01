@@ -950,14 +950,15 @@ let Parts = {
 		let medalsEnabled = (FH.Storage.getItem('OwnPartShowMedals') ?? 'true') === 'true';
 		let printsEnabled = (FH.Storage.getItem('OwnPartShowBP') ?? 'true') === 'true';
 		let minView = (FH.Storage.getItem('OwnPartMinView') ?? 'false') === 'true';
+		let showTotal = (FH.Storage.getItem('OwnPartTotals') ?? 'false') === 'true';
 
 		h.push(`<table id="OwnPartTable" class="foe-table text-smaller slim">
 			<thead>
 			<tr>
-				<th class="text-smaller">${FH.t('Boxes.OwnpartCalculator.Order')}</th>
+				<th></th>
 				<th class="text-center"><span class="forgepoints" title="${FH.HTML.Tooltip(FH.t('Boxes.OwnpartCalculator.Deposit'))}"></th>
 				<th class="text-center"><span class="forgepointsDone" title="${FH.t('Boxes.OwnpartCalculator.Done')}"></span></th>`);
-					if (printsEnabled) h.push(`<th class="text-center"><span class="blueprint" title="${FH.HTML.Tooltip(FH.t('Boxes.OwnpartCalculator.BPs'))}"></span></th>`);
+					if (printsEnabled) h.push(`<th class="text-center" style="width:31px"><span class="blueprint" title="${FH.HTML.Tooltip(FH.t('Boxes.OwnpartCalculator.BPs'))}"></span></th>`);
 					if (medalsEnabled) h.push(`<th class="text-center"><span class="medal" title="${FH.HTML.Tooltip(FH.t('Boxes.OwnpartCalculator.Meds'))}"></span></th>`);
 					if (!minView) h.push(`<th class="text-center"><span class="forgepoints" title="${FH.t('Boxes.OwnpartCalculator.Ext')}"></span></th>`);
 					if (!minView) h.push(`<th class="text-center"><span class="arcBonus" title="${FH.t('Boxes.OwnpartCalculator.Arc')}"></span></th>`);
@@ -968,7 +969,7 @@ let Parts = {
 		let IncludeStart = FH.Storage.getItem('OwnPartIncludeStart') != 'false';
 		let opt = (platz, gesamt)=>{
 			let ret = `<strong class="${PlayerID==FH.Player.ID ? "copy-fp clickable":""}" data-copy="${platz}">${FH.HTML.Format(platz)}</strong>`;
-			if (gesamt > platz) {
+			if (showTotal && gesamt > platz) {
 				ret += ` <small class="${IncludeStart || PlayerID!=FH.Player.ID ? "":"copy-fp clickable"}" data-copy="${gesamt}">(=${FH.HTML.Format(gesamt)})</small>`;
 			}
 			return ret;
@@ -1624,6 +1625,7 @@ let Parts = {
 					$Next = $Row.next('.pl-unlock-row'),
 					Stock = FH.RessourceStock || {},
 					Compare = Parts.PowerLevelingIsOwnGB,
+					GoodsList = [],
 					o = [];
 
 				if ($Next.length) {
@@ -1654,12 +1656,25 @@ let Parts = {
 
 				if (UnlockSums.Goods) {
 					for (let Good of Parts.GetEraGoods(EntityID)) {
-						o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Good.id), Good.name, UnlockSums.Goods.Base, Compare ? (Stock[Good.id] || 0) : undefined));
+						let GoodStock = Compare ? (Stock[Good.id] || 0) : undefined,
+							Missing = UnlockSums.Goods.Base - (GoodStock || 0);
+
+						o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Good.id), Good.name, UnlockSums.Goods.Base, GoodStock));
+						if (Missing > 0) GoodsList.push(FH.HTML.Format(Missing) + ' ' + Good.name);
 					}
+				}
+				if (GoodsList.length) {
+					o.push(`<span class="btn btn-slim button-powerlevel-copygoods">${FH.t('Boxes.PowerLeveling.' + (Compare ? 'CopyMissingGoods' : 'CopyGoods'))}</span>`);
 				}
 				o.push('</div></td></tr>');
 				$(this).addClass('btn-active');
 				$Row.after(o.join(''));
+				$Row.next('.pl-unlock-row').find('.button-powerlevel-copygoods').data('goods', GoodsList.join('\n'));
+			});
+
+			// copy missing goods (other player: all goods) of unlock costs
+			box.on('click', '.button-powerlevel-copygoods', function () {
+				FH.helper.str.copyToClipboardLegacy($(this).data('goods'));
 			});
 		}
 		else if (!event) {
@@ -2025,7 +2040,8 @@ let Parts = {
 	ShowCalculatorSettings: ()=> {
 		// load other calculators settings if selected
 		let useThisCalculator = JSON.parse(FH.Storage.getItem('ShowOwnPartOnAllGBs'))
-		if (!useThisCalculator && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID) {
+		if ((!useThisCalculator && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID && Parts.View !== 'partcalc')
+			|| (Parts.View === 'calculator' && FH.Main.CurrentGB.Entity.player_id !== FH.Player.ID)) {
 			Calculator.ShowCalculatorSettings();
 			return;	
 		}
@@ -2039,6 +2055,7 @@ let Parts = {
 			showMedals = FH.Storage.getItem('OwnPartShowMedals') || 'true',
 			showPrints = FH.Storage.getItem('OwnPartShowBP') || 'true',
 			minView = FH.Storage.getItem('OwnPartMinView') || 'false',
+			showTotal = FH.Storage.getItem('OwnPartTotals') || 'false',
 			autoOpen = FH.Storage.getItem('OwnPartAutoOpen') || 'false',
 			includeStart = FH.Storage.getItem('OwnPartIncludeStart') || 'true',
 			arcPerConversation = FH.Storage.getItem('OwnPartArcPerConversation') || 'false';
@@ -2074,16 +2091,18 @@ let Parts = {
 		c.push(nV('gold'));
 		c.push('</section>');
 
-		c.push(`<p class="bbd p5">
+		c.push(`<div class="bbd p5">
 				<input type="checkbox" id="autoOpen" class="autoOpen game-cursor" ${((autoOpen == 'true') ? 'checked' : '')}> <label for="autoOpen">${FH.t('Settings.ShowOwnPartAutoOpen.Desc')}</label><br>
-				<input type="checkbox" id="openonaliengb" class="openonaliengb game-cursor" ${((allGB == 'true') ? 'checked' : '')}> <label for="openonaliengb">${FH.t('Settings.ShowOwnPartOnAllGBs.Desc')}</label><br>
+				<input type="checkbox" id="arcPerConversation" class="arcPerConversation game-cursor" ${((arcPerConversation == 'true') ? 'checked' : '')}> <label for="arcPerConversation">${FH.t('Boxes.Calculator.ForderBonusPerConversation')}</label>
+				<input id="copyformatpergb" class="copyformatpergb game-cursor" ${(Parts.CopyFormatPerGB ? 'checked' : '')} type="checkbox"> <label for="copyformatpergb">${FH.t('Boxes.OwnpartCalculator.CopyFormatPerGB')}</label><hr/>
+				<b>${FH.t('General.DisplaySettings')}</b><br>
 				<input type="checkbox" id="showmedals" class="showmedals game-cursor" ${((showMedals == 'true') ? 'checked' : '')}> <label for="showmedals">${FH.t('Settings.ShowOwnPartMedals.Desc')}</label><br>
 				<input type="checkbox" id="showprints" class="showprints game-cursor" ${((showPrints == 'true') ? 'checked' : '')}> <label for="showprints">${FH.t('Settings.ShowOwnPartBP.Desc')}</label><br>
 				<input type="checkbox" id="minview" class="minview game-cursor" ${((minView == 'true') ? 'checked' : '')}> <label for="minview">${FH.t('Settings.ShowOwnPartMinView.Desc')}</label><br>
-				<input id="copyformatpergb" class="copyformatpergb game-cursor" ${(Parts.CopyFormatPerGB ? 'checked' : '')} type="checkbox"> <label for="copyformatpergb">${FH.t('Boxes.OwnpartCalculator.CopyFormatPerGB')}</label><br>
+				<input type="checkbox" id="showtotal" class="showtotal game-cursor" ${((showTotal == 'true') ? 'checked' : '')}> <label for="showtotal">${FH.t('Settings.ShowOwnPartTotals.Desc')}</label><br>
 				<input type="checkbox" id="includeStart" class="includeStart game-cursor" ${((includeStart == 'true') ? 'checked' : '')}> <label for="includeStart">${FH.t('Settings.ShowOwnPartIncludeStart.Desc')}</label><br>
-				<input type="checkbox" id="arcPerConversation" class="arcPerConversation game-cursor" ${((arcPerConversation == 'true') ? 'checked' : '')}> <label for="arcPerConversation">${FH.t('Boxes.Calculator.ForderBonusPerConversation')}</label>
-			</p>
+				<input type="checkbox" id="openonaliengb" class="openonaliengb game-cursor" ${((allGB == 'true') ? 'checked' : '')}> <label for="openonaliengb">${FH.t('Settings.ShowOwnPartOnAllGBs.Desc')}</label><br>
+			</div>
 			<button id="save-calculator-settings" class="btn saveSettings" onclick="Parts.SettingsSaveValues()">${FH.t('Boxes.Calculator.Settings.Save')}</button>`);
 
 		$('#OwnPartBoxSettingsBox').html(c.join(''));
@@ -2164,6 +2183,9 @@ let Parts = {
 		if ($("#minview").is(':not(:checked)'))
 			minView = false;
 		FH.Storage.setItem('OwnPartMinView',minView);
+
+		let showTotal = $("#showtotal").is(':checked');
+		FH.Storage.setItem('OwnPartTotals', showTotal);
 		
 		let autoOpen = true;
 		if ($("#autoOpen").is(':not(:checked)'))

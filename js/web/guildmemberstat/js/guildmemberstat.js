@@ -148,6 +148,8 @@ let GuildMemberStat = {
 		showBattlesWon: 0,
 		gexgbgDateFormat: 'week',
 		showZeroValues: 0,
+		hideMessages: 1,
+		resultMode: 'last',
 		lastupdate: 0
 	},
 	MemberDict: {},
@@ -937,12 +939,16 @@ let GuildMemberStat = {
 		GuildMemberStat.InitSettings();
 		GuildMemberStat.hasUpdateProgress = false;
 
+		let currentTime = FH.Main.round(+FH.Main.getCurrentDate() / 1000);
+		let showAverage = GuildMemberStat.Settings.resultMode === 'average';
+		let hideMessages = GuildMemberStat.Settings.hideMessages === 1;
+
 		// round ids (= end timestamps) of the last finished GEX/GBG/QI round
 		let LastRounds = await GuildMemberStat.GetLastFinishedRounds();
 
-		// " (01.01.2026 - 08.01.2026)" for the column tooltips, empty as long as there is no finished round
+		// " (01.01.2026 - 08.01.2026)" for the column tooltips, empty as long as there is no finished round or averages are shown
 		let RoundTimespan = (roundEnd, durationDays) => {
-			if (roundEnd === null || roundEnd === undefined) return '';
+			if (showAverage || roundEnd === null || roundEnd === undefined) return '';
 
 			let end = moment.unix(roundEnd);
 			let start = moment.unix(roundEnd).subtract(durationDays, 'd');
@@ -982,8 +988,11 @@ let GuildMemberStat = {
 			h.push(`<th class="is-number gms-tooltip tdmin" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.MemberActiviy'))}"><span class="activity"></span></th>`);
 		}
 
-		h.push(`<th class="is-number text-center gms-tooltip" data-type="gms-group"  title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildMessages'))}"><span class="messages"></span></th>
-			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GexParticipation') + RoundTimespan(LastRounds.gex, 7))}"><span class="gex"></span></th>
+		if (!hideMessages) {
+			h.push(`<th class="is-number text-center gms-tooltip" data-type="gms-group"  title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildMessages'))}"><span class="messages"></span></th>`);
+		}
+
+		h.push(`<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GexParticipation') + RoundTimespan(LastRounds.gex, 7))}"><span class="gex"></span></th>
 			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GbgParticipation') + RoundTimespan(LastRounds.gbg, 11))}"><span class="gbg"></span></th>
 			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.QiParticipation') + RoundTimespan(LastRounds.qi, 11))}"><span class="qi"></span></th>
 			<th class="is-number text-center gms-tooltip" data-type="gms-group" title="${FH.HTML.Tooltip(FH.t('Boxes.GuildMemberStat.GuildGoods'))}"><span class="goods"></span></th>
@@ -995,7 +1004,7 @@ let GuildMemberStat = {
 		let CurrentMember = await GuildMemberStat.db.player.orderBy('score').reverse().toArray();
 		let exportData = GuildMemberStat.ExportData = [];
 
-		exportData.push(['rank', 'member_id', 'member', 'points', 'eraID', 'eraName', 'guildgoods', 'activity_warnings', 'messages', 'gex_participation', 'gbg_participation', 'qi_participation', 'won_battles', 'guildmember', 'contribution_boost', 'contribution_boost_gold']);
+		exportData.push(['rank', 'member_id', 'member', 'points', 'eraID', 'eraName', 'guildgoods', 'activity_warnings', ...(hideMessages ? [] : ['messages']), 'gex_participation', 'gbg_participation', 'qi_participation', 'won_battles', 'guildmember', 'contribution_boost', 'contribution_boost_gold']);
 
 		if (CurrentMember === undefined) return;
 
@@ -1038,6 +1047,18 @@ let GuildMemberStat = {
 			try {
 				let qiHistory = await QiProgress.db.history.get(LastRounds.qi);
 				for (let entry of (qiHistory?.participation || [])) { QiLastRound[entry.player_id] = entry; }
+			} catch (e) { }
+		}
+
+		let QiFinishedRounds = {};
+		if (showAverage) {
+			try {
+				let qiHistory = await QiProgress.db.history.where('qiround').below(currentTime).toArray();
+				for (let season of qiHistory) {
+					for (let entry of (season.participation || [])) {
+						(QiFinishedRounds[entry.player_id] ??= []).push(entry);
+					}
+				}
 			} catch (e) { }
 		}
 
@@ -1122,7 +1143,26 @@ let GuildMemberStat = {
 				: '';
 
 			let stateClass = "normal";
-			if (forumActivityCount <= 5 && gbgFights === 0 && gexSolved === 0 && qiProgress === 0) { stateClass = "warning"; }
+			if (gbgFights === 0 && gexSolved === 0 && qiProgress === 0) { stateClass = "warning"; }
+
+			// displayed results: last finished round or average of all finished rounds
+			let gexValue = gexSolved,
+				gbgValue = gbgFights,
+				qiValue = qiProgress;
+
+			if (showAverage) {
+				let gexRounds = gexActivity.filter(row => row.gexweek < currentTime);
+				let gbgRounds = gbgActivity.filter(row => row.gbgid < currentTime);
+				let qiRounds = QiFinishedRounds[MemberID] || [];
+
+				gexValue = Math.round(gexRounds.reduce((sum, row) => sum + (row.solvedEncounters || 0), 0) / (gexRounds.length || 1));
+				gbgValue = Math.round(gbgRounds.reduce((sum, row) => sum + (row.battlesWon || 0) + (row.negotiationsWon || 0), 0) / (gbgRounds.length || 1));
+				qiValue = Math.round(qiRounds.reduce((sum, entry) => sum + (entry.progress || 0), 0) / (qiRounds.length || 1));
+
+				gexTooltip = gexRounds.length ? FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': gexRounds.length }) : '';
+				gbgTooltip = gbgRounds.length ? FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': gbgRounds.length }) : '';
+				qiTooltip = qiRounds.length ? FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': qiRounds.length }) : '';
+			}
 
 			if (stateClass === "warning" && ActWarnCount > 0) {
 				stateClass = "error";
@@ -1203,16 +1243,18 @@ let GuildMemberStat = {
 			if (GuildMemberStat.hasGuildMemberRights)
 				h.push(`<td class="is-number" data-number="${member['activity']}"><span class="activity activity_${member['activity']}"></span> ${ActWarnCount > 0 ? '<span class="warn">(' + ActWarnCount + ')</span>' : ''}</td>`);
 
-			h.push(`<td class="is-number text-center" data-number="${forumActivityCount}">${forumActivityCount}</td>
-				<td class="is-number text-center${gexTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${gexSolved}"${gexTooltip !== '' ? ' title="' + FH.HTML.Tooltip(gexTooltip) + '"' : ''}>${FH.HTML.Format(gexSolved)}</td>
-				<td class="is-number text-center${gbgTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${gbgFights}"${gbgTooltip !== '' ? ' title="' + FH.HTML.Tooltip(gbgTooltip) + '"' : ''}>${FH.HTML.Format(gbgFights)}</td>
-				<td class="is-number text-center${qiTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${qiProgress}"${qiTooltip !== '' ? ' title="' + FH.HTML.Tooltip(qiTooltip) + '"' : ''}>${FH.HTML.Format(qiProgress)}</td>
+			if (!hideMessages)
+				h.push(`<td class="is-number text-center" data-number="${forumActivityCount}">${forumActivityCount}</td>`);
+
+			h.push(`<td class="is-number text-center${gexTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${gexValue}"${gexTooltip !== '' ? ' title="' + FH.HTML.Tooltip(gexTooltip) + '"' : ''}>${FH.HTML.Format(gexValue)}</td>
+				<td class="is-number text-center${gbgTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${gbgValue}"${gbgTooltip !== '' ? ' title="' + FH.HTML.Tooltip(gbgTooltip) + '"' : ''}>${FH.HTML.Format(gbgValue)}</td>
+				<td class="is-number text-center${qiTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${qiValue}"${qiTooltip !== '' ? ' title="' + FH.HTML.Tooltip(qiTooltip) + '"' : ''}>${FH.HTML.Format(qiValue)}</td>
 				<td class="is-number text-center${guildGoodsTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${member['guildgoods']}"${guildGoodsTooltip !== '' ? ' title="' + FH.HTML.Tooltip(guildGoodsTooltip) + '"' : ''}>${guildBuildingsCount > 0 ? FH.HTML.Format(member['guildgoods']) : '-'}</td>
 				<td class="is-number text-center${contributionTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${contributionBoost ? contributionBoost.copper : -1}"${contributionTooltip !== '' ? ' title="' + FH.HTML.Tooltip(contributionTooltip) + '"' : ''}>${contributionBoost ? contributionBoost.copper + '%' : '-'}</td>
 				<td class="is-number text-center${contributionGoldTooltip !== '' ? ' gms-tooltip' : ''}" data-number="${contributionBoost ? contributionBoost.gold : -1}"${contributionGoldTooltip !== '' ? ' title="' + FH.HTML.Tooltip(contributionGoldTooltip) + '"' : ''}>${contributionBoost ? contributionBoost.gold + '%' + (contributionBoost.goldUncertain ? '*' : '') : '-'}</td>
 			</tr>`);
 
-			exportData.push([(rank - deletedCount), member['player_id'], member['name'], member['score'], Technologies.Eras[member['era']], FH.t('Eras.' + Technologies.Eras[member['era']]+'.short'), member['guildgoods'], ActWarnCount, forumActivityCount, gexSolved, gbgFights, qiProgress, member['won_battles'], deletedMember ? 0 : 1, contributionBoost ? contributionBoost.copper : '', contributionBoost ? contributionBoost.gold : '']);
+			exportData.push([(rank - deletedCount), member['player_id'], member['name'], member['score'], Technologies.Eras[member['era']], FH.t('Eras.' + Technologies.Eras[member['era']]+'.short'), member['guildgoods'], ActWarnCount, ...(hideMessages ? [] : [forumActivityCount]), gexValue, gbgValue, qiValue, member['won_battles'], deletedMember ? 0 : 1, contributionBoost ? contributionBoost.copper : '', contributionBoost ? contributionBoost.gold : '']);
 
 		}
 
@@ -1273,7 +1315,7 @@ let GuildMemberStat = {
 		let memberData = GuildMemberStat.Data.members.find(x => x.player_id == id);
 		let guildbuildings = Member.guildbuildings;
 
-		let geSum = 0, gexNumber = 0, gbgSum = 0, gbgNumber = 0, qiSum = 0, qiNumber = 0;
+		let geSum = 0, gexNumber = 0, gexSeasons = 0, gbgSum = 0, gbgNumber = 0, gbgSeasons = 0, qiSum = 0, qiNumber = 0, qiSeasons = 0;
 
 		FH.HTML.Box({
 			id: 'GuildMemberDetail'+id,
@@ -1361,10 +1403,13 @@ let GuildMemberStat = {
 					<td>${FH.HTML.Format(gex[i].solvedEncounters)}</td>
 					<td>${FH.HTML.Format(gex[i].trial||0)}</td>
 					</tr>`);
-				geSum += (gex[i].solvedEncounters||0);
+				if (gex[i].gexweek < currentTime) {
+					geSum += (gex[i].solvedEncounters||0);
+					gexSeasons++;
+				}
 			}
 			d.push('</tbody></table></div></div>');
-			gexNumber = Math.round((geSum)/(Member.gex?.length||1));
+			gexNumber = Math.round((geSum)/(gexSeasons||1));
 		}
 
 		
@@ -1395,10 +1440,12 @@ let GuildMemberStat = {
 					`<td>${FH.HTML.Format(gbg[i].battlesWon)}</td>` +
 					`<td>${FH.HTML.Format(gbg[i].negotiationsWon)}</td>` +
 					`</tr>`);
-				gbgSum += gbg[i].battlesWon;
-				gbgSum += gbg[i].negotiationsWon;
+				if (gbg[i].gbgid < currentTime) {
+					gbgSum += (gbg[i].battlesWon||0) + (gbg[i].negotiationsWon||0);
+					gbgSeasons++;
+				}
 			}
-			gbgNumber = Math.round((gbgSum)/(Member.gbg?.length||1));
+			gbgNumber = Math.round((gbgSum)/(gbgSeasons||1));
 			d.push('</tbody></table></div></div>');
 		}
 
@@ -1425,10 +1472,13 @@ let GuildMemberStat = {
 				<td>${memberParticipation.rank}</td>
 				<td>${FH.HTML.Format(memberParticipation.progress)}</td>
 				</tr>`);
-			qiSum += memberParticipation.progress;
+			if (season.qiround < currentTime) {
+				qiSum += (memberParticipation.progress||0);
+				qiSeasons++;
+			}
 			playedSeasons++;
 		}
-		qiNumber = Math.round((qiSum)/(playedSeasons||1));
+		qiNumber = Math.round((qiSum)/(qiSeasons||1));
 		qi.push('</tbody></table></div></div>');
 		if (playedSeasons > 0)
 			d.push(qi.join(''));
@@ -1523,9 +1573,9 @@ let GuildMemberStat = {
 
 		$('#GuildMemberDetail' + id + 'Body').append(d.join(''));
 
-		$('#GuildMemberDetail' + id + 'Body .summary .gex').text(gexNumber).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': Member.gex?.length||0 }));
-		$('#GuildMemberDetail' + id + 'Body .summary .gbg').text(FH.HTML.Format(gbgNumber)).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': Member.gbg?.length||0 }));
-		$('#GuildMemberDetail' + id + 'Body .summary .qi').text(FH.HTML.Format(qiNumber)).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': playedSeasons||0 }));
+		$('#GuildMemberDetail' + id + 'Body .summary .gex').text(gexNumber).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': gexSeasons }));
+		$('#GuildMemberDetail' + id + 'Body .summary .gbg').text(FH.HTML.Format(gbgNumber)).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': gbgSeasons }));
+		$('#GuildMemberDetail' + id + 'Body .summary .qi').text(FH.HTML.Format(qiNumber)).attr('data-original-title', FH.helper.str.Replacer(FH.t('Boxes.GuildMemberStat.MemberDetail.Average'), { 'seasons': qiSeasons }));
 		$('#GuildMemberDetail' + id + 'Body .summary .goods').text(FH.HTML.Format(totalGoods));
 
 		$('#GuildMemberDetail' + id + 'Body .fham-accordion-head').on('click', function () {
@@ -2352,6 +2402,8 @@ let GuildMemberStat = {
 		GuildMemberStat.Settings.showBattlesWon = (Settings.showBattlesWon !== undefined) ? Settings.showBattlesWon : GuildMemberStat.Settings.showBattlesWon;
 		GuildMemberStat.Settings.gexgbgDateFormat = (Settings.gexgbgDateFormat !== undefined) ? Settings.gexgbgDateFormat : GuildMemberStat.Settings.gexgbgDateFormat;
 		GuildMemberStat.Settings.showZeroValues = (Settings.showZeroValues !== undefined) ? Settings.showZeroValues : GuildMemberStat.Settings.showZeroValues;
+		GuildMemberStat.Settings.hideMessages = (Settings.hideMessages !== undefined) ? Settings.hideMessages : GuildMemberStat.Settings.hideMessages;
+		GuildMemberStat.Settings.resultMode = (Settings.resultMode !== undefined) ? Settings.resultMode : GuildMemberStat.Settings.resultMode;
 		GuildMemberStat.TreasuryGoodsData = (TreasuryGoods !== undefined) ? TreasuryGoods : {};
 
 	},
@@ -2361,24 +2413,33 @@ let GuildMemberStat = {
 		let c = [];
 		let Settings = GuildMemberStat.Settings;
 
-		c.push(`<p class="text-left"><input id="gmsAutoStartOnUpdate" name="autostartonupdate" value="1" type="checkbox" ${(Settings.autoStartOnUpdate === 1) ? ' checked="checked"' : ''} /> <label for="gmsAutoStartOnUpdate">${FH.t('Boxes.GuildMemberStat.AutoStartOnUpdate')}</label></p>`);
-		c.push(`<p class="text-left"><input id="gmsShowSearchbar" name="showsearchbar" value="1" type="checkbox" ${(Settings.showSearchbar === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowSearchbar">${FH.t('Boxes.GuildMemberStat.ShowSearchbar')}</label></p>`);
-		c.push(`<hr><p class="text-left"><span class="settingtitle">${FH.t('Boxes.GuildMemberStat.GuildMembers')}</span><input id="gmsShowDeletedMembers" name="showdeletedmembers" value="1" type="checkbox" ${(Settings.showDeletedMembers === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowDeletedMembers">${FH.t('Boxes.GuildMemberStat.ShowDeletedMembers')}</label></p>`);
-		c.push(`<p class="text-left"><input id="gmsShowBattlesWon" name="showbattleswon" value="1" type="checkbox" ${(Settings.showBattlesWon === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowBattlesWon">${FH.t('Boxes.GuildMemberStat.ShowBattlesWon')}</label></p>`);
-		c.push(`<p class="text-left"><input id="gmsShowZeroValues" name="showzerovalues" value="1" type="checkbox" ${(Settings.showZeroValues === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowZeroValues">${FH.t('Boxes.GuildMemberStat.ShowZeroValues')}</label></p>`);
-		c.push(`<p class="text-left">${FH.t('Boxes.GuildMemberStat.GexGbgDateFormat')} <select id="gmsGexGbgDateFormat" name="gexgbgdateformat">` +
-			`<option value="week" ${Settings.gexgbgDateFormat === 'week' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.CalendarWeek')}</option>` +
-			`<option value="date" ${Settings.gexgbgDateFormat === 'date' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.StartDate')}</option>` +
-			`<option value="enddate" ${Settings.gexgbgDateFormat === 'enddate' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.EndDate')}</option>` +
-			`</select></p>`);
-		c.push(`<p class="text-left">${FH.t('Boxes.GuildMemberStat.ResetMessageCounter')} ` +
-			`<select id="gmsResetMessageCounter" name="resetmessagecounter">`);
-			c.push(`<option value="0">${FH.t('Boxes.GuildMemberStat.ConfirmNo')}</option>`);
-			c.push(`<option value="reset">${FH.t('Boxes.GuildMemberStat.ConfirmYes')}</option>`);
-		c.push(`</select></p>`);
-		c.push(`<hr><button id="save-GuildMemberStat-settings" class="btn saveSettings" onclick="GuildMemberStat.SettingsSaveValues()">${FH.t('Boxes.Investment.Overview.SettingsSave')}</button>`);
-		c.push(`<hr><p class="text-left">${FH.t('Boxes.General.Export')}: <button class="btn" onclick="GuildMemberStat.ExportContent('${GuildMemberStat.CurrentStatGroup}','csv')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportCSV'))}">CSV</button>`);
-		c.push(`<button class="btn" onclick="GuildMemberStat.ExportContent('${GuildMemberStat.CurrentStatGroup}','json')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportJSON'))}">JSON</button></p>`);
+		c.push(`<p><input id="gmsAutoStartOnUpdate" name="autostartonupdate" value="1" type="checkbox" ${(Settings.autoStartOnUpdate === 1) ? ' checked="checked"' : ''} /> <label for="gmsAutoStartOnUpdate">${FH.t('Boxes.GuildMemberStat.AutoStartOnUpdate')}</label></p>
+		<p><input id="gmsShowSearchbar" name="showsearchbar" value="1" type="checkbox" ${(Settings.showSearchbar === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowSearchbar">${FH.t('Boxes.GuildMemberStat.ShowSearchbar')}</label></p>
+		<hr>
+		<p><span class="settingtitle">${FH.t('Boxes.GuildMemberStat.GuildMembers')}</span><input id="gmsShowDeletedMembers" name="showdeletedmembers" value="1" type="checkbox" ${(Settings.showDeletedMembers === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowDeletedMembers">${FH.t('Boxes.GuildMemberStat.ShowDeletedMembers')}</label></p>
+		<p><input id="gmsShowBattlesWon" name="showbattleswon" value="1" type="checkbox" ${(Settings.showBattlesWon === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowBattlesWon">${FH.t('Boxes.GuildMemberStat.ShowBattlesWon')}</label></p>
+		<p><input id="gmsShowZeroValues" name="showzerovalues" value="1" type="checkbox" ${(Settings.showZeroValues === 1) ? ' checked="checked"' : ''} /> <label for="gmsShowZeroValues">${FH.t('Boxes.GuildMemberStat.ShowZeroValues')}</label></p>
+		<p><input id="gmsHideMessages" name="hidemessages" value="1" type="checkbox" ${(Settings.hideMessages === 1) ? ' checked="checked"' : ''} /> <label for="gmsHideMessages">${FH.t('Boxes.GuildMemberStat.HideMessages')}</label></p>
+		<p>${FH.t('Boxes.GuildMemberStat.ResultMode')} 
+			<select id="gmsResultMode" name="resultmode">
+			<option value="last" ${Settings.resultMode === 'last' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.ResultModeLast')}</option>
+			<option value="average" ${Settings.resultMode === 'average' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.ResultModeAverage')}</option>
+		</select></p>`);
+		c.push(`<p>${FH.t('Boxes.GuildMemberStat.GexGbgDateFormat')} 
+			<select id="gmsGexGbgDateFormat" name="gexgbgdateformat">
+			<option value="week" ${Settings.gexgbgDateFormat === 'week' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.CalendarWeek')}</option>
+			<option value="date" ${Settings.gexgbgDateFormat === 'date' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.StartDate')}</option>
+			<option value="enddate" ${Settings.gexgbgDateFormat === 'enddate' ? ' selected="selected"' : ''}>${FH.t('Boxes.GuildMemberStat.EndDate')}</option>
+		</select></p>
+		<p>${FH.t('Boxes.GuildMemberStat.ResetMessageCounter')}
+			<select id="gmsResetMessageCounter" name="resetmessagecounter">
+			<option value="0">${FH.t('Boxes.GuildMemberStat.ConfirmNo')}</option>
+			<option value="reset">${FH.t('Boxes.GuildMemberStat.ConfirmYes')}</option>
+		</select></p>
+		<hr><button id="save-GuildMemberStat-settings" class="btn saveSettings" onclick="GuildMemberStat.SettingsSaveValues()">${FH.t('Boxes.Investment.Overview.SettingsSave')}</button>
+		<hr>
+		<p>${FH.t('Boxes.General.Export')}: <button class="btn" onclick="GuildMemberStat.ExportContent('${GuildMemberStat.CurrentStatGroup}','csv')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportCSV'))}">CSV</button>
+		<button class="btn" onclick="GuildMemberStat.ExportContent('${GuildMemberStat.CurrentStatGroup}','json')" title="${FH.HTML.Tooltip(FH.t('Boxes.General.ExportJSON'))}">JSON</button></p>`);
 
 		$('#GuildMemberStatSettingsBox').html(c.join(''));
 	},
@@ -2394,6 +2455,8 @@ let GuildMemberStat = {
 		GuildMemberStat.Settings.showBattlesWon = $("#gmsShowBattlesWon").is(':checked') ? 1 : 0;
 		GuildMemberStat.Settings.showZeroValues = $("#gmsShowZeroValues").is(':checked') ? 1 : 0;
 		GuildMemberStat.Settings.gexgbgDateFormat = $('#gmsGexGbgDateFormat').val() || 'week';
+		GuildMemberStat.Settings.hideMessages = $("#gmsHideMessages").is(':checked') ? 1 : 0;
+		GuildMemberStat.Settings.resultMode = $('#gmsResultMode').val() || 'last';
 
 		FH.Storage.setItem('GuildMemberStatSettings', JSON.stringify(GuildMemberStat.Settings));
 

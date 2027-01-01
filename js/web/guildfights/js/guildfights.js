@@ -122,7 +122,8 @@ let GuildFights = {
 	GBGHistoryView: false,
 	GBGRoundGuilds: null,
 	LogDatePicker: null,
-	CounterIntervals: [],
+	Counters: {},
+	CounterTimer: null,
 	curDateFilter: null,
 	curDateEndFilter: null,
 	curDetailViewFilter: null,
@@ -1345,9 +1346,7 @@ let GuildFights = {
 			}
 		}
 
-		// Both builders below start one interval per row - drop the previous
-		// batch first, otherwise every rebuild stacks another ~60 live timers.
-		GuildFights.ClearCounterIntervals();
+		GuildFights.ClearCounters();
 
 		nextup = GuildFights.BuildNextUpTab();
 		progress = GuildFights.BuildProgressTab();
@@ -1562,14 +1561,9 @@ let GuildFights = {
 			if (showCountdowns) {
 				let countDownDate = prov[x].lockedUntil,
 					color = GuildFights.SortedColors.find(e => e.id === prov[x].ownerId),
-					battleType = prov[x].isAttackBattleType ? 'BTattack' : 'BTdefence',
-					intervalID = setInterval(() => {
-						GuildFights.UpdateCounter(countDownDate, intervalID, prov[x].id);
-					}, 1000);
+					battleType = prov[x].isAttackBattleType ? 'BTattack' : 'BTdefence';
 
-				GuildFights.CounterIntervals.push(intervalID);
 
-				
 				// look for connecting province timers
 				let connectionSecured = false;
 				for (const link of ProvinceMap.ProvinceData()[prov[x].id].connections) {
@@ -1607,7 +1601,7 @@ let GuildFights = {
 					<b>${prov[x].title}</b> 
 					</td>`);
 
-				GuildFights.UpdateCounter(countDownDate, intervalID, prov[x].id);
+				GuildFights.StartCounter(countDownDate, prov[x].id);
 
 				if (GuildFights.showGuildColumn) 
 					nextup.push(`<td>${prov[x].owner}</td>`);
@@ -1662,12 +1656,7 @@ let GuildFights = {
 			if (province.lockedUntil === undefined) continue;
 
 			let countDownDate = province.lockedUntil,
-				color = GuildFights.SortedColors.find(x => x.id === province.ownerId),
-				intervalID = setInterval(() => {
-					GuildFights.UpdateCounter(countDownDate, intervalID, province.id);
-				}, 1000);
-
-			GuildFights.CounterIntervals.push(intervalID);
+				color = GuildFights.SortedColors.find(x => x.id === province.ownerId);
 
 			let slotWarning = (province.usedBuildingSlots||0) < province.totalBuildingSlots && province.totalBuildingSlots === 2 ? 'bg-red': ((province.usedBuildingSlots||0) < province.totalBuildingSlots ? 'bg-yellow' : '')
 
@@ -1677,7 +1666,7 @@ let GuildFights = {
 					<b>${province.title}</b> 
 				</td>`);
 
-			GuildFights.UpdateCounter(countDownDate, intervalID, province.id);
+			GuildFights.StartCounter(countDownDate, province.id);
 
 			let timeAt = FH.GameTime.moment(countDownDate).add(LiveFightSettings?.showServerTime ? - 60 * (GuildFights.serverOffset ?? 0) : 0 , "seconds");
 			content.push(`<td class="is-number" data-number="${timeAt.format('HHmmss')}"><span data-original-title="${timeAt.format('HH:mm:ss')}"><span id="counter-${province.id}"></span></span></td>`);
@@ -1895,38 +1884,42 @@ let GuildFights = {
 	},
 
 
-	// The tab builders start one countdown interval per row. Rebuilding a tab
-	// throws the old rows away, but the intervals kept running against detached
-	// DOM (UpdateCounter's .text() on an empty jQuery set is a silent no-op, so
-	// they never hit their own clear path). Each rebuild leaked ~60 timers plus
-	// the moment/province objects their closures held. Tear them down first.
-	ClearCounterIntervals: () => {
-		for (let id of GuildFights.CounterIntervals) clearInterval(id);
-		GuildFights.CounterIntervals = [];
+	ClearCounters: () => {
+		clearInterval(GuildFights.CounterTimer);
+		GuildFights.CounterTimer = null;
+		GuildFights.Counters = {};
 	},
 
 
-	UpdateCounter: (countDownDate, intervalID, id) => {
-		let idSpan = $(`#counter-${id}`),
-			removeIt = false;
+	// all countdowns share one ticker, which stops once the box is closed or no countdown is left
+	StartCounter: (countDownDate, id) => {
+		GuildFights.Counters[id] = countDownDate;
+		GuildFights.UpdateCounter(id);
 
-		if (countDownDate) {
-			let diff = FH.GameTime.diff(countDownDate);
+		if (GuildFights.CounterTimer) return;
 
-			if (diff <= 0) {
-				removeIt = true;
+		GuildFights.CounterTimer = setInterval(() => {
+			if ($('#LiveGuildFighting').length === 0 || $.isEmptyObject(GuildFights.Counters)) {
+				GuildFights.ClearCounters();
+				return;
 			}
-			else {
-				idSpan.text(moment.utc(diff).format('HH:mm:ss'));
-			}
+
+			for (let counterId in GuildFights.Counters)
+				GuildFights.UpdateCounter(counterId);
+		}, 1000);
+	},
+
+
+	UpdateCounter: (id) => {
+		let countDownDate = GuildFights.Counters[id],
+			idSpan = $(`#counter-${id}`),
+			diff = countDownDate ? FH.GameTime.diff(countDownDate) : 0;
+
+		if (diff > 0) {
+			idSpan.text(moment.utc(diff).format('HH:mm:ss'));
 		}
 		else {
-			removeIt = true;
-		}
-
-		if (removeIt) {
-			clearInterval(intervalID);
-			GuildFights.CounterIntervals = GuildFights.CounterIntervals.filter(i => i !== intervalID);
+			delete GuildFights.Counters[id];
 
 			idSpan.text('');
 			$(`#timer-${id}`).find('.time-static').html(`<strong class="text-success">!!</strong>`); // @ToDo: translate

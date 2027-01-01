@@ -1,5 +1,45 @@
 # Changelog
 
+## Version 1.16.0
+### Neu
+- **Menü**: Alle nicht aktiven Module werden in einem neuen Menüpunkt angezeigt. Im neuen Menüpunkt kann man nach belieben sortieren und kategorisieren. Mit dem Stern fügt man die Module ins Hauptmenü hinzu bzw entfernt sie
+- **Umbaumodus**: Pseudo-Flacher Modus! Die bisherige Karte legt sich jetzt direkt über die Gebäude und bewegt sich mit
+- **Shop Helfer**: Man kann hier nun Einkauflisten anlegen, um besser planen zu können
+
+### Update
+- **Gebäude Effizienz**: Güter- und FP-Boosts werden umgerechnet in die dadurch produzierten Ressourcen in der Stadt. Dieser Modus kann in den Einstellungen der Effizienzberechnung umgestellt werden, wenn man lieber die alte Bewertung nutzen möchte
+- **LG Levelkosten**: Bei den Freischaltkosten gibt es einen neuen Button mit dem man fehlende Güter kopieren kann
+- **Performance**: Es wurden ein paar weitere Stellen für Lags verändert, deshalb hat die Infobox jetzt Seiten
+- **GG Baukosten**: Über der Bauempfehlung werden jetzt die Countdowns benachbarter Sektoren angezeigt
+- **Markt**: Neuer Filter für fehlende Güter innerhalb eines Zeitalters hinzugefügt
+- **Profil**: Die durchschnittlich produzierte Anzahl von Spezialproduktionen-Abschließen-Kits wird jetzt auch bei anderen Spielern angezeigt
+
+### Bugfixes
+- **Gebäude Effizienz**: Für den Markusdom wurde der Güterboost nicht berechnet
+
+---
+
+## Version 1.15.0
+### Neu
+- **Verbündete**: Neuer Tab, der die Fähigkeiten aller Verbündeten für jede Seltenheit anzeigt. Man kann nach Fähigkeit, Name und Seltenheit filtern - Danke an Arklur!
+- **Produktionsübersicht**: Die Boosts haben eine neue Spalte "Passiv", die anzeigt, wie viel ein Gebäude-Boost in deiner Stadt produziert
+
+### Update
+- **Verbündete**: Neue Filter und Sortiermöglichkeiten, kleines Facelift der Anzeige
+- **Produktionsübersicht**: Aktuelle und gesamte Menge haben jetzt eigene Spalten, sodass man nach beiden sortieren kann
+- **Gebäude Effizienz**: Boost-Multiplikatoren werden jetzt in anhand der Werte deiner Stadt berechnet und entsprechend bewertet
+- **Gebäude Effizienz**: Güter des vorherigen, aktuellen und nächsten Zeitalters richten sich jetzt nach dem Zeitalter des Gebäudes statt nach deinem eigenen
+- **Gildenmitglieder**: Für GEX, GG und QI kann man in den Einstellungen zwischen der letzten Runde und dem Durchschnitt aller beendeten Runden wählen
+- **LG Rechner**: Die laufende Summe der eigenen FP ist jetzt standardmäßig ausgeblendet und kann in den Einstellungen wieder eingeschaltet werden
+- **Performance**: Es wurden ein paar potenzielle Stellen für Lags geändert, u.a. kann die Anpassung der Spielfarben das Spiel verlangsamen und wurde deshalb einmalig zurückgesetzt
+
+### Bugfixes
+- **LG Levelkosten**: Fehlendes Ziellevel beim Zeus ergänzt
+- **Stadtübersicht**: Gebäude, die auf neuen Erweiterungen platziert wurden, wurden nicht angezeigt (jetzt wirklich)
+- **Boosts**: Prozentuale Boosts für die QI wurden nicht richtig angewendet
+
+---
+
 ## Version 1.14.0
 ### Neu
 - **Statistiken**: Es werden neue Daten erfasst: Eigene Boosts, sowie Kämpfe und Ranglistenpunkte aus der Gilde

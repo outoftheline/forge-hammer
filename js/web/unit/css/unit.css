@@ -19,19 +19,18 @@
 #UnitOverview #attack,
 #UnitOverview #defense,
 #UnitOverview #arenaDefense,
-#UnitOverview #pool,
-#UnitOverview #alca {
+#UnitOverview #pool {
 	height: 100%;
 	overflow: hidden;
 	overflow-y: auto;
 }
 
 #UnitOverview #alca-timer {
-	padding: 4px;
-	height: 32px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	padding: 2px 4px;
+}
+
+#UnitOverview #alca-timer table.foe-table th {
+	position: static;
 }
 
 #UnitOverview .health {
@@ -105,10 +104,6 @@
 
 #UnitOverview #UnitOverviewBody .tabs ul li.pool a span {
 	background-position: -63px 6px;
-}
-
-#UnitOverview #UnitOverviewBody .tabs ul li.alca a span {
-	background-position: -84px 6px;
 }
 
 #UnitOverviewSettingsBox input:invalid+button+span:after {

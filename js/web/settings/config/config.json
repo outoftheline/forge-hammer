@@ -19,12 +19,6 @@
 		"sort": 3
 	},
 	{
-		"name": "ShowReconstructionList",
-		"status": true,
-		"group": "Auto",
-		"sort": 5
-	},
-	{
 		"name": "AutoOpenCloseBox",
 		"status": false,
 		"group": "Auto",
@@ -150,12 +144,6 @@
 		"sort": 24
 	},
 
-	{
-		"name": "MenuContent",
-		"callback": "MenuContent",
-		"group": "Extension",
-		"sort": 1
-	},
 	{
 		"name": "MenuAppearance",
 		"callback": "MenuAppearanceSettings",
@@ -302,6 +290,11 @@
 	},
 	{
 		"name": "ShowAztecHelper",
+		"status": true,
+		"hidden": true
+	},
+	{
+		"name": "ShowReconstructionList",
 		"status": true,
 		"hidden": true
 	}

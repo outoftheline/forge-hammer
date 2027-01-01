@@ -31,19 +31,6 @@
     padding: 0 0.3rem 0.3rem;
 }
 
-#MarketOffers #MarketOffersBody td span.custom-option.era {
-    font-weight: bold;
-    font-size: 0.9rem;
-}
-
-#MarketOffers #MarketOffersBody td span.custom-option:not(.era) {
-    padding-left: 20px;
-}
-
-#MarketOffers #MarketOffersBody .filters select {
-    width: 160px;
-}
-
 #MarketOffers #MarketOffersBody td.goods-image {
     padding: 0;
     background-color: var(--bg-dark);
@@ -82,23 +69,6 @@
     position: relative;
     font-size: 85%;
     vertical-align: middle;
-}
-
-#MarketOffersEvents #MarketOffersEventsBody td span.custom-option.era {
-    font-weight: bold;
-    font-size: 0.9rem;
-}
-
-#MarketOffersEvents #MarketOffersEventsBody td span.custom-option:not(.era) {
-    padding-left: 20px;
-}
-
-#MarketOffersEvents #MarketOffersEventsBody .filters th {
-    text-align: center;
-}
-
-#MarketOffersEvents #MarketOffersEventsBody .filters select {
-    width: 160px;
 }
 
 #MarketOffersEvents #MarketOffersEventsBody td.goods-image {

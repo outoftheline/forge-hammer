@@ -384,7 +384,7 @@ window.PlannerApp = window.PlannerApp || {};
         }
 
         if (state.placingBuilding) return;
-        if (e.altKey || e.ctrlKey) return;
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
 
         if (state.expansionMode) {
             app.handleExpansionClick(app.getCanvasPointElem(e));
@@ -708,7 +708,7 @@ window.PlannerApp = window.PlannerApp || {};
             let grabbed = null;
 
             if (e.altKey) mode = 'pan';
-            else if (e.ctrlKey) mode = 'select';
+            else if (e.ctrlKey || e.metaKey) mode = 'select';
             else if (state.eraMode || state.expansionMode) mode = 'pan'; // no moving in era / expansion mode
             else {
                 const p = app.getCanvasPointElem(e);

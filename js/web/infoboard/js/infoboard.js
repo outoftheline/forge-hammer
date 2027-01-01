@@ -21,7 +21,12 @@ let Infoboard = {
     SavedTextFilter: "",
     DebugWebSocket: false,
     History: [],
-    MaxEntries: 0,
+    MaxEntries: 500,
+    PageSize: 200,
+    Offset: 0,
+    WelcomeAt: null,
+    DefaultHistory: 500,
+    WarnHistory: 2000,
     GbgProvShortNameFl: true,
     OriginalDocumentTitle: document.title,
     TitleBlinkEvent: null,
@@ -114,6 +119,12 @@ let Infoboard = {
         h.push('</ul>');
         h.push('</div>');
 
+        h.push('<span class="infobox-pager">');
+        h.push('<button class="btn btn-slim" data-page="newest">«</button><button class="btn btn-slim" data-page="newer">‹</button>');
+        h.push('<span class="infobox-pager-label"></span>');
+        h.push('<button class="btn btn-slim" data-page="older">›</button>');
+        h.push('</span>');
+
         h.push('<button class="btn btn-mid btn-reset-box">' + FH.t('Boxes.Infobox.ResetBox') + '</button>');
         h.push('</div>');
 
@@ -126,18 +137,24 @@ let Infoboard = {
         Infoboard.FilterInput();
         Infoboard.ResetBox();
 
-        Infoboard.PostMessage({
-            class: 'welcome',
-            type: FH.t('Menu.Info.Title'),
-            msg: FH.t('Boxes.Infobox.Messages.Welcome'),
+        Infoboard.WelcomeAt = Infoboard.History.length ? null : new Date();
+        Infoboard.Offset = 0;
+        Infoboard.LoadLimits();
+        Infoboard.TrimHistory();
+        Infoboard.Render();
+
+        div.on('click', '.infobox-pager button', function () {
+            let count = Infoboard.Filtered().length;
+
+            switch ($(this).data('page')) {
+                case 'newest': Infoboard.Offset = 0; break;
+                case 'newer': Infoboard.Offset = Math.max(0, Infoboard.Offset - Infoboard.PageSize); break;
+                case 'older': if (Infoboard.Offset + Infoboard.PageSize < count) Infoboard.Offset += Infoboard.PageSize; break;
+            }
+
+            Infoboard.Render();
+            $('#BackgroundInfoBody').scrollTop(0);
         });
-
-        Infoboard.MaxEntries = FH.Storage.getItem("EntryCount") || 0;
-
-        for (let i = 0; i < Infoboard.History.length; i++) {
-            const element = Infoboard.History[i];
-            Infoboard.PostMessage(element,false);
-        }
 
         if (!Settings.GetSetting('EnableSound'))
             $('#infoboxTone').hide();
@@ -177,7 +194,6 @@ let Infoboard = {
 
             FH.Storage.setItem('infoboxFavs', JSON.stringify(favorites));
         });
-        $('#BackgroundInfoList [data-original-title]').tooltip({container: 'body'})
     },
 
 
@@ -202,65 +218,159 @@ let Infoboard = {
     },
 
 
-    PostMessage: (bd, add = true) => {
+    /**
+     * Records a message while the window is open. Only the current page is in the page: a long list froze the game on every new row.
+     */
+    PostMessage: (bd) => {
         if (!bd['date']) bd['date'] = new Date();
 
-        if ($('#BackgroundInfo').length === 0 || bd.class === 'welcome' && Infoboard.History.length > 0) return;
+        if ($('#BackgroundInfo').length === 0) return;
 
-        if(bd.class !== 'welcome' && add) {
-            if(Infoboard.MaxEntries > 0 && Infoboard.History.length >= Infoboard.MaxEntries) 
-                Infoboard.History.shift();
-            
-            Infoboard.History.push(bd);
+        Infoboard.History.push(bd);
+        let trimmed = Infoboard.TrimHistory();
+
+        if (Infoboard.PlayInfoSound && Infoboard.SavedFilter.includes(bd.class) && Infoboard.TextMatches(bd)) {
+            FH.helper.sounds.play("Infoboard");
         }
 
-        let status = $('input[data-type="' + bd.class + '"]').prop('checked'),
-            textfilter = $('input[data-type="text"]').val().split("|"),
-            msg = bd.msg, type = bd.type,
-            filterStatus = textfilter.some(e => msg.toLowerCase().includes(e.toLowerCase()));
-        let cl = bd.img ? bd.img : bd.class;
-        let dataId = bd.data||cl;
-        let hidden = ((!status || !filterStatus) && bd.class !== 'welcome') ? ' display:none' : '';
-        let favActive = false;
+        let favorites = Infoboard.Favorites(),
+            count = Infoboard.Filtered().length;
 
-        let favoritesOnly = $('input[data-type="favorites"]').prop('checked');
-        let favorites = JSON.parse(FH.Storage.getItem('infoboxFavs')) || [];
-        let favFound = favorites.find(x => x == dataId);
-        if (favFound)
-            favActive = 'active';
+        // the oldest rows of the page may just have left the history
+        if (trimmed && Infoboard.Offset + Infoboard.PageSize >= count) return Infoboard.Render();
 
-        if (favoritesOnly) {
-            if (favFound == undefined) 
-                hidden = ' display:none';
+        if (!Infoboard.Matches(bd, favorites)) return Infoboard.UpdatePager(count);
+
+        // an older page keeps showing the same messages
+        if (Infoboard.Offset > 0) {
+            Infoboard.Offset++;
+            return Infoboard.UpdatePager(count);
         }
 
-        let li = `<li data-id="${dataId}" class="${cl}" style="${hidden}">
+        let list = $('#BackgroundInfoList');
+        list.prepend(Infoboard.RowHtml(bd, favorites));
+
+        if (count > Infoboard.PageSize) {
+            list.children('.welcome').remove();
+            list.children().slice(Infoboard.PageSize).remove();
+        }
+
+        Infoboard.UpdatePager(count);
+    },
+
+
+    /**
+     * History size: nothing saved = the default, an empty field or 0 = no limit. The page size is kept within its limits.
+     */
+    LoadLimits: () => {
+        let history = FH.Storage.getItem('EntryCount'),
+            page = parseInt(FH.Storage.getItem('infoboxPageSize'));
+
+        Infoboard.MaxEntries = history === null ? Infoboard.DefaultHistory : Math.max(0, parseInt(history) || 0);
+        Infoboard.PageSize = Math.min(500, Math.max(20, page || 200));
+    },
+
+
+    TrimHistory: () => {
+        let extra = Infoboard.MaxEntries > 0 ? Infoboard.History.length - Infoboard.MaxEntries : 0;
+        if (extra > 0) Infoboard.History.splice(0, extra);
+        return extra > 0;
+    },
+
+
+    Favorites: () => JSON.parse(FH.Storage.getItem('infoboxFavs')) || [],
+
+
+    RowId: (bd) => bd.data || bd.img || bd.class,
+
+
+    // the time is part of the searched text, as it was when the filter searched the rows
+    TextMatches: (bd) => {
+        let text = Infoboard.SavedFilter.includes('text') ? Infoboard.SavedTextFilter : '';
+        if (!text) return true;
+
+        let searched = (moment(bd.date).format('HH:mm:ss') + ' ' + bd.msg).toLowerCase();
+        return text.split('|').some(e => searched.includes(e.toLowerCase()));
+    },
+
+
+    // "Favorites only" shows every favourite, whatever the other filters say
+    Matches: (bd, favorites) => {
+        if (Infoboard.SavedFilter.includes('favorites')) return favorites.some(x => x == Infoboard.RowId(bd));
+        return Infoboard.SavedFilter.includes(bd.class) && Infoboard.TextMatches(bd);
+    },
+
+
+    /**
+     * The messages that pass the filters, newest first
+     */
+    Filtered: () => {
+        let favorites = Infoboard.Favorites(), list = [];
+
+        for (let i = Infoboard.History.length - 1; i >= 0; i--) {
+            if (Infoboard.Matches(Infoboard.History[i], favorites)) list.push(Infoboard.History[i]);
+        }
+
+        return list;
+    },
+
+
+    RowHtml: (bd, favorites) => {
+        let cl = bd.img ? bd.img : bd.class,
+            dataId = Infoboard.RowId(bd),
+            favActive = favorites.some(x => x == dataId);
+
+        return `<li data-id="${dataId}" class="${cl}">
                     <div class="icon"></div>
                     <div class="main">
                         <small><em>${moment(bd.date).format('HH:mm:ss')}</em></small>
-                        <div>${msg}</div>
-                        <span class="clickable fav ${favActive !== false ? favActive : ''}" 
-                            data-original-title="${favActive !== false ? 'Remove from favorites' : 'Add to favorites'}">
-                            ${favActive !== false ? '★' : '☆'}
+                        <div>${bd.msg}</div>
+                        <span class="clickable fav ${favActive ? 'active' : ''}"
+                            data-original-title="${favActive ? 'Remove from favorites' : 'Add to favorites'}">
+                            ${favActive ? '★' : '☆'}
                         </span>
                     </div>
                   </li>`;
+    },
 
-        if (hidden == '') {
-            if (Infoboard.MaxEntries > 0 && $('#BackgroundInfoList li').length >= Infoboard.MaxEntries) {
-                while (Infoboard.MaxEntries > 0 && $('#BackgroundInfoList li').length >= Infoboard.MaxEntries) {
-                    let liLast = $('#BackgroundInfoList li:last-child')[0];
-                    liLast.parentNode.removeChild(liLast);
-                }
-            }
+
+    /**
+     * Draws the current page
+     */
+    Render: () => {
+        let list = Infoboard.Filtered(),
+            favorites = Infoboard.Favorites();
+
+        if (Infoboard.Offset >= list.length) Infoboard.Offset = Math.max(0, list.length - Infoboard.PageSize);
+
+        let rows = list.slice(Infoboard.Offset, Infoboard.Offset + Infoboard.PageSize).map(bd => Infoboard.RowHtml(bd, favorites));
+
+        if (Infoboard.WelcomeAt && Infoboard.Offset + Infoboard.PageSize >= list.length) {
+            rows.push(Infoboard.RowHtml({class: 'welcome', msg: FH.t('Boxes.Infobox.Messages.Welcome'), date: Infoboard.WelcomeAt}, []));
         }
 
-        $('#BackgroundInfoList').prepend(li);
+        $('#BackgroundInfoList').html(rows.join(''));
+        $('#BackgroundInfoList [data-original-title]').tooltip({container: 'body'});
 
-        if (Infoboard.PlayInfoSound && status && filterStatus) {
-            FH.helper.sounds.play("Infoboard");
-        }
-        
+        Infoboard.UpdatePager(list.length);
+    },
+
+
+    /**
+     * The pager text, first-last / total, plus the whole history in brackets when a filter hides some of it
+     */
+    UpdatePager: (count) => {
+        let total = Infoboard.History.length,
+            to = Math.min(Infoboard.Offset + Infoboard.PageSize, count),
+            warn = total > Infoboard.WarnHistory;
+
+        $('#BackgroundInfo .infobox-pager-label')
+            .text(`${count ? Infoboard.Offset + 1 : 0}-${to} / ${count}` + (count !== total ? ` (${total})` : ''))
+            .toggleClass('text-warning', warn)
+            .attr('title', warn ? FH.helper.str.Replacer(FH.t('Boxes.Infobox.HistoryWarning'), {count: FH.HTML.Format(total)}) : '');
+
+        $('#BackgroundInfo .infobox-pager [data-page="newest"], #BackgroundInfo .infobox-pager [data-page="newer"]').prop('disabled', Infoboard.Offset === 0);
+        $('#BackgroundInfo .infobox-pager [data-page="older"]').prop('disabled', to >= count);
     },
 
 
@@ -269,11 +379,8 @@ let Infoboard = {
      */
     FilterInput: () => {
         $('#BackgroundInfo').on('change', '.filter-msg', function () {
-            let active = [];
-
             $('.filter-msg').each(function () {
                 if ($(this).is(':checked') || ($(this).data("type") === "text" && $(this).val() !== "")) {
-                    active.push($(this).data('type'));
                     if (!Infoboard.SavedFilter.includes($(this).data('type')))
                         Infoboard.SavedFilter.push($(this).data('type'));
                 }
@@ -284,28 +391,11 @@ let Infoboard = {
             });
 
             FH.Storage.setItem("infoboxSavedFilter", JSON.stringify(Infoboard.SavedFilter));
-            FH.Storage.setItem("infoboxTextFilter", $('input[data-type="text"]').val());
-            let favorites = JSON.parse(FH.Storage.getItem("infoboxFavs")) || [];
+            Infoboard.SavedTextFilter = $('input[data-type="text"]').val();
+            FH.Storage.setItem("infoboxTextFilter", Infoboard.SavedTextFilter);
 
-            $('#BackgroundInfoList li').each(function () {
-                let li = $(this),
-                    textfilter = $('input[data-type="text"]').val().split("|"),
-                    type = li.attr('class');
-   
-                if (active.some(e => type.startsWith(e)) && textfilter.some(e => $(li.children()[1]).html().toLowerCase().includes(e.toLowerCase()))) 
-                    li.show();
-                else 
-                    li.hide();
-                
-                if ($('input[data-type="favorites"]').prop('checked')) {
-                    if (favorites.find(x => x == li.data('id')))
-                        li.show();
-                    else 
-                        li.hide();
-                } 
-
-                if (li.hasClass('welcome')) li.show();
-            });
+            Infoboard.Offset = 0;
+            Infoboard.Render();
         });
     },
 
@@ -316,15 +406,17 @@ let Infoboard = {
      */
     ResetBox: () => {
         $('#BackgroundInfo').on('click', '.btn-reset-box', function () {
-            $('#BackgroundInfoList').html('');
             Infoboard.History = [];
+            Infoboard.WelcomeAt = null;
+            Infoboard.Offset = 0;
+            Infoboard.Render();
         });
     },
     
 
 	ShowSettings: () => {
 		let autoOpen = Settings.GetSetting('AutoOpenInfoBox');
-		let messagesAmount = FH.Storage.getItem('EntryCount');
+		Infoboard.LoadLimits();
 
         let EntryCountTitle = FH.t('Settings.InfoboxEntryCount.Title'); //Dummy usage. Dont mark key for disposal yet. Might be useful later
 
@@ -334,7 +426,9 @@ let Infoboard = {
                 <p><a href="#" class="change-sound-link" onclick="Settings.OpenModuleSoundSettings(); return false;">${FH.t('Settings.ModuleSounds.ChangeSoundLink')}</a></p>
                 <hr>
                 <p><label for="infoboxentry-length">${FH.t('Settings.InfoboxEntryCount.Desc')}</label>
-                <input class="setting-input" type="number" id="infoboxentry-length" step="1" min="1" max="2000" value="${(messagesAmount)}"></p>
+                <input class="setting-input" type="number" id="infoboxentry-length" step="1" min="0" value="${Infoboard.MaxEntries}"></p>
+                <p><label for="infoboxpage-size">${FH.t('Settings.InfoboxPageSize.Desc')}</label>
+                <input class="setting-input" type="number" id="infoboxpage-size" step="1" min="20" max="500" value="${Infoboard.PageSize}"></p>
                 <button onclick="Infoboard.SaveSettings()" id="saveInfoboardSettings" class="btn saveSettings">${FH.t('Boxes.Settings.Save')}</button>
 `);
 
@@ -345,8 +439,13 @@ let Infoboard = {
     SaveSettings: () => {        
         FH.Storage.setItem('AutoOpenInfoBox', $("#autoStartInfoboard").is(':checked'));
         FH.Storage.setItem('EntryCount', $("#infoboxentry-length").val());
+        FH.Storage.setItem('infoboxPageSize', Math.min(500, Math.max(20, parseInt($("#infoboxpage-size").val()) || 200)));
 
 		$(`#BackgroundInfoSettingsBox`).remove();
+
+        Infoboard.LoadLimits();
+        Infoboard.TrimHistory();
+        Infoboard.Render();
     },
 };
 
@@ -455,7 +554,7 @@ let Info = {
 
         let message = '<div><strong class="bright">' + FH.t('Boxes.Infobox.UnknownConversation') + '</strong></div>';
         return {
-            class: 'message',
+            class: 'msg',
             type: FH.t('Boxes.Infobox.FilterMessage'),
             msg: message
         };

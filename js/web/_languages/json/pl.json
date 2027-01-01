@@ -3464,8 +3464,8 @@
   "Settings.ExportSettings.OpenImportExportTool": "Otwórz narzędzie do importu/eksportu",
   "Settings.ExportSettings.Title": "Zapisywanie i przywracanie",
   "Settings.Filters.Desc": {
-    "s": "Kilka mniej lub bardziej przydatnych i zabawnych zmian, które można wprowadzić w kolorystyce gry.",
-    "r": "Some more or less useful and playful changes you can apply to the game colors."
+    "s": "Kilka mniej lub bardziej przydatnych i zabawnych zmian, które można wprowadzić w kolorystyce gry.<br><b>Uwaga:</b> Może to spowolnić grę, zwłaszcza na słabszych urządzeniach. Jeśli gra się zacina, kliknij Reset.",
+    "r": "Some more or less useful and playful changes you can apply to the game colors.<br><b>Note:</b> This can slow down the game, especially on weaker devices. If the game lags, click on Reset."
   },
   "Settings.Filters.Title": {
     "s": "Zmień wygląd gry",

@@ -45,6 +45,11 @@ let Productions = {
 		'guild_goods_production', // guild goods boost
 		'guild_raids'
 	],
+	CalculatedBoosts: {
+		'forge_points_production': ['strategy_points'],
+		'goods_production': ['goods-previous', 'goods-current', 'goods-next']
+	},
+	BoostableSums: null, // unboosted production of the city
 	FSPqualifiedResources: ["strategy_points","clan_goods","goods-previous","goods-current","goods-next"],
 
 	HappinessBoost: 0,
@@ -427,8 +432,7 @@ let Productions = {
 			FH.Storage.setItem(AF.StorageKey, JSON.stringify(AF.State || AF.getDefaultState()));
 		},
 
-		getTypes: () => (Productions.Rating.Types || []).filter(type => Productions.Rating.Data?.[type]?.active),
-
+		getTypes: () => (Productions.Rating.Types || []).filter(type => Productions.isRatingColumn(type)),
 
 		getSelectedFilters: () => {
 			const AF = Productions.AdvancedFilter;
@@ -549,8 +553,8 @@ let Productions = {
 
 			let h = '';
 			state.criteria.forEach((criterion, index) => {
-				// type was switched off in the settings after the criterion was created
-				let stale = !Productions.Rating.Data?.[criterion.type]?.active;
+				// type was switched off in the settings
+				let stale = !Productions.isRatingColumn(criterion.type);
 				h += `<span class="af-criterion${stale ? ' af-stale' : ''}" data-index="${index}"`+
 					(stale ? ` data-original-title="${FH.t('Boxes.ProductionsRating.AdvancedStale')}"` : '')+'>';
 				h += `<span class="resicon ${criterion.type}" data-original-title="${Productions.GetTypeName(criterion.type)}"></span>`;
@@ -818,171 +822,60 @@ let Productions = {
 
 
 	CategorizeBuildings: () => {
+		const resourceTypes = ['money', 'supplies', 'medals', 'strategy_points'];
+
 		Productions.BuildingsAll.forEach(building => {
-			let boosts = Object.keys(Boosts.Sums)
-			let saveBuilding = {id: building.id, entityId: building.entityId}
+			let types = new Set();
 
-			boosts.forEach(boost => {
-				Productions.getBoost(building, boost, function(result) { 
-					if (result !== undefined) {
-						if (Productions.BuildingsProducts[boost]) {
-							if (Productions.BuildingsProducts[boost].find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts[boost].push(saveBuilding)
-						}
-						if (boost.includes('guild_raids')) {
-							if (Productions.BuildingsProducts.guild_raids.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts.guild_raids.push(saveBuilding)
-						}
-					}
-				})
-			})
+			building.boosts?.forEach(boost => {
+				for (const type of boost.type) {
+					if (Boosts.Sums[type] === undefined) continue;
+					types.add(type);
+					if (type.includes('guild_raids')) types.add('guild_raids');
+				}
+			});
 
-			if (building.production) {
-				building.production.forEach(production => {
-					if (production.type === "guildResources") {
-						if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["clan_goods"].push(saveBuilding)
-					}
-					if (production.type === "unit") { 
-						if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["units"].push(saveBuilding)
-					}
-					if (production.type === "random") {
-						production.resources.forEach(resource => {
-							if (resource.type === "unit") {
-								if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["units"].push(saveBuilding)
-							}
-							if (resource.type === "forgepoint_package" || resource.subType === "forgepoint_package") { // e.g. grilling grove
-								if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-							}
-							if (resource.type === "consumable" || resource.type.includes("chest")) {
-								if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["items"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "strategy_points") {
-								if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "money") {
-								if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["money"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "supplies") {
-								if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["supplies"].push(saveBuilding)
-							}
-							if (resource.type === "resources" && resource.subType === "medals") { 
-								if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["medals"].push(saveBuilding)
-							}
-							if (resource.type.includes("good") && !resource.type.includes("guild")) {
-								if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["goods"].push(saveBuilding)
-							}
-							if (resource.type.includes("good") && resource.type.includes("guild")) {
-								if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts.clan_goods.push(saveBuilding)
-							}
-						})
-					}
-					if (production.type === 'special_goods') {
-						if (Productions.BuildingsProducts.special_goods.find(x => x.id === building.id) === undefined) {
-							Productions.BuildingsProducts["special_goods"].push(saveBuilding)}
-					}
-					if (production.type === "resources") {
-						let types = Object.keys(production.resources)
-						if (production.resources.money) { 
-							if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["money"].push(saveBuilding)
-						}
-						if (production.resources.supplies) { 
-							if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["supplies"].push(saveBuilding)
-						}
-						if (production.resources.medals) { 
-							if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["medals"].push(saveBuilding)
-						}
-						if (production.resources.premium) { 
-							Productions.BuildingsProducts["premium"].push(saveBuilding)
-						}
-						if (production.resources.strategy_points) { 
-							if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["strategy_points"].push(saveBuilding)
-						}
-						if (types.find(x => x.includes('random_good_of_') || x.includes('all_goods_of_'))) {
-							if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-								Productions.BuildingsProducts["goods"].push(saveBuilding)
-						}
-					}
-					if (production.resources?.type === "consumable") {
-						if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["items"].push(saveBuilding)
-					}
-				})
-			}
-			if (building.state.production) {
-				building.state.production.forEach(production => {
-					if (production.type === "guildResources") {
-						if (Productions.BuildingsProducts.clan_goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.clan_goods.push(saveBuilding)
-					}
-					if (production.type === "unit") { 
-						if (Productions.BuildingsProducts.units.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.units.push(saveBuilding)
-					}
-					if (production.type === "genericReward") {
-						if (Productions.BuildingsProducts.items.find(x => x.id === building.id) === undefined) {
-							Productions.BuildingsProducts.items.push(saveBuilding)
-						}
-					}
-					if (production.type === "resources") {
-						if (production.resources.money) { 
-							if (Productions.BuildingsProducts.money.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.money.push(saveBuilding)
-						}
-						if (production.resources.supplies) { 
-							if (Productions.BuildingsProducts.supplies.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.supplies.push(saveBuilding)
-						}
-						if (production.resources.medals) { 
-							if (Productions.BuildingsProducts.medals.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.medals.push(saveBuilding)
-						}
-						if (production.resources.premium) { 
-							if (Productions.BuildingsProducts.premium.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.premium.push(saveBuilding)
-						}
-						if (production.resources.strategy_points) { 
-							if (Productions.BuildingsProducts.strategy_points.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts.strategy_points.push(saveBuilding)
-						}
-						Object.keys(production.resources).forEach(name => {
-							let good = FH.Goods.List.find(x => x.id === name)
-							if (good !== undefined) {
-								if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-									Productions.BuildingsProducts["goods"].push(saveBuilding)
-							}
-						})
-					}
-					if (production.resources?.icon === "next_age_goods") {
-						if (Productions.BuildingsProducts.goods.find(x => x.id === building.id) === undefined)
-							Productions.BuildingsProducts["goods"].push(saveBuilding)
-					}
-				})
+			for (const production of building.production || []) {
+				if (production.type === 'guildResources') types.add('clan_goods');
+				if (production.type === 'unit') types.add('units');
+				if (production.type === 'special_goods') types.add('special_goods');
+				if (production.resources?.type === 'consumable') types.add('items');
+				if (production.type === 'resources') {
+					for (const type of [...resourceTypes, 'premium'])
+						if (production.resources[type]) types.add(type);
+					if (Object.keys(production.resources).some(x => x.includes('random_good_of_') || x.includes('all_goods_of_'))) types.add('goods');
+				}
+
+				if (production.type !== 'random') continue;
+				// random productions
+				for (const resource of production.resources) {
+					if (resource.type === 'unit') types.add('units');
+					if (resource.type === 'forgepoint_package' || resource.subType === 'forgepoint_package') types.add('strategy_points'); // e.g. grilling grove
+					if (resource.type === 'consumable' || resource.type.includes('chest')) types.add('items');
+					if (resource.type === 'resources' && resourceTypes.includes(resource.subType)) types.add(resource.subType);
+					if (resource.type.includes('good')) types.add(resource.type.includes('guild') ? 'clan_goods' : 'goods');
+				}
 			}
 
-			if (building.happiness !== 0) {
-				Productions.BuildingsProducts["happiness"].push(saveBuilding)
+			for (const production of building.state.production || []) {
+				if (production.type === 'guildResources') types.add('clan_goods');
+				if (production.type === 'unit') types.add('units');
+				if (production.type === 'genericReward') types.add('items');
+				if (production.resources?.icon === 'next_age_goods') types.add('goods');
+				if (production.type === 'resources') {
+					for (const type of [...resourceTypes, 'premium'])
+						if (production.resources[type]) types.add(type);
+					if (Object.keys(production.resources).some(name => FH.Goods.List.some(x => x.id === name))) types.add('goods');
+				}
 			}
-			if (building.population !== 0) {
-				Productions.BuildingsProducts["population"].push(saveBuilding)
-			}
+
+			if (building.happiness !== 0) types.add('happiness');
+			if (building.population !== 0) types.add('population');
+
+			for (const type of types)
+				Productions.BuildingsProducts[type]?.push({id: building.id, entityId: building.entityId});
 		})
 	},
-
 
 	CalculateProfileData: () => {
 		if (FH.ActiveMap === 'OtherPlayer') return;
@@ -1003,7 +896,7 @@ let Productions = {
 				fspAmount += (fsp.amount + fsp.random) * (fsp.fragment ? 1 : 30);
 			}
 		}
-		Profile.fspAverage = fspAmount / 30;
+		Profile.fspAverage = Math.round(fspAmount / 30 * 100) / 100;
 
 		Productions.ProfileDataLoaded = true
 	},
@@ -1266,6 +1159,35 @@ let Productions = {
 	},
 
 
+	// Unboosted average daily production
+	getBoostableSum: (type, buildings) => {
+		let sum = 0;
+		for (let building of buildings) {
+			if (!building.state.connected || building.chainBuilding?.type === "linked") continue;
+			if (building.type === 'greatbuilding') continue; // GB productions can not be boosted
+
+			if (type === 'goods' || type === 'clan_goods') {
+				let goods = (type === 'goods' ? CityBuildings.getBuildingGoodsByEra(false, building) : CityBuildings.getBuildingGuildGoodsByEra(false, building));
+				sum += Object.values(goods?.eras || {}).reduce((total, x) => total + x, 0);
+			}
+			else if (type.startsWith('goods-'))
+				sum += Productions.getRatingValueForType(building, type, null, Productions.getRatingGoodsEra(building)) || 0;
+			else if (type === 'special_goods') {
+				for (const production of building.production || []) {
+					if (production?.type === 'special_goods')
+						sum += Object.values(production.resources).reduce((total, x) => total + x, 0);
+				}
+			}
+			else if (building.isBoostable) {
+				let production = Productions.getBuildingProductionByCategory(false, building, type);
+				let doubled = production.doubleWhenMotivated && (type === 'money' || type === 'supplies');
+				sum += production.amount * (doubled ? 2 : 1);
+			}
+		}
+		return sum;
+	},
+
+
 	buildTableByType(type) {
 		let table = [],
 			tableGr = [],
@@ -1278,218 +1200,225 @@ let Productions = {
 			'def_boost_defender': {all: 0, battleground: 0, guild_expedition: 0, guild_raids: 0}},
 			typeCurrentSum = 0,
 			typeSum = 0,
-			currentAmount = 0,
-			amount = 0,
-			hasRandomProductions = false,
-			boosts = {},
 			buildingIds = Productions.BuildingsProducts[type],
 			inADay = Math.floor(Date.now() / 1000) + 86400,
 			Sum = {},
-			content = ''
+			singleColumn = ['items', 'happiness', 'population', 'premium'].includes(type) || type.endsWith('_production'), // boosts and some others dont need two columns
+			boostedType = {
+				forge_points_production: 'strategy_points',
+				goods_production: 'goods',
+				special_goods_production: 'special_goods',
+				coin_production: 'money',
+				supply_production: 'supplies',
+				medal_production: 'medals',
+				guild_goods_production: 'clan_goods'
+			}[type],
+			boostableSum = 0,
+			passiveSum = 0,
+			showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false"),
+			showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false");
 
-			if (type !== 'goods' && type !== 'clan_goods' && type !== 'guild_raids') {
-				for (const b of buildingIds) {
-					let building = CityBuildings.getBuildingById(b.id);
-					if (building?.player_id !== FH.Player.ID || !building.state.connected) continue;
-					// makes random productions with resources and others disappear from the item list
-					if (type === 'items' && Productions.showBuildingItems(true, building)[0] === "" || building.chainBuilding?.type === "linked") continue;
+			if (type === 'goods')
+				return Productions.buildGoodsTable(buildingIds, type);
+			if (type === 'clan_goods')
+				return Productions.buildGuildGoodsTable(buildingIds, type);
+			if (type === 'guild_raids')
+				return Productions.buildQITable(type);
 
-					rowA.push('<tr>')
-					rowA.push('<td class="text-center">')
-						rowA.push((building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : ''))
-						if (building.setBuilding !== undefined)
-						rowA.push('<img src="' + srcLinks.get('/shared/icons/' + building.setBuilding.name + '.png', true) + '" class="chain-set-ico">')
-						if (building.chainBuilding !== undefined)
-						rowA.push('<img src="' + srcLinks.get('/shared/icons/' + building.chainBuilding.name + '.png', true) + '" class="chain-set-ico">')
-					rowA.push('</td>')
-					rowA.push('<td data-text="'+FH.helper.str.cleanup(building.name)+'" exportvalue="'+building.name+'"><span data-meta_id="'+building.entityId+'" data-eff="'+building.rating?.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">' + building.name + '</span></td>')
+			// calculate unboosted production for "passive" column
+			if (boostedType) {
+				let producers = (Productions.BuildingsProducts[boostedType] || []).map(b => CityBuildings.getBuildingById(b.id));
+				boostableSum = Productions.getBoostableSum(boostedType, producers.filter(building => building?.player_id === FH.Player.ID));
+			}
 
-					if (!type.includes('att') && !type.includes('def')) {
-						if (type !== 'items') {
-							let currentProductionByCategory = Productions.getBuildingProductionByCategory(true, building, type)
-							let generalProductionByCategory = Productions.getBuildingProductionByCategory(false, building, type)
-							currentAmount = parseFloat(currentProductionByCategory.amount)
-							amount = parseFloat(generalProductionByCategory.amount)
-							hasRandomProductions = generalProductionByCategory.hasRandomProductions
-							let doubled = generalProductionByCategory.doubleWhenMotivated
+			for (const b of buildingIds) {
+				let building = CityBuildings.getBuildingById(b.id);
+				if (building?.player_id !== FH.Player.ID || !building.state.connected || building.chainBuilding?.type === "linked") continue;
+				let items = (type === 'items' ? Productions.showBuildingItems(true, building) : null);
+				// makes random productions with resources and others disappear from the item list
+				if (items?.[0] === "") continue;
 
-							if (type === 'money' && building.isBoostable) {
-								amount = Math.round(amount + (amount * ((Boosts.Sums.coin_production + (Productions.HappinessBoost * 100)) / 100))) * (doubled ? 2 : 1)
-								currentAmount = Math.round(currentAmount + (currentAmount * ((Boosts.Sums.coin_production + (Productions.HappinessBoost * 100)) / 100)))
-							}
-							else if (type === 'supplies' && building.isBoostable) {
-								amount = Math.round(amount + (amount * ((Boosts.Sums.supply_production + (Productions.HappinessBoost * 100)) / 100))) * (doubled ? 2 : 1)
-								currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.supply_production + (Productions.HappinessBoost * 100)) / 100)))
-							}
-							else if (type === 'strategy_points' && building.isBoostable) {
-								amount = Math.round(amount + (amount *((Boosts.Sums.forge_points_production) / 100)))
-								currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.forge_points_production) / 100)))
-							}
-							else if (type === 'medals' && building.isBoostable) {
-								amount = Math.round(amount + (amount *((Boosts.Sums.medal_production) / 100)))
-								currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.medal_production) / 100)))
-							}
+				let currentAmount = 0,
+					amount = 0,
+					passiveAmount = 0,
+					hasRandomProductions = false,
+					boosts = {all: 0, battleground: 0, guild_expedition: 0, guild_raids: 0};
 
-							rowA.push('<td data-number="'+amount+'" exportvalue="'+amount+'" class="textright">')
-							let parsedCurrentAmount = (currentAmount >= 10000 ? FH.HTML.FormatNumberShort(currentAmount) : FH.HTML.Format(currentAmount)) 
-							let parsedAmount = (currentAmount >= 10000 ? FH.HTML.FormatNumberShort(amount) : FH.HTML.Format(amount)) 
+				rowA.push('<tr>')
+				rowA.push('<td class="text-center">')
+					rowA.push((building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : ''))
+					if (building.setBuilding !== undefined)
+					rowA.push('<img src="' + srcLinks.get('/shared/icons/' + building.setBuilding.name + '.png', true) + '" class="chain-set-ico">')
+					if (building.chainBuilding !== undefined)
+					rowA.push('<img src="' + srcLinks.get('/shared/icons/' + building.chainBuilding.name + '.png', true) + '" class="chain-set-ico">')
+				rowA.push('</td>')
+				rowA.push('<td data-text="'+FH.helper.str.cleanup(building.name)+'" exportvalue="'+building.name+'"><span data-meta_id="'+building.entityId+'" data-eff="'+building.rating?.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">' + building.name + '</span></td>')
 
-							if (generalProductionByCategory.units.length>0 || currentProductionByCategory.units.length>0) {
-								if (currentProductionByCategory.units.length > 0) 
-									rowA.push(currentProductionByCategory.units.map(x=>`${x.amount}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
-								else 
-									rowA.push(" - ")
-									rowA.push(" / ")
+				if (!type.includes('att') && !type.includes('def')) {
+					if (type !== 'items') {
+						let currentProductionByCategory = Productions.getBuildingProductionByCategory(true, building, type)
+						let generalProductionByCategory = Productions.getBuildingProductionByCategory(false, building, type)
+						currentAmount = parseFloat(currentProductionByCategory.amount)
+						amount = parseFloat(generalProductionByCategory.amount)
+						hasRandomProductions = generalProductionByCategory.hasRandomProductions
+						let doubled = generalProductionByCategory.doubleWhenMotivated
 
-								if (generalProductionByCategory.units.length > 0) 
-									rowA.push(generalProductionByCategory.units.map(x=>`${x.amount?x.amount:""}${x.amount && x. random ? "+":""}${x.random ? "Ø"+x.random:""}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
-								else 
-									rowA.push(" - ")
-							} else {
+						if (type === 'money' && building.isBoostable) {
+							amount = Math.round(amount + (amount * ((Boosts.Sums.coin_production + (Productions.HappinessBoost * 100)) / 100))) * (doubled ? 2 : 1)
+							currentAmount = Math.round(currentAmount + (currentAmount * ((Boosts.Sums.coin_production + (Productions.HappinessBoost * 100)) / 100)))
+						}
+						else if (type === 'supplies' && building.isBoostable) {
+							amount = Math.round(amount + (amount * ((Boosts.Sums.supply_production + (Productions.HappinessBoost * 100)) / 100))) * (doubled ? 2 : 1)
+							currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.supply_production + (Productions.HappinessBoost * 100)) / 100)))
+						}
+						else if (type === 'strategy_points' && building.isBoostable) {
+							amount = Math.round(amount + (amount *((Boosts.Sums.forge_points_production) / 100)))
+							currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.forge_points_production) / 100)))
+						}
+						else if (type === 'medals' && building.isBoostable) {
+							amount = Math.round(amount + (amount *((Boosts.Sums.medal_production) / 100)))
+							currentAmount = Math.round(currentAmount + (currentAmount *((Boosts.Sums.medal_production) / 100)))
+						}
+						amount = Math.round(amount * 100) / 100
+						currentAmount = Math.round(currentAmount * 100) / 100
 
-								if (currentAmount < amount && building.type !== 'production')
-									rowA.push(parsedCurrentAmount + ' / ' + (hasRandomProductions ? 'Ø' : '') + parsedAmount)
-								else {
-									unitType = currentProductionByCategory.type
-									if (unitType !== null){
-										rowA.push('<span class="unit_skill ' + unitType.replace(/next./,"") + '" title="'+ FH.t("Boxes.Units." + unitType.replace(/next./,"") ) + '"></span> ')
-									}
-									rowA.push(parsedCurrentAmount)
-								}
-							}
+						let parsedCurrentAmount = (currentAmount >= 10000 ? FH.HTML.FormatNumberShort(currentAmount) : FH.HTML.Format(currentAmount))
+						let parsedAmount = (amount >= 10000 ? FH.HTML.FormatNumberShort(amount) : FH.HTML.Format(amount))
+						let unitType = currentProductionByCategory.type?.replace(/next./,"")
+						let unitIcon = (unitType ? '<span class="unit_skill ' + unitType + '" title="'+ FH.t("Boxes.Units." + unitType) + '"></span> ' : '')
+
+						if (singleColumn) {
+							rowA.push(`<td data-number="${amount}" exportvalue="${amount}" class="textright">`)
+							if (currentAmount < amount && building.type !== 'production')
+								rowA.push(parsedCurrentAmount + ' / ' + (hasRandomProductions ? 'Ø' : '') + parsedAmount)
+							else
+								rowA.push(parsedCurrentAmount)
 							rowA.push('</td>')
 
-							typeSum += amount
-							typeCurrentSum += currentAmount
-
-							for (let u of generalProductionByCategory.units) {
-								if (u.type.includes("next")) {
-									a=a+1
-								}
-								let n = (u.type !== "rogue" ? u.era : "") + u.type;
-								if (Sum[n]) {
-									if(!Sum[n].theory) {
-										Sum[n].theory=u
-									} else {
-									Sum[n].theory.amount += u.amount || 0
-									Sum[n].theory.random += u.random || 0	
-									}
-								} else {
-									Sum[n] = {current:null,theory:u}
-								}
+							if (boostedType) {
+								passiveAmount = Math.round(boostableSum * amount) / 100
+								passiveSum += passiveAmount
+								rowA.push(`<td data-number="${passiveAmount}" exportvalue="${passiveAmount}" class="textright">${passiveAmount >= 10000 ? FH.HTML.FormatNumberShort(passiveAmount) : FH.HTML.Format(Math.round(passiveAmount))}</td>`)
 							}
-							for (let u of currentProductionByCategory.units) {
-								if (u.type.includes("next")) {
-									a=a+1
-								}
-								let n = (u.type !== "rogue" ? u.era : "") + u.type;
-								if (Sum[n]?.current) {
-									Sum[n].current.amount += u.amount || 0
-									Sum[n].current.random += u.random || 0
-								} else {
-									if (!Sum[n]) Sum[n] = {current:null,theory:null}
-									Sum[n].current = u
-								}
-							}
-
 						}
 						else {
-							let items=Productions.showBuildingItems(true, building);
-							let amount = 0;
-							for (let i of items[2]) {
-								let n = (i.fragment ? "Fragment" : "") + i.name.replace(/\s/g,"")
-								if (Sum[n]) {
-									Sum[n].amount += i.amount || 0
-									Sum[n].random += i.random || 0
+						rowA.push(`<td data-number="${currentAmount}" exportvalue="${currentAmount}" class="textright">`)
+
+						if (currentProductionByCategory.units.length>0) {
+							rowA.push(currentProductionByCategory.units.map(x=>`${x.amount}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
+						} else {
+							rowA.push(unitIcon + parsedCurrentAmount);
+						}
+						rowA.push(`</td>`);
+						
+						rowA.push(`<td data-number="${amount}" exportvalue="${amount}" class="text-right">`);
+
+						if (generalProductionByCategory.units.length>0) {
+							rowA.push(generalProductionByCategory.units.map(x=>`${x.amount?x.amount:""}${x.amount && x. random ? "+":""}${x.random ? "Ø"+Math.round(x.random * 100) / 100:""}<span class="unit_skill ${x.type} ${x.era>FH.CurrentEraID?"next_era":""}" title="${FH.t("Boxes.Units." + x.type)}"></span> `).join(" "))
+						} else {
+							rowA.push(unitIcon + (hasRandomProductions ? 'Ø' : '') + parsedAmount);
+						}
+						rowA.push('</td>');
+						}
+
+						typeSum += amount;
+						typeCurrentSum += currentAmount;
+
+						for (let u of generalProductionByCategory.units) {
+							let n = (u.type !== "rogue" ? u.era : "") + u.type;
+							if (Sum[n]) {
+								if(!Sum[n].theory) {
+									Sum[n].theory=u
 								} else {
-									Sum[n] = i
+								Sum[n].theory.amount += u.amount || 0
+								Sum[n].theory.random += u.random || 0	
 								}
-								amount += i.random + i.amount;
+							} else {
+								Sum[n] = {current:null,theory:u}
 							}
-							let itemsText = items[0];
-
-							rowA.push(`<td data-number="${amount}" exportvalue="${jQuery(itemsText).text()}"><span>${itemsText}</span></td>`);
 						}
+						for (let u of currentProductionByCategory.units) {
+							let n = (u.type !== "rogue" ? u.era : "") + u.type;
+							if (Sum[n]?.current) {
+								Sum[n].current.amount += u.amount || 0
+								Sum[n].current.random += u.random || 0
+							} else {
+								if (!Sum[n]) Sum[n] = {current:null,theory:null}
+								Sum[n].current = u
+							}
+						}
+
 					}
 					else {
-						if (building.boosts !== undefined) {
-							boosts = {
-								all: 0,
-								battleground: 0,
-								guild_expedition: 0,
-								guild_raids: 0
+						for (let i of items[2]) {
+							let n = (i.fragment ? "Fragment" : "") + i.name.replace(/\s/g,"")
+							if (Sum[n]) {
+								Sum[n].amount += i.amount || 0
+								Sum[n].random += i.random || 0
+							} else {
+								Sum[n] = i
 							}
-							building.boosts.forEach(boost => {
-								if (boost.isMultiplier) return // percentage of the total (e.g. GB bonus), not a flat value
-								if (boost.type.find(x => x === type) === type) {
-									if (boost.feature === "all") {
-										boosts.all += boost.value
-										boostCounter[type][boost.feature] += boost.value
-									}
-									if (boost.feature === "battleground") {
-										boosts.battleground += boost.value
-										boostCounter[type][boost.feature] += boost.value
-									}
-									if (boost.feature === "guild_expedition") {
-										boosts.guild_expedition += boost.value
-										boostCounter[type][boost.feature] += boost.value
-									}
-									if (boost.feature === "guild_raids") {
-										boosts.guild_raids += boost.value
-										boostCounter[type][boost.feature] += boost.value
-									}
-								}
-							})
-
-							rowA.push('<td data-number="'+boosts.all+'" exportvalue="'+boosts.all+'" class="text-center">'+ (boosts.all !== 0 ? FH.HTML.Format(boosts.all) : '-') +'</td>')
-							rowA.push('<td data-number="'+boosts.battleground+'" exportvalue="'+boosts.battleground+'" class="text-center">'+ (boosts.battleground !== 0 ? FH.HTML.Format(boosts.battleground) : '-') +'</td>')
-							rowA.push('<td data-number="'+boosts.guild_expedition+'" exportvalue="'+boosts.guild_expedition+'" class="text-center">'+ (boosts.guild_expedition !== 0 ? FH.HTML.Format(boosts.guild_expedition) : '-') +'</td>')
-							rowA.push('<td data-number="'+boosts.guild_raids+'" exportvalue="'+boosts.guild_raids+'" class="text-center">'+ (boosts.guild_raids !== 0 ? FH.HTML.Format(boosts.guild_raids) : '-') +'</td>')
+							amount += i.random + i.amount;
 						}
-					}
+						let itemsText = items[0];
 
-					let updateGroup = groupedBuildings.find(x => x.building.name === building.name)
-					if (updateGroup === undefined) {
-						groupedBuildings.push({
-							building: building,
-							amount: 1,
-							currentValues: currentAmount,
-							values: amount,
-							boosts: boosts,
-							hasRandomProductions: hasRandomProductions,
-						})
+						rowA.push(`<td data-number="${amount}" exportvalue="${jQuery(itemsText).text()}"><span>${itemsText}</span></td>`);
 					}
-					else {
-						updateGroup.amount++
-						updateGroup.currentValues += currentAmount
-						updateGroup.values += amount
-					}
-
-					rowA.push('<td '+((type.includes('att') || type.includes('def')) ? 'colspan="3"' : '')+' data-number="'+Technologies.Eras[building.eraName]+'" exportvalue="'+FH.t("Eras."+Technologies.Eras[building.eraName]+".short")+'">' + FH.t("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
-					if (!type.includes('att') && !type.includes('def')) {
-						let time = "-"
-						let showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false")
-						let showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false")
-						if (building.state.times?.at) {
-							if (showRelativeProductionTime)
-								time = moment.unix(building.state.times?.at).fromNow()
-							else if (showAMPMTime)
-								time = moment.unix(building.state.times?.at).format('LTS')
-							else {
-								if (building.state.times?.at <= inADay)
-									time = moment.unix(building.state.times?.at).format('HH:mm:ss') 
-								else
-									time = moment.unix(building.state.times?.at).format('dddd, HH:mm')
-							}
-						}
-						let done = (building.state.name === 'collectable' ? FH.t('Boxes.Productions.Done') : '')
-						rowA.push('<td style="white-space:nowrap" data-date="' + (building.state.times?.at||9999999999) + '">' + (done==""? time : '<b class="text-success">'+done+'</b>') + '</td>')
-					}
-					rowA.push('<td class="text-right">')
-					rowA.push('<span class="show-entity" data-id="' + building.id + '"><img class="game-cursor" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>')
-					rowA.push('</td>')
-					rowA.push('</tr>')
 				}
+				else {
+					for (let boost of building.boosts || []) {
+						if (boost.isMultiplier) continue // percentage of the total (e.g. GB bonus), not a flat value
+						if (!boost.type.includes(type) || boosts[boost.feature] === undefined) continue
+						boosts[boost.feature] += boost.value
+						boostCounter[type][boost.feature] += boost.value
+					}
+
+					for (let value of Object.values(boosts)) {
+						rowA.push('<td data-number="'+value+'" exportvalue="'+value+'" class="text-center">'+ (value !== 0 ? FH.HTML.Format(value) : '-') +'</td>')
+					}
+				}
+
+				let updateGroup = groupedBuildings.find(x => x.building.name === building.name)
+				if (updateGroup === undefined) {
+					groupedBuildings.push({
+						building: building,
+						amount: 1,
+						currentValues: currentAmount,
+						values: amount,
+						passiveValues: passiveAmount,
+						boosts: boosts,
+						hasRandomProductions: hasRandomProductions,
+					})
+				}
+				else {
+					updateGroup.amount++
+					updateGroup.currentValues += currentAmount
+					updateGroup.values += amount
+					updateGroup.passiveValues += passiveAmount
+				}
+
+				rowA.push('<td '+((type.includes('att') || type.includes('def')) ? 'colspan="3"' : '')+' data-number="'+Technologies.Eras[building.eraName]+'" exportvalue="'+FH.t("Eras."+Technologies.Eras[building.eraName]+".short")+'">' + FH.t("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
+				if (!type.includes('att') && !type.includes('def')) {
+					let time = "-"
+					if (building.state.times?.at) {
+						if (showRelativeProductionTime)
+							time = moment.unix(building.state.times?.at).fromNow()
+						else if (showAMPMTime)
+							time = moment.unix(building.state.times?.at).format('LTS')
+						else {
+							if (building.state.times?.at <= inADay)
+								time = moment.unix(building.state.times?.at).format('HH:mm:ss')
+							else
+								time = moment.unix(building.state.times?.at).format('dddd, HH:mm')
+						}
+					}
+					let done = (building.state.name === 'collectable' ? FH.t('Boxes.Productions.Done') : '')
+					rowA.push('<td style="white-space:nowrap" data-date="' + (building.state.times?.at||9999999999) + '">' + (done==""? time : '<b class="text-success">'+done+'</b>') + '</td>')
+				}
+				rowA.push('<td class="text-right">')
+				rowA.push('<span class="show-entity" data-id="' + building.id + '"><img class="game-cursor" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>')
+				rowA.push('</td>')
+				rowA.push('</tr>')
 			}
 
 			if (rowA.length > 0) {
@@ -1498,8 +1427,9 @@ let Productions = {
 				table.push('<tr>')
 				table.push('<th colspan="3"><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeGroups') + '</span> <input id="'+type+'-listfilter" type="search" placeholder="' + FH.t('Boxes.Productions.FilterTable') + '" class="filterCurrentList"></th>')
 				if (!type.includes('att') && !type.includes('def') && type!='items') {
-					table.push('<th colspan="3" class="textright">')
-					table.push((typeCurrentSum >= 10000 ? FH.HTML.FormatNumberShort(typeCurrentSum) : FH.HTML.Format(typeCurrentSum))+ "/" + (typeSum >= 10000 ? FH.HTML.FormatNumberShort(typeSum) : FH.HTML.Format(typeSum)))
+					table.push(`<th colspan="${(singleColumn && !boostedType ? 3 : 4)}" class="text-right">`);
+					if (singleColumn)
+						table.push((typeCurrentSum >= 10000 ? FH.HTML.FormatNumberShort(typeCurrentSum) : FH.HTML.Format(typeCurrentSum))+ "/" + (typeSum >= 10000 ? FH.HTML.FormatNumberShort(typeSum) : FH.HTML.Format(typeSum)))
 					if (type === 'strategy_points') {
 						table.push(' <button class="typeBoost btn btn-slim"><a href="#forge_points_production" class="game-cursor">'+FH.t('General.Boost')+': '+Boosts.Sums.forge_points_production+'%</a></button>')
 						Profile.fpProduction = typeSum;
@@ -1524,18 +1454,21 @@ let Productions = {
 					table.push('</th>')
 				}
 				else {
-					table.push('<th colspan="8" class="textright">'+(type=="items" ? '<span class="btn btn-mid" onclick="Productions.showItemSources(event)" style="float:right;">'+FH.t('Boxes.ItemSources.Title')+'</span>' : '')+'</th>')
+					table.push(`<th colspan="${type == "items" ? 8 : 9}" class="textright">${(type=="items" ? `<span class="btn btn-mid" onclick="Productions.showItemSources(event)" style="float:right;">${FH.t('Boxes.ItemSources.Title')}</span>` : '')}</th>`)
 				}
-				table.push('</tr>')
+				table.push(`</tr>
+				<tr class="sorter-header exportheader">
+					<th class="no-sort tdmin" data-type="prodlist${type}"></th>
+					<th class="ascending" data-type="prodlist${type}" data-export="${FH.t('Boxes.BlueGalaxy.Building')}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`)
 
-				table.push('<tr class="sorter-header exportheader">')
-
-				table.push('<th class="no-sort tdmin" data-type="prodlist'+type+'"> </th>')
-				table.push('<th class="ascending" data-type="prodlist'+type+'" data-export="' + FH.t('Boxes.BlueGalaxy.Building') + '">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
-
-				if (!type.includes('att') && !type.includes('def')) 
-					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('Boxes.Productions.Headings.number') + '">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
-				else {
+				if (singleColumn) {
+					table.push(`<th data-type="prodlist${type}" class="is-number" data-export="${FH.t('Boxes.Productions.Headings.number')}">${FH.t('Boxes.Productions.Headings.number')}</th>`)
+					if (boostedType)
+						table.push(`<th data-type="prodlist${type}" class="is-number" data-export="${FH.t('Boxes.Productions.Headings.passive')}">${FH.t('Boxes.Productions.Headings.passive')}<br/><small>${ (passiveSum >= 10000 ? FH.HTML.FormatNumberShort(passiveSum) : FH.HTML.Format(Math.round(passiveSum)))}</small></th>`)
+				} else if (!type.includes('att') && !type.includes('def')) {
+					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('Boxes.Productions.Headings.numberCurrent') + '">' + FH.t('Boxes.Productions.Headings.numberCurrent') + '<br/><small>'+ (typeCurrentSum >= 10000 ? FH.HTML.FormatNumberShort(typeCurrentSum) : FH.HTML.Format(typeCurrentSum)) + '</small></th>')
+					table.push('<th data-type="prodlist'+type+'" class="is-number" data-export="' + FH.t('General.Total') + '">' + FH.t('General.Total') + '<br/><small>' + (typeSum >= 10000 ? FH.HTML.FormatNumberShort(typeSum) : FH.HTML.Format(typeSum))+ '</small></th>')
+				} else {
 					table.push('<th class="boost '+type+' is-number text-center" data-type="prodlist'+type+'" data-export="'+boostCounter[type].all+'"><span></span>'+boostCounter[type].all+'</th>')
 					table.push('<th class="boost battleground is-number text-center" data-type="prodlist'+type+'" data-export="'+boostCounter[type].battleground+'"><span></span>'+(boostCounter[type].battleground)+'</th>')
 					table.push('<th class="boost guild_expedition is-number text-center" data-type="prodlist'+type+'" data-export="'+boostCounter[type].guild_expedition+'"><span></span>'+(boostCounter[type].guild_expedition)+'</th>')
@@ -1555,21 +1488,13 @@ let Productions = {
 				table.push('</tbody>')
 				table.push('</table>')
 
-				tableGr = Productions.buildGroupedTable(type, groupedBuildings, boostCounter)
+				tableGr = Productions.buildGroupedTable(type, groupedBuildings, boostCounter, boostedType !== undefined)
 				tableSum = Productions.buildSumTable(type,Sum)
 			}
 			else {
 				table.push('<div class="empty-list">'+FH.t('Boxes.Productions.EmptyList')+'</div>')
 			}
-			content = table.join('') + tableGr.join('') + tableSum.join('')
-			if (type === 'goods')
-				content = Productions.buildGoodsTable(buildingIds, type) // goods have their own table
-			if (type === 'clan_goods')
-				content = Productions.buildGuildGoodsTable(buildingIds, type)
-			if (type === 'guild_raids')
-				content = Productions.buildQITable(type) 
-
-			return content
+			return table.join('') + tableGr.join('') + tableSum.join('')
 	},
 
 
@@ -1628,11 +1553,13 @@ let Productions = {
 			let building = CityBuildings.getBuildingById(b.id);
 			if (building.player_id !== FH.Player.ID || !building.state.connected) continue;
 
-			rowA.push('<tr>')
-			rowA.push('<td class="text-center">')
-			rowA.push((building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : ''))
-			rowA.push('</td>')
-			rowA.push('<td data-text="'+FH.helper.str.cleanup(building.name)+'"><span data-meta_id="'+building.entityId+'" data-eff="'+building.rating?.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">' + building.name + '</span></td>')
+			rowA.push(`<tr>
+				<td class="text-center">
+				${(building.state.isPolivated !== undefined ? (building.state.isPolivated ? srcLinks.icons('when_motivated') : '☆') : '')}
+				</td>
+				<td data-text="${FH.helper.str.cleanup(building.name)}">
+				<span data-meta_id="${building.entityId}" data-eff="${building.rating?.totalScore * 100}" data-era="${building.eraName==="AllAge" ? "":building.eraName}" data-callback_tt="building" class="helperTT ${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}">${building.name}</span>
+			</td>`);
 
 			// prepare grouped buildings
 			let updateGroup = groupedBuildings.find(x => x.building.name === building.name)
@@ -1658,113 +1585,115 @@ let Productions = {
 				let currentGoodAmount = 0
 				let goodAmount = 0
 				if (allGoods !== undefined) {
-					erasCurrent[era] += currentGoodAmount = currentGoods?.eras?.[era] || 0
-					erasTotal[era] += goodAmount = allGoods?.eras?.[era] || 0
-					updateGroup[era] += goodAmount
+					currentGoodAmount = currentGoods?.eras?.[era] || 0;
+					goodAmount = allGoods?.eras?.[era] || 0;
 				}
-				if (building.isBoostable) {
-					goodAmount = Math.round(goodAmount)
-					currentGoodAmount = Math.round(currentGoodAmount)
-				}
-				rowA.push('<td data-number="'+goodAmount+'" class="text-center">')
+				let roundingFactor = (building.isBoostable ? 1 : 100);
+				goodAmount = Math.round(goodAmount * roundingFactor) / roundingFactor;
+				currentGoodAmount = Math.round(currentGoodAmount * roundingFactor) / roundingFactor;
+				erasCurrent[era] += currentGoodAmount;
+				erasTotal[era] += goodAmount;
+				updateGroup[era] += goodAmount;
+				rowA.push(`<td data-number="${goodAmount}" class="text-center">`);
 					if (currentGoodAmount !== goodAmount) {
-						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "")
-						rowA.push(FH.HTML.Format(currentGoodAmount)+'/'+isAverage+FH.HTML.Format(goodAmount))
+						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "");
+						rowA.push(FH.HTML.Format(currentGoodAmount)+'/'+isAverage+FH.HTML.Format(goodAmount));
 					}
 					else
-						rowA.push(FH.HTML.Format(goodAmount))
-				rowA.push('</td>')
+						rowA.push(FH.HTML.Format(goodAmount));
+				rowA.push(`</td>`);
 			}
 
-			rowA.push('<td data-number="'+Technologies.Eras[building.eraName]+'">' + FH.t("Eras."+Technologies.Eras[building.eraName]+".short") + '</td>')
-			let time = "-"
-			let showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false")
-			let showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false")
+			rowA.push(`<td data-number="${Technologies.Eras[building.eraName]}">${FH.t("Eras."+Technologies.Eras[building.eraName]+".short")}</td>`)
+			let time = "-";
+			let showRelativeProductionTime = JSON.parse(FH.Storage.getItem('productionsShowRelativeTime')||"false");
+			let showAMPMTime = JSON.parse(FH.Storage.getItem('productionsShowAMPMTime')||"false");
 			if (building.state.times?.at) {
 				if (showRelativeProductionTime)
-					time = moment.unix(building.state.times?.at).fromNow()
+					time = moment.unix(building.state.times?.at).fromNow();
 				else if (showAMPMTime)
-					time = moment.unix(building.state.times?.at).format('LTS')
+					time = moment.unix(building.state.times?.at).format('LTS');
 				else {
 					if (building.state.times?.at <= inADay)
-						time = moment.unix(building.state.times?.at).format('HH:mm:ss') 
+						time = moment.unix(building.state.times?.at).format('HH:mm:ss');
 					else
-						time = moment.unix(building.state.times?.at).format('dddd, HH:mm')
+						time = moment.unix(building.state.times?.at).format('dddd, HH:mm');
 				}
 			}
 			let done = (building.state.name === 'collectable' ? FH.t('Boxes.Productions.Done') : '')
-			rowA.push('<td style="white-space:nowrap" data-date="' + (building.state.times?.at||9999999999) + '">' + (done==""? time : '<b class="text-success">'+done+'</b>') + '</td>')
-			rowA.push('<td class="text-right">')
-			rowA.push('<span class="show-entity" data-id="' + building.id + '"><img class="game-cursor" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>')
-			rowA.push('</td>')
-			rowA.push('</tr>')
+			rowA.push(`<td style="white-space:nowrap" data-date="${(building.state.times?.at||9999999999)}"> ${done==""? time : '<b class="text-success">'+done+'</b>'}</td>
+				<td class="text-right">
+				<span class="show-entity" data-id="${building.id}"><img class="game-cursor" src="${FH.extUrl}images/hud/open-eye.png"></span>
+			</td>
+			</tr>`);
 		}
 
 		Profile.goods = erasTotal;
 		Profile.update();
 
 		// single view table
-		table.push('<table id="'+type+'-list" class="foe-table sortable-table exportable TSinactive '+type+'-list active">')
-		table.push('<thead class="sticky">')
-		table.push('<tr>')
-		table.push('<th colspan="5"><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeGroups') + '</span> <input type="text" placeholder="' + FH.t('Boxes.Productions.FilterTable') + '" class="filterCurrentList"></th>')
-		table.push(`<th colspan=${eras.length+1} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))} 	<button class="typeBoost btn btn-slim"><a href="#goods_production" class="game-cursor">${FH.t('General.Boost')}: ${Boosts.Sums.goods_production}%</a></button> </th>`)
-		table.push('</tr>')
-
-		table.push('<tr class="sorter-header exportheader">')
-		table.push('<th class="no-sort tdmin" data-type="prodlist'+type+'"> </th>')
-		table.push('<th class="ascending" data-type="prodlist'+type+'">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
+		table.push(`<table id="${type}-list" class="foe-table sortable-table exportable TSinactive ${type}-list active">
+		<thead class="sticky">
+		<tr>
+			<th colspan="5"><span class="btn btn-mid change-view game-cursor" data-type="${type}">${FH.t('Boxes.Productions.ModeGroups')}</span> <input type="text" placeholder="${FH.t('Boxes.Productions.FilterTable')}" class="filterCurrentList"></th>
+			<th colspan=${eras.length+1} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))} 	<button class="typeBoost btn btn-slim"><a href="#goods_production" class="game-cursor">${FH.t('General.Boost')}: ${Boosts.Sums.goods_production}%</a></button> </th>
+		</tr>
+		<tr class="sorter-header exportheader">
+			<th class="no-sort tdmin" data-type="prodlist${type}"> </th>
+			<th class="ascending" data-type="prodlist${type}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`);
 		for (const era of eras) {
-			table.push('<th data-type="prodlist'+type+'" class="is-number text-center"><span data-original-title="'+FH.t('Eras.'+(parseInt(era)+1))+'">' + FH.t('Eras.'+(parseInt(era)+1)+'.short') + '<br><small>'+FH.HTML.Format(erasCurrent[era])+'/'+FH.HTML.Format(erasTotal[era])+'</small></span></th>')
+			table.push(`<th data-type="prodlist${type}" class="is-number text-center">
+				<span data-original-title="${FH.t('Eras.${(parseInt(era)+1)')}">${FH.t(`Eras.${(parseInt(era)+1)}.short`)} <br />
+					<small>${FH.HTML.Format(erasCurrent[era])}/${FH.HTML.Format(erasTotal[era])}</small>
+				</span>
+			</th>`)
 		}
-		table.push('<th data-type="prodlist'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.era') + '</th>')
-		table.push('<th data-type="prodlist'+type+'" class="is-date">'+FH.t('General.Collection')+'</th>')
-		table.push('<th data-type="prodlist'+type+'" class="no-sort"> </th>')
-		table.push('</tr>')
-		table.push('</thead>')
-		table.push('<tbody class="prodlist'+type+'">')
-		table.push( rowA.join('') )
-		table.push('</tbody>')
-		table.push('</table>')
-
+		table.push(`<th data-type="prodlist${type}" class="is-number">${FH.t('Boxes.Productions.Headings.era')}</th>
+		<th data-type="prodlist${type}" class="is-date">${FH.t('General.Collection')}</th>
+		<th data-type="prodlist${type}" class="no-sort"></th>
+		</tr>
+		</thead>
+		<tbody class="prodlist${type}">
+			${rowA.join('')}
+		</tbody>
+		</table>`);
 
 		// grouped view
-		table.push('<table class="foe-table sortable-table TSinactive '+type+'-group">')
-		table.push('<thead class="sticky">')
-		table.push('<tr>')
-		table.push('<th><span class="btn btn-mid change-view game-cursor" data-type="' + type + '">' + FH.t('Boxes.Productions.ModeSingle') + '</span></th>')
-		table.push(`<th colspan=${2+eras.length} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))}</th>`)
-		table.push('</tr>')
-		table.push('<tr class="sorter-header">')
-		table.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
-		table.push('<th data-type="prodgroup'+type+'">' + FH.t('Boxes.BlueGalaxy.Building') + '</th>')
+		table.push(`<table class="foe-table sortable-table TSinactive ${type}-group">
+		<thead class="sticky">
+		<tr>
+			<th><span class="btn btn-mid change-view game-cursor" data-type="${type}">${FH.t('Boxes.Productions.ModeSingle')}</span></th>
+			<th colspan=${2+eras.length} class="textright">${FH.HTML.Format(Object.values(erasCurrent).reduce((a,b)=>a+b))}/${FH.HTML.Format(Object.values(erasTotal).reduce((a,b)=>a+b))}</th>
+		</tr>
+		<tr class="sorter-header">
+			<th data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.number')}</th>
+			<th data-type="prodgroup${type}">${FH.t('Boxes.BlueGalaxy.Building')}</th>`);
 		for (const era of eras) {
-			table.push('<th data-type="prodgroup'+type+'" class="is-number text-center">' + FH.t('Eras.'+(parseInt(era)+1)+'.short') + '</span><br><small>'+FH.HTML.Format(erasTotal[era])+'</small></th>')
+			table.push(`<th data-type="prodgroup${type}" class="is-number text-center">${FH.t('Eras.'+(parseInt(era)+1)+'.short')}<br /><small>${FH.HTML.Format(erasTotal[era])}</small></th>`);
 		}
-		table.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.size') + '</th>')
-		table.push('</tr>')
-		table.push('</thead>')
-		table.push('<tbody class="prodgroup'+type+'">')
+		table.push(`<th data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.size')}</th>
+		</tr>
+		</thead>
+		<tbody class="prodgroup${type}">`);
 
 		for (const group of groupedBuildings) {
-			rowB.push('<tr>')
-			rowB.push('<td data-number="'+group.amount+'">'+group.amount+'x </td>')
-			rowB.push('<td data-text="'+group.building.name.replace(/[. -]/g,"")+'"><span data-meta_id="'+group.building.entityId+'" data-eff="'+group.building.rating?.totalScore * 100+'" data-era="'+(group.eraName==="AllAge"?"":group.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[group.building.id]?"ally" : "") +'">'+ group.building.name +'</span></td>')
+			rowB.push(`<tr>
+				<td data-number="${group.amount}">${group.amount}x </td>
+				<td data-text="${group.building.name.replace(/[. -]/g,"")}">
+				<span data-meta_id="${group.building.entityId}" data-eff="${group.building.rating?.totalScore * 100}" data-era="${(group.building.eraName==="AllAge"?"":group.building.eraName)}" data-callback_tt="building" class="helperTT ${(FH.Main.Allies.buildingList?.[group.building.id]?"ally" : "")}">${group.building.name}</span>
+			</td>`);
 			for (const era of eras) {
-				rowB.push('<td data-number="'+group[era]+'" class="text-center">')
-				rowB.push(FH.HTML.Format(group[era]))
-				rowB.push('</td>')
+				rowB.push(`<td data-number="${group[era]}" class="text-center">${FH.HTML.Format(group[era])}</td>`);
 			}
-			rowB.push('<td data-number="'+(group.building.size.length*group.building.size.width)+'">'+group.building.size.length+'x'+group.building.size.width+'</td>')
-			rowB.push('</tr>')
+			rowB.push(`<td data-number="${(group.building.size.length*group.building.size.width)}">${group.building.size.length}x${group.building.size.width}</td>
+			</tr>`);
 		}
 
-		table.push(rowB.join(''))
+		table.push(`${rowB.join('')}
+		</tbody>
+		</table>`);
 
-		table.push('</tbody>')
-		table.push('</table>')
-
-		return table.join('')
+		return table.join('');
 	},
 
 
@@ -1822,14 +1751,15 @@ let Productions = {
 				let currentGoodAmount = 0
 				let goodAmount = 0
 				if (allGoods !== undefined) {
-					erasCurrent[era] += currentGoodAmount = currentGoods?.eras?.[era] || 0
-					erasTotal[era] += goodAmount = allGoods?.eras?.[era] || 0
-					updateGroup[era] += goodAmount
+					currentGoodAmount = currentGoods?.eras?.[era] || 0
+					goodAmount = allGoods?.eras?.[era] || 0
 				}
-				if (building.isBoostable) {
-					goodAmount = Math.round(goodAmount)
-					currentGoodAmount = Math.round(currentGoodAmount)
-				}
+				let roundingFactor = (building.isBoostable ? 1 : 100)
+				goodAmount = Math.round(goodAmount * roundingFactor) / roundingFactor
+				currentGoodAmount = Math.round(currentGoodAmount * roundingFactor) / roundingFactor
+				erasCurrent[era] += currentGoodAmount
+				erasTotal[era] += goodAmount
+				updateGroup[era] += goodAmount
 				rowA.push('<td data-number="'+goodAmount+'" class="text-center">')
 					if (currentGoodAmount !== goodAmount) {
 						let isAverage = (allGoods.hasRandomProduction ? "Ø" : "")
@@ -1911,7 +1841,7 @@ let Productions = {
 			groupedBuildings.forEach(building => {
 				rowB.push('<tr>')
 				rowB.push('<td data-number="'+building.amount+'">'+building.amount+'x </td>')
-				rowB.push('<td data-text="'+building.building.name.replace(/[. -]/g,"")+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">'+ building.building.name +'</td>')
+				rowB.push('<td data-text="'+building.building.name.replace(/[. -]/g,"")+'" data-era="'+(building.building.eraName==="AllAge"?"":building.building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.building.id]?"ally" : "") +'">'+ building.building.name +'</td>')
 				for (const era of eras) {
 					rowB.push('<td data-number="'+building[era]+'" class="text-center">')
 					rowB.push(FH.HTML.Format(building[era]))
@@ -1928,7 +1858,7 @@ let Productions = {
 	},
 
 	
-	buildGroupedTable: (type, groupedBuildings, boostCounter) => {
+	buildGroupedTable: (type, groupedBuildings, boostCounter, showPassive = false) => {
 		let tableGr = [], rowB = []
 		tableGr.push('<table class="foe-table sortable-table TSinactive '+type+'-group">')
 		tableGr.push('<thead class="sticky">')
@@ -1944,8 +1874,13 @@ let Productions = {
 			tableGr.push('<th class="boost guild_expedition is-number text-center" data-type="prodgroup'+type+'"><span></span>'+boostCounter[type].guild_expedition+'</th>')
 			tableGr.push('<th class="boost guild_raids is-number text-center" data-type="prodgroup'+type+'"><span></span>'+boostCounter[type].guild_raids+'</th>')
 		}
-		else
-			tableGr.push('<th colspan="4" data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.number') + '</th>')
+		else {
+			tableGr.push(`<th colspan="${(showPassive ? 2 : 4)}" data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.number')}</th>`)
+			if (showPassive) {
+				let passiveSum = groupedBuildings.reduce((sum, x) => sum + x.passiveValues, 0)
+				tableGr.push(`<th colspan="2" data-type="prodgroup${type}" class="is-number">${FH.t('Boxes.Productions.Headings.passive')}<br/><small>${(passiveSum >= 10000 ? FH.HTML.FormatNumberShort(passiveSum) : FH.HTML.Format(Math.round(passiveSum)))}</small></th>`);
+			}
+		}
 		tableGr.push('<th data-type="prodgroup'+type+'" class="is-number">' + FH.t('Boxes.Productions.Headings.size') + '</th>')
 		tableGr.push('</tr>')
 		tableGr.push('</thead>')
@@ -1953,7 +1888,7 @@ let Productions = {
 			groupedBuildings.forEach(building => {
 				rowB.push('<tr>')
 				rowB.push('<td data-number="'+building.amount+'" class="tdmin">'+building.amount+'x </td>')
-				rowB.push('<td data-text="'+building.building.name.replace(/[. -]/g,"")+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.id]?"ally" : "") +'">'+ building.building.name +'</td>')
+				rowB.push('<td data-text="'+building.building.name.replace(/[. -]/g,"")+'" data-era="'+(building.building.eraName==="AllAge"?"":building.building.eraName)+'" data-callback_tt="building" class="helperTT ' + (FH.Main.Allies.buildingList?.[building.building.id]?"ally" : "") +'">'+ building.building.name +'</td>')
 				if (type.includes('att') || type.includes('def')) {
 					rowB.push('<td data-number="'+building.boosts.all*building.amount+'" class="text-center">'+ (building.boosts.all !== 0 ? FH.HTML.Format(building.boosts.all*building.amount) : '') +'</td>')
 					rowB.push('<td data-number="'+building.boosts.battleground*building.amount+'" class="text-center">'+ (building.boosts.battleground !== 0 ? FH.HTML.Format(building.boosts.battleground*building.amount) : '') +'</td>')
@@ -1965,10 +1900,12 @@ let Productions = {
 				}
 				else {
 					if (building.currentValues === building.values) 
-						rowB.push('<td colspan="4" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'</td>')
+						rowB.push('<td colspan="'+(showPassive ? 2 : 4)+'" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'</td>')
 					else {
-						rowB.push('<td colspan="4" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'/'+(groupedBuildings.hasRandomProductions ? 'Ø' : '')+FH.HTML.Format(building.values)+'</td>')
+						rowB.push('<td colspan="'+(showPassive ? 2 : 4)+'" data-number="'+building.currentValues+'">'+FH.HTML.Format(building.currentValues)+'/'+(building.hasRandomProductions ? 'Ø' : '')+FH.HTML.Format(building.values)+'</td>')
 					}
+					if (showPassive)
+						rowB.push('<td colspan="2" data-number="'+building.passiveValues+'">'+(building.passiveValues >= 10000 ? FH.HTML.FormatNumberShort(building.passiveValues) : FH.HTML.Format(Math.round(building.passiveValues)))+'</td>')
 				}
 				rowB.push('<td data-number="'+(building.building.size.length*building.building.size.width)+'">'+building.building.size.length+'x'+building.building.size.width+'</td>')
 				rowB.push('</tr>')
@@ -2003,7 +1940,7 @@ let Productions = {
 		table.push('</tr>')
 		table.push('</thead>')
 		table.push('<tbody>')
-		for (e of elements) {
+		for (let e of elements) {
 			if (type=="items") {
 				let amount = (e.amount ? parseFloat(Math.round(e.amount*100)/100) : "") 
 							+ (e.random && e.amount ? " + " : "") 
@@ -2127,8 +2064,8 @@ let Productions = {
 		if (category === "goods") {
 			return CityBuildings.getBuildingGoodsByEra(current, building, true);
 		}
-		if (category === "forge_points_production" || category === "coin_production" || category === "supply_production" || category === "goods_production" || category === "medals_production" || category === "special_goods_production" || category === "guild_goods_production") {
-			prod.amount = building.boosts.filter(x => x.type[0] === category)[0].value // not really rock solid like this
+		if (category === "forge_points_production" || category === "coin_production" || category === "supply_production" || category === "goods_production" || category === "medal_production" || category === "special_goods_production" || category === "guild_goods_production") {
+			prod.amount = building.boosts?.find(x => x.type.includes(category))?.value || 0
 		}
 		return prod
 	},
@@ -2439,23 +2376,12 @@ let Productions = {
 	},
 
 
-	// pretends the player is in the given era when the building is created
-	createEraComparisonBuilding: (entityId, eraName) => {
-		if (!FH.Main.CityEntities?.[entityId]) return undefined;
-
-		let building = CityBuildings.createBuilding(entityId, eraName);
-		if (building.autoUpgrade) return undefined;
-		building.ratingEra = eraName;
-		building.rating = Productions.rateBuilding(building);
-		return building;
-	},
-
-
 	ratingValueCells: (building, ratingTypes, randomUnits) => {
 		let h = [];
 		const withWrong = (value, wrong) => {
+			value = Math.round((value || 0) * 100) / 100;
 			if (!wrong) return FH.HTML.Format(value);
-			let crossed = `<span class="linethrough">${FH.HTML.Format(wrong)}</span>`;
+			let crossed = `<span class="linethrough">${FH.HTML.Format(Math.round(wrong * 100) / 100)}</span>`;
 			return value ? `${FH.HTML.Format(value)} ${crossed}` : crossed;
 		};
 
@@ -2464,12 +2390,21 @@ let Productions = {
 			let wrongValue = building.rating[type+'-wrong'] || 0;
 			let wrongTile = building.rating[type+'-wrong-tile'] || 0;
 
-			let tooltip = '';
+			let tooltip = '', tileTooltip = '';
 			if (type === "units")
-				tooltip = `data-original-title="${randomUnits}"`;
-			else if (building.ratingEra) {
-				let eraName = Productions.getGoodsEraName(type, building.ratingEra);
-				if (eraName) tooltip = `data-original-title="${eraName}"`;
+				tooltip = tileTooltip = `data-original-title="${randomUnits}"`;
+			else if (building.rating[type+'-boost']) {
+				let boostType = Object.keys(Productions.CalculatedBoosts).find(x => Productions.CalculatedBoosts[x].includes(type));
+				let boostName = Productions.GetTypeName(boostType);
+				let production = building.rating[type+'-production'];
+
+				if (production === 0) // everything comes from the boost, the value is already in the column
+					tooltip = tileTooltip = `data-original-title="${boostName}"`;
+				else {
+					let breakdown = (production, boost) => `data-original-title="${FH.t('Boxes.ProductionsRating.BuildingProduction')}: ${FH.HTML.Format(Math.round(production * 100) / 100)}<br>${boostName}: ${FH.HTML.Format(Math.round(boost * 100) / 100)}"`;
+					tooltip = breakdown(production, building.rating[type+'-boost']);
+					tileTooltip = breakdown(building.rating[type+'-tile'] - building.rating[type+'-boost-tile'], building.rating[type+'-boost-tile']);
+				}
 			}
 
 			h.push(`<td class="text-right${type==="units" ? " units":""} buildingvalue" data-number="${Math.round(parseFloat(building.rating[type]))}" ${tooltip}>${withWrong(building.rating[type], wrongValue)}</td>`);
@@ -2477,7 +2412,7 @@ let Productions = {
 			let roundingFactor = building.rating[type+'-tile'] > 100 || building.rating[type+'-tile'] < -100 ? 1 : 100;
 			let tileValue = Math.round(building.rating[type+'-tile'] * roundingFactor) / roundingFactor;
 			let wrongTileValue = Math.round(wrongTile * roundingFactor) / roundingFactor;
-			h.push(`<td class="text-right${type==="units" ? " units":""} tilevalue" data-number="${tileValue}" ${tooltip}>${withWrong(tileValue, wrongTileValue)}</td>`);
+			h.push(`<td class="text-right${type==="units" ? " units":""} tilevalue" data-number="${tileValue}" ${tileTooltip}>${withWrong(tileValue, wrongTileValue)}</td>`);
 		}
 		return h.join('');
 	},
@@ -2545,26 +2480,26 @@ let Productions = {
 		let baseScore = Math.round(building.rating.totalScore * 100);
 		let score = Math.round(comparison.rating.totalScore * 100);
 		let diff = score - baseScore;
-		let eraId = Technologies.Eras[comparison.ratingEra];
+		let eraId = Technologies.Eras[comparison.eraName];
 
 		h.push(`<tr data-ridx="${rowIndex}" data-parent-ridx="${parentIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.isInInventory?'inventory-building ':''}additional era-comparison">`);
 
 		// sort value = score of the normal row, shown value = score in the chosen era
-		h.push(`<td data-number="${building.rating.totalScore * 100}" class="wsnw text-center score-cell">`);
-		h.push(`<span>${score}</span> <small class="score-diff ${diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '')}">${diff > 0 ? '+' : ''}${diff}</small>`);
-		h.push(`</td>`);
+		h.push(`<td data-number="${building.rating.totalScore * 100}" class="wsnw text-center score-cell">
+			<span>${score}</span> <small class="score-diff ${diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '')}">${diff > 0 ? '+' : ''}${diff}</small>
+		</td>`);
 
-		h.push(`<td exportvalue="${comparison.name} (${FH.t('Eras.' + eraId + '.short')})" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}"><div class="flex-between"><div>`);
-		h.push(`<span data-meta_id="${comparison.entityId}" data-eff="${comparison.rating.totalScore * 100}" data-era="${comparison.ratingEra}" data-base_eff="${building.rating.totalScore * 100}" data-base_era="${building.eraName === 'AllAge' ? '' : building.eraName}" data-callback_tt="eraComparison" class="helperTT">${FH.t('Eras.' + eraId)}</span>`);
-		h.push(`</div></div></td>`);
+		h.push(`<td exportvalue="${comparison.name} (${FH.t('Eras.' + eraId + '.short')})" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}"><div class="flex-between"><div>
+			<span data-meta_id="${comparison.entityId}" data-eff="${comparison.rating.totalScore * 100}" data-era="${comparison.eraName}" data-base_eff="${building.rating.totalScore * 100}" data-base_era="${building.eraName === 'AllAge' ? '' : building.eraName}" data-callback_tt="eraComparison" class="helperTT">${FH.t('Eras.' + eraId)}</span>
+		</div></div></td>`);
 
 		h.push(`<td></td><td></td>`); // amount + inventory
 
 		h.push(Productions.ratingValueCells(comparison, ratingTypes, randomUnits));
 
-		h.push(`<td class="no-sort items">${randomItems}</td>`);
-		h.push(`<td class="no-sort era-compare-cell"><span class="btn btn-slim btn-delete icon remove-era-comparison" data-meta_id="${comparison.entityId}" data-era="${comparison.ratingEra}"></span></td>`);
-		h.push(`</tr>`);
+		h.push(`<td class="no-sort items">${randomItems}</td>
+			<td class="no-sort era-compare-cell"><span class="btn btn-slim btn-delete icon remove-era-comparison" data-meta_id="${comparison.entityId}" data-era="${comparison.eraName}"></span></td>
+		</tr>`);
 		return h.join('');
 	},
 
@@ -2898,7 +2833,8 @@ let Productions = {
 			if (isChecked && Productions.Rating.Data[type]?.perTile === null)
 				Productions.Rating.Data[type].perTile = 0;
 
-			$('#ProdPerTile-' + type).toggleClass('hidden', !isChecked);
+			$('#ProdPerTile-' + type).toggleClass('hidden', !isChecked || Productions.isCalculatedBoost(type));
+			$('#BoostMode-' + type).toggleClass('hidden', !isChecked);
 
 			Productions.Rating.Data[type].active = isChecked;
 			Productions.calculateFSP(type, 0);
@@ -2908,6 +2844,14 @@ let Productions = {
 		$('#showallies, label[allies]').on('click', async function () {
 			SaveSettings("showallies");
 			await Productions.CalcRatingBody();
+		});
+
+		// settings: add boosts to the production or rate the flat percentage
+		$('#ProductionsRatingSettings .boost-mode').on('change', function () {
+			let type = this.dataset.type;
+			Productions.Rating.Data[type].flat = this.value === 'flat';
+			$('#ProdPerTile-' + type).toggleClass('hidden', Productions.isCalculatedBoost(type));
+			Productions.Rating.save();
 		});
 
 		// settings: change any number
@@ -3104,13 +3048,11 @@ let Productions = {
 		// era comparisons, grouped by the building they belong to
 		let eraComparisons = {};
 		for (const comparison of Productions.EraComparisons) {
-			let comparisonBuilding = Productions.createEraComparisonBuilding(comparison.entityId, comparison.era);
-			if (!comparisonBuilding) continue;
 			if (!eraComparisons[comparison.entityId]) eraComparisons[comparison.entityId] = [];
-			eraComparisons[comparison.entityId].push(comparisonBuilding);
+			eraComparisons[comparison.entityId].push(CityBuildings.createBuilding(comparison.entityId, comparison.era));
 		}
 		for (const list of Object.values(eraComparisons))
-			list.sort((a, b) => Technologies.Eras[a.ratingEra] - Technologies.Eras[b.ratingEra]);
+			list.sort((a, b) => Technologies.Eras[a.eraName] - Technologies.Eras[b.eraName]);
 
 		if (Productions.RatingCurrentTab === 'Results') {
 			FH.helper.preloader.show('#ProductionsRating');
@@ -3121,9 +3063,9 @@ let Productions = {
 				return 0
 			});
 
-			let ratingTypes = Productions.Rating.Types.filter(type => Productions.Rating.Data[type]?.active);
+			let ratingTypes = Productions.Rating.Types.filter(type => Productions.isRatingColumn(type));
 
-			let colNumber = Object.values(Productions.Rating.Data).filter(x=>x.active).length;
+			let colNumber = ratingTypes.length;
 
 			h.push(`<div class="ratingtable">
 				<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Settings">${FH.t('Boxes.ProductionsRating.Settings')}</a>
@@ -3208,26 +3150,27 @@ let Productions = {
 				let rowIndex = Productions.RatingRows.length;
 				Productions.RatingRows.push(Productions.AdvancedFilter.rowData(building));
 
-				[randomItems,randomUnits] = Productions.showBuildingItems(false, building)
-				h.push(`<tr data-ridx="${rowIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}">`)
+				[randomItems,randomUnits] = Productions.showBuildingItems(false, building);
+				
 				let scoreModifier = Math.round(building.rating.scoreModifier || 0);
 				let score = Math.round(building.rating.totalScore * 100); // totalScore already includes the modifier!
 				let baseScore = score - scoreModifier;
-				h.push('<td data-number="'+ (building.rating.totalScore * 100) +'" class="wsnw text-center score-cell'+(scoreModifier !== 0 ? ' has-modifier' : '')+'">')
-				h.push(`<span class="score-value ${(scoreModifier > 0 ? 'pos' : (scoreModifier < 0 ? 'neg' : ''))}"
-					data-original-title="${baseScore + (scoreModifier > 0 ? ' + ' : (scoreModifier < 0 ? ' - ' : '')) + (scoreModifier !== 0 ? Math.abs(scoreModifier) : '')}">${score}</span>`);
-				h.push('<span class="edit-score-modifier game-cursor" data-meta_id="'+building.entityId+'" data-original-title="'+FH.t('Boxes.ProductionsRating.ScoreModifierTooltip')+'">✎</span>')
-				h.push('</td>')
-
-				h.push(`<td exportvalue="${building.name}" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}" class="${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}"><div class="flex-between"><div>`);
-				if (!building.highlight && !building.isInInventory)
-					h.push('<span class="show-all" data-original-title="'+FH.t('Boxes.General.ShowOnMap')+'" data-name="'+building.name+'"><img class="game-cursor" alt="" src="' + FH.extUrl + 'images/hud/open-eye.png"></span>');
-
-				h.push('<span data-meta_id="'+building.entityId+'" data-eff="'+building.rating.totalScore * 100+'" data-era="'+(building.eraName==="AllAge"?"":building.eraName)+'" data-callback_tt="building" class="helperTT" '+ FH.Main.Allies.tooltip(building.id) + '>'+building.name+'</span>')
+				h.push(`<tr data-ridx="${rowIndex}" class="${tabClasses.join(' ')} ${building.type==='greatbuilding'?'gb ':''}${building.isLimited?'limited ':''}${building.highlight?'additional bg-blue ':''}${building.isInInventory?'inventory-building ':''}">
+				<td data-number="${(building.rating.totalScore * 100)}" class="wsnw text-center score-cell ${(scoreModifier !== 0 ? ' has-modifier' : '')}">
+				<span class="score-value ${(scoreModifier > 0 ? 'pos' : (scoreModifier < 0 ? 'neg' : ''))}"
+					data-original-title="${baseScore + (scoreModifier > 0 ? ' + ' : (scoreModifier < 0 ? ' - ' : '')) + (scoreModifier !== 0 ? Math.abs(scoreModifier) : '')}">${score}</span>
+					<span class="edit-score-modifier game-cursor" data-meta_id="${building.entityId}" data-original-title="${FH.t('Boxes.ProductionsRating.ScoreModifierTooltip')}">✎</span>
+				</td>
+				<td exportvalue="${building.name}" data-text="${FH.helper.str.cleanup(building.name)}" data-size="${buildingSize}" class="${(FH.Main.Allies.buildingList?.[building.id]?"ally" : "")}">
+					<div class="flex-between">
+					<div><span class="show-all" data-original-title="${FH.t('Boxes.General.ShowOnMap')}" data-name="${building.name}"><img class="game-cursor" alt="" src="${FH.extUrl}images/hud/open-eye.png"></span>
+					<span data-meta_id="${building.entityId}" data-eff="${building.rating.totalScore * 100}" data-era="${(building.eraName==="AllAge"?"":building.eraName)}" data-callback_tt="building" class="helperTT" ${FH.Main.Allies.tooltip(building.id)}>${building.name}</span>`)
 
 				let eraShortName = FH.t("Eras."+Technologies.Eras[building.eraName]+".short")
+				if (building.type === "greatbuilding")
+					h.push(`, ${building.state.level}`);
 				if (eraShortName !== "-")
-					h.push(" ("+FH.t("Eras."+Technologies.Eras[building.eraName]+".short") +')');
+					h.push(` (${FH.t("Eras."+Technologies.Eras[building.eraName]+".short")})`);
 
 				if (await CityBuildings.canAscend(building.entityId)) {
 					let ascendedId = (await CityMap.AscendingBuildings)[building.entityId];
@@ -3237,7 +3180,7 @@ let Productions = {
 						h.push(`<span class="upgrades helperTT" data-meta_id="${ascendedId}" data-callback_tt="building" data-era="${building.eraName==="AllAge"?"":building.eraName}"><span class="ascended"></span></span>`);
 				}
 
-				h.push(`</div></td>`);
+				h.push(`</div></div></td>`);
 				
 				// show amount in city if > 1
 				let buildingAmount = (FH.Main.Allies.buildingList?.[building.id] && withAllies ? 1 : (buildingCount[building.entityId+"C"] || 1));
@@ -3257,7 +3200,7 @@ let Productions = {
 
 				h.push('<td class="no-sort items">'+randomItems+'</td>');
 				// no era comparison possible
-				if (building.autoUpgrade || building.type === 'main_building' || building.type === 'greatbuilding')
+				if (building.autoUpgrade || building.type === 'main_building' || building.type === 'greatbuilding' || building.entityId.includes('CastleSystem'))
 					h.push(`<td class="no-sort era-compare-cell"></td>`);
 				else
 					h.push(`<td class="no-sort era-compare-cell"><span class="btn btn-slim compare-eras" data-meta_id="${building.entityId}"><img src="${srcLinks.get('/shared/icons/reward_icons/reward_icon_one_down_kit.png', true)}" /></span></td>`);
@@ -3271,21 +3214,21 @@ let Productions = {
 				}
 			}
 
-			h.push('</tbody>');
-			h.push('<tfoot><tr class="highlighted-explained"><td colspan="'+(colNumber+3)+'">'+FH.t('Boxes.ProductionsRating.HighlightsExplained')+'</td></tr></tfoot>');
-			h.push('</table>');
-				h.push(`<div class="overlay"><a class="window-close closeMetaBuilding"></a>
-						<div class="content">
-							<input id="findMetaBuilding" placeholder="${FH.t('Boxes.ProductionsRating.FindSpecialBuilding')}: _gbg" value="">
-							<ul class="results foe-table"></ul>
-							<div class="btns">
-								<a class="btn selectMetaBuildings">${FH.t('Boxes.ProductionsRating.ToggleBuildingSelection')}</a>
-								<a class="btn clearMetaBuildings">${FH.t('Boxes.ProductionsRating.ClearBuildingSelection')}</a>
-								<a class="btn closeMetaBuilding btn-green">${FH.t('Boxes.ProductionsRating.AddBuildings')}</a>
-							</div>
+			h.push(`</tbody>
+				<tfoot><tr class="highlighted-explained"><td colspan="${colNumber+3}">${FH.t('Boxes.ProductionsRating.HighlightsExplained')}</td></tr></tfoot>
+				</table>
+				<div class="overlay"><a class="window-close closeMetaBuilding"></a>
+					<div class="content">
+						<input id="findMetaBuilding" placeholder="${FH.t('Boxes.ProductionsRating.FindSpecialBuilding')}: _gbg" value="">
+						<ul class="results foe-table"></ul>
+						<div class="btns">
+							<a class="btn selectMetaBuildings">${FH.t('Boxes.ProductionsRating.ToggleBuildingSelection')}</a>
+							<a class="btn clearMetaBuildings">${FH.t('Boxes.ProductionsRating.ClearBuildingSelection')}</a>
+							<a class="btn closeMetaBuilding btn-green">${FH.t('Boxes.ProductionsRating.AddBuildings')}</a>
 						</div>
 					</div>
-				</div>`);
+				</div>
+			</div>`);
 		}
 		else {
 			h.push('Something went wrong');
@@ -3316,19 +3259,16 @@ let Productions = {
 		h.push('<div id="ProductionsRatingSettings">');
 			h.push('<a id="RatingsResults" class="toggle-tab btn btn-slim" data-value="Results"><span>' + FH.t('Boxes.ProductionsRating.Results') + '</span></a>')
 			Productions.Rating.ensurePresets();
-			h.push('<div class="tabs rating-presets dark-bg">')
-			h.push(`<ul id="ratingPresetSelect" class="no-grow horizontal dark-bg clickable">
-				${Productions.Rating.getPresetOptions()}
-				</ul>`)
-			h.push('</div>')
-			h.push('<input type="file" id="ratingPresetImportFile" accept="application/json" style="display:none" />')
-			h.push('<ul class="foe-table">')
-
-			h.push('<li class="dark-bg">')
-			h.push('<span>' + FH.t('Boxes.ProductionsRating.Enabled') + '</span>')
-			h.push('<span></span><span></span>')
-			h.push('<span class="text-right">' + FH.t('Boxes.ProductionsRating.ProdPerTile') + '</span>')
-			h.push('</li>')
+			h.push(`<div class="tabs rating-presets dark-bg">
+				<ul id="ratingPresetSelect" class="no-grow horizontal dark-bg clickable">${Productions.Rating.getPresetOptions()}</ul>
+			</div>
+			<input type="file" id="ratingPresetImportFile" accept="application/json" style="display:none" />
+			<ul class="foe-table">
+				<li class="dark-bg">
+					<span>${FH.t('Boxes.ProductionsRating.Enabled')}</span>
+					<span></span><span></span>
+					<span class="text-right">${FH.t('Boxes.ProductionsRating.ProdPerTile')}</span>
+				</li>`)
 
 			for (let type of Productions.Rating.Types) {
 				if (type === "guild_raids_action_points_collection")
@@ -3341,7 +3281,14 @@ let Productions = {
 				h.push('<span class="no-grow resicon ' + type + '"></span>')
 				h.push('<label for="Enabled-'+type+'">' + Productions.GetTypeName(type) + '</label>')
 				if (type=="fsp") h.push(`<span id="ShowFSPCalculator" class="clickable" data-original-title="${FH.t("Boxes.ProductionsRating.ShowFSPCalculator")}">🧮</span>`)
-				h.push('<input type="number" id="ProdPerTile-' + type + '" step="0.01" min="0" max="1000000" class="no-grow helperTT '+(Productions.Rating.Data[type]?.active ? '': 'hidden')+'" value="' + (Productions.Rating.Data[type]?.perTile||0) + '", data-callback_tt="Efficiency", data-type="'+type+'-tile">')
+				if (Productions.CalculatedBoosts[type]) {
+					let isCalculated = Productions.isCalculatedBoost(type);
+					h.push(`<select id="BoostMode-${type}" class="boost-mode no-grow ${activeSetting ? '' : 'hidden'}" data-type="${type}" data-original-title="${FH.t('Boxes.ProductionsRating.BoostModeTooltip')}">
+						<option value="calculated" ${isCalculated ? 'selected' : ''}>${FH.t('Boxes.ProductionsRating.BoostModeCalculated')}</option>
+						<option value="flat" ${isCalculated ? '' : 'selected'}>${FH.t('Boxes.ProductionsRating.BoostModeFlat')}</option>
+					</select>`);
+				}
+				h.push('<input type="number" id="ProdPerTile-' + type + '" step="0.01" min="0" max="1000000" class="no-grow helperTT '+(activeSetting && !Productions.isCalculatedBoost(type) ? '': 'hidden')+'" value="' + (Productions.Rating.Data[type]?.perTile||0) + '", data-callback_tt="Efficiency", data-type="'+type+'-tile">')
 				h.push('</li>');
 			}
 
@@ -3350,18 +3297,18 @@ let Productions = {
 				<button class="reset-button btn" data-value="Results">${FH.t('Boxes.ProductionsRating.Reset')}</button>
 				<button id="ratingPresetDuplicate" class="btn duplicate clickable">${FH.t('Boxes.ProductionsRating.PresetDuplicate')}</button>
 				<button class="btn btn-delete icon ratingPresetDelete"></button>
-				</li>`);
-			h.push('</ul>');
-			h.push('<div class="content">');
-				h.push('<a class="toggle-tab btn btn-green" data-value="Results">' + FH.t('Boxes.ProductionsRating.Results') + '</a>');
-				h.push('<p>'+FH.t('Boxes.ProductionsRating.Explainer')+'</p>')
-				h.push('<p>'+FH.t('Boxes.ProductionsRating.Disclaimer')+'</p>')
-				h.push('<div class="btn-group">')
-				h.push(`<button class="btn" id="ratingPresetExport">${FH.t('Boxes.ProductionsRating.PresetExport')}</button>`)
-				h.push(`<button class="btn" id="ratingPresetImport">${FH.t('Boxes.ProductionsRating.PresetImport')}</button>`)
-				h.push('</div>')
-			h.push('</div>')
-		h.push('</div>')
+				</li>
+			</ul>
+			<div class="content">
+				<a class="toggle-tab btn btn-green" data-value="Results">${FH.t('Boxes.ProductionsRating.Results')}</a>
+				<p>${FH.t('Boxes.ProductionsRating.Explainer')}</p>
+				<p>${FH.t('Boxes.ProductionsRating.Disclaimer')}</p>
+				<div class="btn-group">
+				<button class="btn" id="ratingPresetExport">${FH.t('Boxes.ProductionsRating.PresetExport')}</button>
+				<button class="btn" id="ratingPresetImport">${FH.t('Boxes.ProductionsRating.PresetImport')}</button>
+				</div>
+			</div>
+		</div>`);
 
 		return h.join('');
 	},
@@ -3384,6 +3331,27 @@ let Productions = {
 	},
 
 
+	isCalculatedBoost: (type) => {
+		return Productions.CalculatedBoosts[type] !== undefined && !Productions.Rating.Data[type]?.flat;
+	},
+
+
+	// calculated boosts have no column of their own, they are part of the resources they produce
+	isRatingColumn: (type) => {
+		return Productions.Rating.Data?.[type]?.active === true && !Productions.isCalculatedBoost(type);
+	},
+
+
+	getBoostableSums: (isOtherPlayer) => {
+		if (isOtherPlayer) return CityMap.OtherPlayer.boostableSums || {};
+
+		// city was not evaluated yet, e.g. building tooltips right after loading the game
+		if (!Productions.BoostableSums && FH.ActiveMap !== 'OtherPlayer' && Object.keys(FH.Main.CityMapData).length > 0)
+			CityBuildings.createBuildings();
+		return Productions.BoostableSums || {};
+	},
+
+
 	rateBuilding: (building) => {
 		if (!Productions.Rating.Data) Productions.Rating.load();
 		let size = building.size.width * building.size.length;
@@ -3391,26 +3359,46 @@ let Productions = {
 
 		let score = {totalScore:0};
 		let units = null; // split once, used by "units" and "units-next"
+		let goodsEra = Productions.getRatingGoodsEra(building);
+
+		// what the boosts of the building produce, based on current city production
+		let boostAmounts = {};
+		for (const [boost, resources] of Object.entries(Productions.CalculatedBoosts)) {
+			if (!Productions.Rating.Data[boost].active || !Productions.isCalculatedBoost(boost)) continue;
+			let percentage = Productions.getRatingValueForType(building, boost);
+			if (percentage === 0) continue;
+
+			let sums = Productions.getBoostableSums(CityBuildings.isOtherPlayerEntity(building));
+			for (const resource of resources)
+				boostAmounts[resource] = (sums[resource] || 0) * percentage / 100;
+		}
 
 		for (const type of Object.keys(Productions.Rating.Data)) {
-			if (Productions.Rating.Data[type].active) {
+			if (Productions.isRatingColumn(type)) {
 				let desiredValuePerTile = parseFloat(Productions.Rating.Data[type].perTile) || 0;
 				if (desiredValuePerTile !== null && !isNaN(desiredValuePerTile)) {
 					let isUnits = type === 'units' || type === 'units-next';
 					if (isUnits && !units) units = Productions.splitRatingUnits(building);
-					let typeValue = Productions.getRatingValueForType(building, type, units) || 0; // production amount
+					let typeValue = Productions.getRatingValueForType(building, type, units, goodsEra) || 0; // production amount
+					if (boostAmounts[type]) {
+						score[type+'-production'] = typeValue;
+						score[type+'-boost'] = boostAmounts[type];
+						score[type+'-boost-tile'] = boostAmounts[type] / size;
+						typeValue += boostAmounts[type];
+					}
 					let valuePerTile = typeValue / size;
 
 					if (valuePerTile !== 0 && desiredValuePerTile !== 0)  
 						score.totalScore += (valuePerTile / desiredValuePerTile);
 
-					score[type] = ( Math.round( typeValue * 100 ) / 100 ) || 0;
+					// cut off decimals, rounded first because of floating point errors
+					score[type] = Math.trunc( Math.round( typeValue * 100 ) / 100 ) || 0;
 					score[type+'-tile'] = valuePerTile || 0;
 
 					// units of different eras are not part of the score
 					if (isUnits) {
 						let wrongValue = units.wrong[type] || 0;
-						score[type+'-wrong'] = ( Math.round( wrongValue * 100 ) / 100 ) || 0;
+						score[type+'-wrong'] = Math.trunc( Math.round( wrongValue * 100 ) / 100 ) || 0;
 						score[type+'-wrong-tile'] = (wrongValue / size) || 0;
 					}
 				}
@@ -3426,7 +3414,7 @@ let Productions = {
 
 	isNextEraUnit: (building, unitName) => {
 		if (!String(unitName).includes('next')) return false;
-		let eraName = (building.eraName === 'AllAge' || !building.eraName) ? (building.ratingEra || FH.CurrentEra) : building.eraName;
+		let eraName = (building.eraName === 'AllAge' || !building.eraName) ? FH.CurrentEra : building.eraName;
 		return Technologies.Eras[eraName] < Technologies.getMaxEra();
 	},
 
@@ -3467,6 +3455,13 @@ let Productions = {
 	},
 
 
+	getRatingGoodsEra: (building) => {
+		if (building.type === 'greatbuilding' || Technologies.InnoEras[building.eraName] === undefined) 
+			return Productions.getPlayerEra();
+		return building.eraName;
+	},
+
+
 	ratingIncludesAllies: () => {
 		return Productions.efficiencySettings?.showallies ?? true;
 	},
@@ -3477,7 +3472,7 @@ let Productions = {
 	 * @param {string} type rating type
 	 * @param {object} [units] result of splitRatingUnits, if already available
 	 */
-	getRatingValueForType: (building, type, units = null) => {
+	getRatingValueForType: (building, type, units = null, goodsEra = Productions.getPlayerEra()) => {
 		if (type === "units" || type === "units-next")
 			return (units || Productions.splitRatingUnits(building))[type];
 		else if (type === "happiness")
@@ -3488,15 +3483,28 @@ let Productions = {
 			if (building.boosts === undefined) return 0;
 
 			let bsum = 0;
+			let [boostType, feature] = type.split('-');
 			for (const boost of building.boosts) {
-				if (boost.isMultiplier) continue;
+				if (!boost.type.includes(boostType)) continue;
+
+				// calculate flat value of multipliers based on current city stats
+				if (boost.isMultiplier) {
+					let sums = (CityBuildings.isOtherPlayerEntity(building) ? CityMap.OtherPlayer.boostSums : Boosts.Sums) || {};
+					let allSum = sums[boostType] || 0;
+					let featureSum = sums[feature + '-' + boostType] || 0;
+					let includesAll = feature === 'battleground' || feature === 'guild_expedition'; // "all" doesnt work for QI
+
+					// GBG and GE multipliers use the total boost of that feature: feature boosts + "all" boosts
+					if (boost.feature === feature)
+						bsum += (feature === 'all' ? allSum : featureSum + (includesAll ? allSum : 0)) * boost.value / 100;
+					// "all" multipliers boost GBG and GE, too
+					else if (boost.feature === 'all' && includesAll)
+						bsum += featureSum * boost.value / 100;
+					continue;
+				}
+
 				if (boost.fromAlly && !Productions.ratingIncludesAllies()) continue;
-
-				let feature = type.split('-')[1];
 				if (feature !== boost.feature) continue;
-
-				let bType = boost.type.find(x => x === type.split('-')[0]);
-				if (bType === undefined) continue;
 
 				if (boost.needsLink && building.setBuilding !== undefined) {
 					if (boost.requiredLinks > (building.setBuilding.uniqueAdjacentCount || 0)) continue;
@@ -3523,13 +3531,11 @@ let Productions = {
 
 		else if (type.includes("goods") && !type.includes("guild_raids_")) {
 			let allGoods = CityBuildings.getBuildingGoodsByEra(false, building);
-			// era comparisons match goods against the chosen era instead of the city's era
-			let era = building.ratingEra || Productions.getPlayerEra()
 
 			if (allGoods !== undefined) {
-				let prevEra = Technologies.InnoEras[era]-1;
-				let currEra = Technologies.InnoEras[era];
-				let nextEra = Technologies.InnoEras[era]+1;
+				let prevEra = Technologies.InnoEras[goodsEra]-1;
+				let currEra = Technologies.InnoEras[goodsEra];
+				let nextEra = Technologies.InnoEras[goodsEra]+1;
 
 				if (type === "goods-previous") {
 					if (allGoods.eras[prevEra])
@@ -3584,20 +3590,6 @@ let Productions = {
 		}
 		else
 			return 0
-	},
-
-
-	getBoost: (building, boostName, callback) => {
-		building.boosts?.forEach(boost => {
-			let type = boost.type.find(x => x === boostName)
-			if (!boostName.includes('-')) {
-				if (type !== undefined) {
-					const value = { feature: boost.feature, value: boost.value, isMultiplier: boost.isMultiplier === true }
-					callback(value)
-				}
-			}
-			callback(undefined)
-		})
 	},
 
 

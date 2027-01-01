@@ -335,13 +335,11 @@ let Settings = {
 			hue: 0,
 		};
 
-		let filters = JSON.parse(FH.Storage.getItem('hammerGameFilters')) ?? { ...defaultValues };
+		let filters = JSON.parse(FH.Storage.getItem('GameColorFilters')) ?? { ...defaultValues };
 
 		const applyFilters = () => {
-			$('#game-container').css('filter',
-				`brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturation}) hue-rotate(${filters.hue}deg)`
-			);
-			FH.Storage.setItem('hammerGameFilters', JSON.stringify(filters));
+			FH.Storage.setItem('GameColorFilters', JSON.stringify(filters));
+			FH.Main.setGameFilters();
 		};
 
 		const syncInputs = () => {
@@ -1029,46 +1027,6 @@ let Settings = {
 		});
 
 		return ip;
-	},
-
-
-	/**
-	 * Add all the buttons you need
-	 */
-	MenuContent: () => {
-		let bl = $('<div />'),
-			menuItems = Array.from(FH.menu.Items),
-			HiddenItems = FH.Storage.getItem('MenuHiddenItems'),
-			hiddenArray = [];
-
-		// Reattach already hidden icons
-		if (HiddenItems !== null) {
-			hiddenArray = JSON.parse(HiddenItems);
-			menuItems.push(...hiddenArray);
-		}
-
-		for (let i in menuItems) {
-			if (!menuItems.hasOwnProperty(i)) break;
-
-			const name = menuItems[i];
-			if(name === 'settings') continue;
-
-			// is there a function?
-			if (FH.menu[name + '_Btn']) {
-				let btnBG = $('<div />')
-					.attr({ id: `setting-${name}-Btn` })
-					.addClass('hud-btn')
-					.addClass(hiddenArray.includes(name) ? 'hud-btn-red' : '');
-				let btnData = FH.menu.ItemsData.find(x => x.id === name);
-
-				let btn = $(`<span onclick="FH.menu.ToggleItemVisibility('${name}')" data-original-title="<b>${btnData?.title||""}</b><br>${btnData?.description.replace(/<[^>]+>/g, '')||""}"></span>`);
-		
-				btnBG.append(btn);
-				bl.append(btnBG);
-			}
-		}
-
-		return bl.html();
 	},
 
 
