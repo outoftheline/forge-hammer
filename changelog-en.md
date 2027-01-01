@@ -4,7 +4,7 @@
 ### New
 - **Reconstruction Mode**: Pseudo-flat mode! The Map can now act as an overlay and move and zoom as you do
 - **Menu**: All modules that aren't part of the main menu are now listed in a new menu entry. You can fully customize it: rename categories, reorder menu entries. Change what is visible in the main menu via the star icon
-- **Shop Assistant**: Create shopping lists to better plan your expenses
+- **Shop Assistant**: Create shopping lists to better plan your expenses - thx Arklur!
 
 ### Updated
 - **Building Efficiency**: Goods- and FP boosts will be calculated withing the columns of their resources and show what they produce in your current city. Change it back to the flat value in the efficiency settings, if you prefer the old way

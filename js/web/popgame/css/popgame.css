@@ -10,7 +10,8 @@
     left: calc(50% - 260px);
     pointer-events: none;
 }
-#Popgame #PopgameHeader {
+#Popgame #PopgameHeader,
+#Popgame .settingsbox-wrapper {
     pointer-events: auto;
 }
 #Popgame #PopgameBody {

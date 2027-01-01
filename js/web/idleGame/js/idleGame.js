@@ -4,8 +4,8 @@
  */
 
 FH.proxy.addHandler('IdleGameService', 'getState', (data, postData) => {
-	//Do not show window if deactivated in settings
-	if(!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperIdle') === undefined ? true : Settings.GetSetting('EventHelperIdle'))) {
+	//Do not show window if deactivated in settings, but keep an open one up to date
+	if($('#idleGameDialog').length === 0 && (!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperIdle') === undefined ? true : Settings.GetSetting('EventHelperIdle')))) {
 		return;
 	}
 	idleGame.event = data.responseData.context;
@@ -251,6 +251,12 @@ let idleGame = {
             minimize: true,
 			resize : true,
 			active_maps:"main",
+			settings: () => {
+				$('#idleGameDialogSettingsBox').html(`<label><input type="checkbox" class="auto-open" ${Settings.GetSetting('EventHelperIdle') !== false ? 'checked' : ''} /> ${FH.t('Boxes.Settings.Autostart')}</label>`);
+				$('#idleGameDialogSettingsBox .auto-open').on('change', function(){
+					Settings.SetSetting('EventHelperIdle', this.checked);
+				});
+			},
         });
 
         let htmltext = `<table id="idleGame_Table" style="width:100%"><thead><tr><th colspan="2">`;

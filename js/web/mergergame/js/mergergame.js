@@ -6,8 +6,8 @@
 FH.proxy.addHandler('MergerGameService', 'all', (data, postData) => {
 	
 	if (data.requestMethod != "getOverview" && data.requestMethod != "resetBoard") return;
-	//Do not show window if deactivated in settings
-	if(!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperMerge') === undefined ? true : Settings.GetSetting('EventHelperMerge'))) {
+	//Do not show window if deactivated in settings, but keep an open one up to date
+	if($('#mergerGameDialog').length === 0 && (!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperMerge') === undefined ? true : Settings.GetSetting('EventHelperMerge')))) {
 		return;
 	}
 	let board = data.responseData.board || data.responseData;
@@ -444,6 +444,8 @@ let mergerGame = {
 	ShowSettingsButton: () => {
         let h = [];
 		h.push(`<table class="foe-table">`)
+        h.push(`<tr><td>${FH.t('Boxes.Settings.Autostart')}</td>`);
+        h.push(`<td><input type="checkbox" id="MGautoOpen" oninput="mergerGame.SaveSettings()"${Settings.GetSetting('EventHelperMerge') !== false ? ' checked' : ''}></td></tr>`);
         //h.push(`<tr><td>${FH.t('Boxes.MergerGame.KeyValue.'+mergerGame.event)}</td>`);
         //h.push(`<td><input type="Number" id="MGkeyValue" oninput="mergerGame.SaveSettings()" value="${mergerGame.settings.keyValue}"></td></tr>`);
         //h.push(`<tr><td>${FH.t('Boxes.MergerGame.availableCurrency.'+mergerGame.event)}</td>`);
@@ -478,6 +480,7 @@ let mergerGame = {
 		mergerGame.settings["audibleTaskWarning"] = $('#audibleTaskWarning')[0].checked;
 
 		FH.Storage.setItem('MergerGameSettings', JSON.stringify(mergerGame.settings));
+		Settings.SetSetting('EventHelperMerge', $('#MGautoOpen')[0].checked);
         //mergerGame.updateDialog();
     },
 	checkTaskProgress: (warn = true) => {

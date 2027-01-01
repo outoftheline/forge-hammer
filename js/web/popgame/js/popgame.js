@@ -26,7 +26,7 @@ FH.proxy.addHandler('PopGameService', 'getOverview', (data, postData) => {
 });
 FH.proxy.addHandler('ResourceShopService', 'buyOffer', (data, postData) => {
     //buy Extra turns
-    if(!Settings.GetSetting('ShowEventChest')) return;
+    if(!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperPop') === undefined ? true : Settings.GetSetting('EventHelperPop'))) return;
     if (!Array.isArray(data.responseData)) return;
     for (let G of data.responseData) {
         if (G.gains?.resources?.[`${Popgame.event}_pop_moves`]) {
@@ -141,6 +141,12 @@ let Popgame = {
                 'auto_close': true,
                 'minimize': true,
                 'dragdrop': false,
+                'settings': () => {
+                    $('#PopgameSettingsBox').html(`<label><input type="checkbox" class="auto-open" ${Settings.GetSetting('EventHelperPop') !== false ? 'checked' : ''} /> ${FH.t('Boxes.Settings.Autostart')}</label>`);
+                    $('#PopgameSettingsBox .auto-open').on('change', function(){
+                        Settings.SetSetting('EventHelperPop', this.checked);
+                    });
+                },
 			    active_maps:"main"
             });
             let body='<div style="background:var(--bg-darkest)">';

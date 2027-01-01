@@ -71,7 +71,7 @@ FH.proxy.addHandler('PresentGameService', 'getOverview', (data, postData) => {
 
 FH.proxy.addHandler('PresentGameService', 'openPresent', (data, postData) => {
 
-	if(!Settings.GetSetting('ShowEventChest')) return
+	if($('#eventpresents').length === 0 && (!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperPresent') === undefined ? true : Settings.GetSetting('EventHelperPresent')))) return
     let presents = data.responseData.updatedPresentList
 
     for (let present of presents) {
@@ -83,7 +83,7 @@ FH.proxy.addHandler('PresentGameService', 'openPresent', (data, postData) => {
 
 FH.proxy.addHandler('PresentGameService', 'useBooster', (data, postData) => {
 
-	if(!Settings.GetSetting('ShowEventChest')) return
+	if($('#eventpresents').length === 0 && (!Settings.GetSetting('ShowEventChest') || !(Settings.GetSetting('EventHelperPresent') === undefined ? true : Settings.GetSetting('EventHelperPresent')))) return
     let presents = data.responseData.updatedPresentList
 
     for (let present of presents) {
@@ -120,6 +120,12 @@ let EventPresents = {
                 'dragdrop': true,
                 'minimize': true,
                 'resize': true,
+                'settings': () => {
+                    $('#eventpresentsSettingsBox').html(`<label><input type="checkbox" class="auto-open" ${Settings.GetSetting('EventHelperPresent') !== false ? 'checked' : ''} /> ${FH.t('Boxes.Settings.Autostart')}</label>`);
+                    $('#eventpresentsSettingsBox .auto-open').on('change', function(){
+                        Settings.SetSetting('EventHelperPresent', this.checked);
+                    });
+                },
 			    active_maps:"main"
             });
 
