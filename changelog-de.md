@@ -1,5 +1,24 @@
 # Changelog
 
+## Version 1.16.0
+### Neu
+- **Menü**: Alle nicht aktiven Module werden in einem neuen Menüpunkt angezeigt. Im neuen Menüpunkt kann man nach belieben sortieren und kategorisieren. Mit dem Stern fügt man die Module ins Hauptmenü hinzu bzw entfernt sie
+- **Umbaumodus**: Pseudo-Flacher Modus! Die bisherige Karte legt sich jetzt direkt über die Gebäude und bewegt sich mit
+- **Shop Helfer**: Man kann hier nun Einkauflisten anlegen, um besser planen zu können
+
+### Update
+- **Gebäude Effizienz**: Güter- und FP-Boosts werden umgerechnet in die dadurch produzierten Ressourcen in der Stadt. Dieser Modus kann in den Einstellungen der Effizienzberechnung umgestellt werden, wenn man lieber die alte Bewertung nutzen möchte
+- **LG Levelkosten**: Bei den Freischaltkosten gibt es einen neuen Button mit dem man fehlende Güter kopieren kann
+- **Performance**: Es wurden ein paar weitere Stellen für Lags verändert, deshalb hat die Infobox jetzt Seiten
+- **GG Baukosten**: Über der Bauempfehlung werden jetzt die Countdowns benachbarter Sektoren angezeigt
+- **Markt**: Neuer Filter für fehlende Güter innerhalb eines Zeitalters hinzugefügt
+- **Profil**: Die durchschnittlich produzierte Anzahl von Spezialproduktionen-Abschließen-Kits wird jetzt auch bei anderen Spielern angezeigt
+
+### Bugfixes
+- **Gebäude Effizienz**: Für den Markusdom wurde der Güterboost nicht berechnet
+
+---
+
 ## Version 1.15.0
 ### Neu
 - **Verbündete**: Neuer Tab, der die Fähigkeiten aller Verbündeten für jede Seltenheit anzeigt. Man kann nach Fähigkeit, Name und Seltenheit filtern - Danke an Arklur!
