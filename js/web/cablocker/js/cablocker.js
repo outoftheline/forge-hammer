@@ -60,8 +60,8 @@ CABlocker = {
         
         if (!nextFinish || nextFinish == Infinity) return;
 
-        setTimeout(() => {
-            CABlocker.checkBuildings();            
+        CABlocker.timer = setTimeout(() => {
+            CABlocker.checkBuildings();
         }, (nextFinish - now + 1)*1000);
     },
     checkFP: async () => {

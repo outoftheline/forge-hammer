@@ -1,5 +1,45 @@
 # Changelog
 
+## Version 1.16.0
+### New
+- **Reconstruction Mode**: Pseudo-flat mode! The Map can now act as an overlay and move and zoom as you do
+- **Menu**: All modules that aren't part of the main menu are now listed in a new menu entry. You can fully customize it: rename categories, reorder menu entries. Change what is visible in the main menu via the star icon
+- **Shop Assistant**: Create shopping lists to better plan your expenses
+
+### Updated
+- **Building Efficiency**: Goods- and FP boosts will be calculated withing the columns of their resources and show what they produce in your current city. Change it back to the flat value in the efficiency settings, if you prefer the old way
+- **GB Level costs**: Added a "copy missing goods" button to the unlock costs, so you can easily ask other people for goods
+- **Performance**: Took care of a couple more lag issues, there fore the Info Box now has pagination - thx Arklur!
+- **GBG Building Costs**: Added neighboring provinces countdowns above the list
+- **Market**: New filter for missing goods per era
+- **Profile**: Added average FSP production for other players
+
+### Bugfixes
+- **Building Efficiency**: Saint Marks Basilicas goods boost was not included
+
+---
+
+## Version 1.15.0
+### New
+- **Allies**: New tab, that shows skills of every ally at each rarity. You can filter by skill, name and rarity - thanks to Arklur!
+- **Production**: The tabs for production boosts have a new "Passive" column, which shows how much a building produces through its boost based on your current city production
+
+### Updated
+- **Allies**: New filters added, UI facelift
+- **Production**: Current and total amounts now have their own columns, so you can sort by both
+- **Building Efficiency**: Boost multipliers are now converted to the boost they have in your city
+- **Building Efficiency**: Previous, current and next era goods are now based on the era of the building instead of your own
+- **Guild Overview**: You can now choose between the last season and the average of all finished seasons for GE, GBG and QI in the settings
+- **GB Calculator**: The running total of your own FP is now hidden by default, you can turn it back on in the settings
+- **Performance**: Changed some stuff that could lead to lags, e.g. the game color filters can slow down the game, so they have been reset. If you want to keep using them, please set them again
+
+### Bugfixes
+- **GB level costs**: Added a missing highlight for the Statue of Zeus (level 221)
+- **City Overview**: Buildings that were placed on new expansions were not visible (real fix)
+- **Boosts**: Boost multipliers for QI were calculated wrong
+
+---
+
 ## Version 1.14.0
 ### New
 - **Stats**: More data tracked: own boosts and guild member ranking points + battles
@@ -16,8 +56,8 @@
 - **Stats**: Auto-Aid and GBG Coins are now summed up by type
 
 ### Bugfixes
-- **City Overview**: Buildings that were placed on new expansion were not visible
-- **GB Claclulator**: The copper blueprint rewards were missing on Beta
+- **City Overview**: Buildings that were placed on new expansions were not visible
+- **GB Calculator**: The copper blueprint rewards were missing on Beta
 
 ---
 

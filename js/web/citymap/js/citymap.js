@@ -887,7 +887,7 @@ let CityMap = {
 	setHeatMapData(buildings) {
 		let rawData = new Map(), scaledData = new Map();
 		let weighted = CityMap.ratingWeighted;
-		let types = CityMap.ratingValues.filter(t => Productions.Rating.Data?.[t]?.active && (!weighted || Productions.Rating.Data[t].perTile > 0));
+		let types = CityMap.ratingValues.filter(t => Productions.isRatingColumn(t) && (!weighted || Productions.Rating.Data[t].perTile > 0));
 		let list = Object.values(buildings).filter(b => b.type !== 'street' && b.rating);
 		if (!types.length || !list.length) return {rawData, scaledData};
 
@@ -984,8 +984,8 @@ let CityMap = {
 			
 		if (!Productions.Rating.Data) Productions.Rating.load();
 
-		for (let [rating, data] of Object.entries(Productions.Rating.Data)) {
-			if (!data.active) continue;
+		for (let rating of Object.keys(Productions.Rating.Data)) {
+			if (!Productions.isRatingColumn(rating)) continue;
 			let checked = CityMap.ratingValues.includes(rating) ? ' checked' : '';
 			o += `<label for="maprating-${rating}"><input type="checkbox" data-rating value="${rating}" id="maprating-${rating}"${checked} /> <span class="resicon ${rating}"></span> ${Productions.GetTypeName(rating)}</label>`;
 		}
@@ -1020,8 +1020,8 @@ let CityMap = {
 
 		let MinX = 0,
 			MinY = 0,
-			MaxX = 71,
-			MaxY = 71;
+			MaxX = 91,
+			MaxY = 91;
 
 		CityMap.metrics = {
 			buildings: 0,
@@ -1080,7 +1080,7 @@ let CityMap = {
 
 		// create building elements
 		for (const building of Object.values(buildingData)) {
-			if (building.coords.x < MinX || building.coords.x > MaxX || building.coords.y < MinY || building.coords.y > MaxY) continue;
+			if (building.coords.x < MinX || building.coords.x > MaxX || building.coords.y < MinY || building.coords.y > MaxY || building.type.includes('hub_')) continue;
 
 			let x = (building.coords.x === undefined ? 0 : parseInt((building.coords.x * CityMap.map.gridSize))),
 			y = (building.coords.y === undefined ? 0 : parseInt((building.coords.y * CityMap.map.gridSize))),
@@ -2301,10 +2301,10 @@ let CityBuildings = {
 			nextBuilding = CityBuildings.getBuildingByCoords(x1, y1);
 			x1 += dirX;
 			y1 += dirY;
-			if (x1 < 0 || y1 < 0 || x1 > 72 || y1 > 72) break; // min and max of current map
+			if (x1 < 0 || y1 < 0 || x1 > 92 || y1 > 92) break; // min and max of current map
 		}
 
-		if (x < 0 || x < 0 || y > 72 || y > 72) return connectedBuildings; // min and max of current map
+		if (x < 0 || x < 0 || y > 92 || y > 92) return connectedBuildings; // min and max of current map
 		else {
 			if (nextBuilding === undefined || nextBuilding.chainBuilding === undefined || nextBuilding.chainBuilding?.name !== building.chainBuilding.name || nextBuilding.chainBuilding?.type === "start")
 				return connectedBuildings;
@@ -2325,7 +2325,7 @@ let CityBuildings = {
 
 			let prevBuilding = CityBuildings.getBuildingByCoords(building?.coords?.x - x1, building?.coords?.y - y1)
 
-			if (y1 < 0 || x1 < 0 || x1 > 72 || y1 > 72) return false // min and max of current map
+			if (y1 < 0 || x1 < 0 || x1 > 91 || y1 > 91) return false // min and max of current map
 			else {
 				if (prevBuilding !== undefined) {
 					if (prevBuilding.chainBuilding === undefined || prevBuilding.chainBuilding?.name !== building.chainBuilding.name) return false
@@ -3312,6 +3312,9 @@ let CityBuildings = {
 		if (FH.ActiveMap === 'OtherPlayer') {
 			data = Object.values(CityMap.OtherPlayer.mapData);
 		}
+		else if (!Productions.BoostableSums)
+			Productions.BoostableSums = {}; // rating a building would start this function again
+		let newOtherPlayerBuildings = false;
 
 		for (let building of data) {
 			if (FH.ActiveMap === 'OtherPlayer' && building.eraName !== undefined) continue
@@ -3319,10 +3322,47 @@ let CityBuildings = {
 			let era = Technologies.getEraName(building.cityentity_id, building.level);
 			let newCityEntity = CityBuildings.createBuilding(metaData, era, building);
 
-			if (FH.ActiveMap === 'OtherPlayer') 
+			if (FH.ActiveMap === 'OtherPlayer') {
 				CityMap.OtherPlayer.mapData[building.id] = newCityEntity
+				newOtherPlayerBuildings = true;
+			}
 			else
 				FH.Main.CityBuildingsData[building.id] = newCityEntity
+		}
+
+		// only rate boost multipliers when all boosts of the city are available
+		if (newOtherPlayerBuildings) {
+			let buildings = Object.values(CityMap.OtherPlayer.mapData);
+			let sums = CityMap.OtherPlayer.boostSums = {};
+			for (let building of buildings) {
+				for (let boost of (building.boosts || [])) {
+					if (boost.isMultiplier) continue;
+					// to do: set bonuses at some point
+					for (let type of boost.type) {
+						let key = Boosts.getFeatureType({ type: type, feature: boost.feature });
+						sums[key] = (sums[key] || 0) + (boost.value || 0);
+					}
+				}
+			}
+		}
+
+		// only rate production boosts when all productions of the city are available
+		if (newOtherPlayerBuildings || FH.ActiveMap !== 'OtherPlayer') {
+			let buildings = Object.values(FH.ActiveMap === 'OtherPlayer' ? CityMap.OtherPlayer.mapData : FH.Main.CityBuildingsData);
+			let boostableSums = {};
+			for (let type of Object.values(Productions.CalculatedBoosts).flat())
+				boostableSums[type] = Productions.getBoostableSum(type, buildings);
+
+			if (FH.ActiveMap === 'OtherPlayer')
+				CityMap.OtherPlayer.boostableSums = boostableSums;
+			else
+				Productions.BoostableSums = boostableSums;
+
+			// rate again
+			for (let building of buildings) {
+				if (building.boosts?.some(boost => (boost.isMultiplier && newOtherPlayerBuildings) || boost.type.some(type => Productions.CalculatedBoosts[type])))
+					building.rating = Productions.rateBuilding(building);
+			}
 		}
 
 		return (FH.ActiveMap === 'OtherPlayer' ? CityMap.OtherPlayer.mapData : FH.Main.CityBuildingsData) 

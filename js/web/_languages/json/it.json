@@ -1754,7 +1754,7 @@
   "Settings.ExportSettings.Desc": "Tutti i tuoi dati, come impostazioni e statistiche, sono memorizzati nel browser. Se prevedi di cancellare i tuoi dati, esporta i file e reimportali successivamente.",
   "Settings.ExportSettings.OpenImportExportTool": "Apri strumento Importa/Esporta",
   "Settings.ExportSettings.Title": "Salva e ripristina i tuoi dati",
-  "Settings.Filters.Desc": "Alcune modifiche più o meno utili e divertenti che puoi applicare ai colori del gioco.",
+  "Settings.Filters.Desc": "Alcune modifiche più o meno utili e divertenti che puoi applicare ai colori del gioco.<br><b>Nota:</b> Questo può rallentare il gioco, soprattutto sui dispositivi meno potenti. Se il gioco va a scatti, clicca su Reimposta.",
   "Settings.Filters.Title": "Modifica aspetto del gioco",
   "Settings.GexStockWarning.Desc": "Quando apri la finestra di sblocco di una fase GE, se l'utilizzo percentuale delle merci supera la soglia indicata sotto, viene generata una finestra che mostra l'utilizzo percentuale delle merci rispetto alle scorte del tesoro. '0' apre sempre la finestra, '100' non la apre mai.",
   "Settings.GexStockWarning.Title": "Utilizzo merci GE",
