@@ -2328,7 +2328,7 @@ let Main = {
 			let ID = Item[0],
 			Amount = Item[1];
 			try {
-				Main.Inventory[ID].inStock = Amount;
+				Main.Inventory[ID].inStock = Amount || 0;
 			} catch (e) {
 			}
 			Main.InventoryUpdateEvent.trigger();
@@ -2340,7 +2340,7 @@ let Main = {
 			receivedAt = Item.receivedAt;
 			try {
 				if (!(Main.Inventory[ID]?.receivedAt > receivedAt)) {
-					Main.Inventory[ID].inStock = Amount;
+					Main.Inventory[ID].inStock = Amount || 0;
 				}
 			} catch (e) {
 			}
