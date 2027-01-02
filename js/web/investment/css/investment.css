@@ -352,6 +352,103 @@
 	background: var(--table-bg-success);
 }
 
+#invest-blueprints .bp-note {
+	padding: 5px 8px;
+	text-align: center;
+}
+
+#invest-blueprints .bp-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 236px);
+	justify-content: center;
+	gap: 6px;
+	padding: 6px;
+	font-size: 100%;
+}
+
+#invest-blueprints .bp-card {
+	box-sizing: border-box;
+	padding: 0;
+	font-size: 100%;
+	border-radius: 5px;
+}
+
+#invest-blueprints .bp-card .header {
+	padding: 2px 5px 4px;
+	font-size: 100%;
+}
+
+#invest-blueprints .bp-info {
+	display: flex;
+	justify-content: center;
+	gap: 10px;
+	font-size: 90%;
+}
+
+#invest-blueprints .bp-max {
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+}
+
+#invest-blueprints .bp-card h1 {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#invest-blueprints .bp-sets {
+	padding-right: 20px;
+	background: url(../../x_img/blueprint.png) right center no-repeat;
+	background-size: 17px auto;
+}
+
+#invest-blueprints .bp-sets.gold {
+	background-image: url(../../x_img/blueprint_gold.png);
+}
+
+#invest-blueprints .bp-grids {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	padding: 4px;
+	font-size: 100%;
+}
+
+#invest-blueprints .bp-actions {
+	padding: 0 4px 4px;
+	text-align: right;
+	font-size: 100%;
+}
+
+#invest-blueprints .bp-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 36px);
+	grid-auto-rows: 36px;
+	gap: 1px;
+	padding: 0;
+	font-size: 11px;
+}
+
+#invest-blueprints .bp-grid span {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background: var(--copper);
+	color: var(--black);
+	text-shadow: none;
+	border-radius: 3px;
+}
+
+#invest-blueprints .bp-grid.gold span {
+	background: var(--golden);
+	opacity: 0.9;
+}
+
+#invest-blueprints .bp-grid span.missing {
+	background: transparent;
+}
+
 #gb-change-bar.has-change .gb-change-total {
 	color: var(--menu-tooltip-inhabitant);
 }

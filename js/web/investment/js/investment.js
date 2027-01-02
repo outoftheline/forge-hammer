@@ -52,6 +52,34 @@ FH.proxy.addHandler('GreatBuildingsService', 'all', (data, postData) => {
 	Investment.CaptureContributors(Rankings, postData);
 });
 
+// My blueprints tab
+FH.proxy.addHandler('InventoryService', 'getGreatBuildings', (data) => {
+	if (!Array.isArray(data.responseData)) return;
+
+	let Buildings = {},
+		CityMap = Object.values(FH.Main.CityMapData),
+		BuiltIDs = new Set(CityMap.filter(e => e.type === 'greatbuilding').map(e => e.cityentity_id));
+
+	for (let GB of data.responseData) {
+		// not built ones come with max_level 10, but placing them still costs the first set
+		let IsUnbuilt = CityMap.length > 0 && !BuiltIDs.has(GB.cityentity_id),
+			Entry = { name: GB.name, max_level: IsUnbuilt ? 0 : GB.max_level, copper: Array(9).fill(0), gold: Array(9).fill(0) };
+
+		for (let BP of GB.blueprints || []) {
+			let Pieces = Entry[BP.tier?.value];
+			if (Pieces) Pieces[BP.piece_number || 0] = BP.amount || 0; // the first piece comes without a piece_number
+		}
+		Buildings[GB.cityentity_id] = Entry;
+	}
+
+	FH.Storage.setItem('GreatBuildingsBlueprints.' + (FH.Player?.ID || 'unknown'), JSON.stringify({
+		updated: FH.Main.getCurrentDate(),
+		buildings: Buildings
+	}));
+
+	if ($('#invest-blueprints').length !== 0) Investment.ShowMyBlueprints();
+});
+
 let Investment = {
 	Data: null,
 	Einsatz: 0,
@@ -84,6 +112,7 @@ let Investment = {
 			});
 
 			FH.HTML.AddCssFile('investment');
+			FH.HTML.AddCssFile('part-calc'); // unlock cost icons
 			Investment.BuildTabs(activeTab === 'mygbs' ? 2 : 1);
 		}
 		else if(!event || activeTab === 'mygbs') {
@@ -93,11 +122,12 @@ let Investment = {
 
 		Investment.Show();
 		Investment.ShowMyGBs();
+		Investment.ShowMyBlueprints();
 	},
 
 
 	/**
-	 * Builds the tab skeleton (Contributions + My GBs) inside the box body once.
+	 * Builds the tab skeleton (Contributions + My GBs + My blueprints) inside the box body once.
 	 */
 	BuildTabs: (activeTab) => {
 		let h = [];
@@ -105,9 +135,11 @@ let Investment = {
 		h.push('<ul class="horizontal dark-bg">');
 		h.push(`<li class="tab-contributions"><a href="#invest-contributions">${FH.t('Boxes.Investment.Tabs.Contributions')}</a></li>`);
 		h.push(`<li class="tab-mygbs"><a href="#invest-mygbs">${FH.t('Boxes.Investment.Tabs.MyGBs')}</a></li>`);
+		h.push(`<li class="tab-blueprints"><a href="#invest-blueprints">${FH.t('Boxes.Investment.Tabs.MyBlueprints')}</a></li>`);
 		h.push('</ul>');
 		h.push('<div id="invest-contributions"></div>');
 		h.push('<div id="invest-mygbs"></div>');
+		h.push('<div id="invest-blueprints"></div>');
 		h.push('</div>');
 
 		$('#InvestmentBody').html(h.join(''));
@@ -971,6 +1003,141 @@ let Investment = {
 			$('#invest-mygbs .gbprow').on('click', function () {
 				Investment.ToggleContributors($(this));
 			});
+		});
+	},
+
+
+	ShowMyBlueprints: () => {
+		let Store = null;
+		try { Store = JSON.parse(FH.Storage.getItem('GreatBuildingsBlueprints.' + (FH.Player?.ID || 'unknown'))); } catch (e) { }
+
+		if (!Store?.buildings) {
+			$('#invest-blueprints').html(`<div class="bp-note">${FH.t('Boxes.Investment.Blueprints.NoData')}</div>`);
+			return;
+		}
+
+		let Built = new Map(Object.values(FH.Main.CityMapData).filter(e => e.type === 'greatbuilding').map(e => [e.cityentity_id, e])),
+			List = Object.entries(Store.buildings).sort((a, b) => a[1].name.localeCompare(b[1].name)),
+			Closed = $('#invest-blueprints .fham-accordion:not(.open)').get().map(e => e.dataset.group), // keep closed groups closed on a refresh
+			h = [];
+
+		for (let Group of ['Built', 'NotBuilt']) {
+			let GBs = List.filter(([ID]) => Built.has(ID) === (Group === 'Built'));
+			if (!GBs.length) continue;
+
+			h.push(`<div class="fham-accordion${Closed.includes(Group) ? '' : ' open'}" data-group="${Group}">`);
+			h.push(`<div class="fham-accordion-head clickable"><strong>${FH.t('Boxes.Investment.Blueprints.' + Group)} (${GBs.length})</strong></div>`);
+			h.push('<div class="fham-accordion-body dark-bg"><div class="bp-cards">');
+
+			for (let [ID, GB] of GBs) {
+				let LevelData = GreatBuildings.Levels[ID],
+					UnlockedLevel = Built.has(ID) ? Math.max(Built.get(ID).max_level || 0, GB.max_level || 0, Built.get(ID).level || 0) : 0,
+					// levels unlocked since the blueprints were recorded already used up some of them
+					Used = Parts.CalcUnlockCosts(GB.max_level, UnlockedLevel, ID).UnlockSums,
+					Pieces = {
+						copper: GB.copper.map(Amount => Math.max(Amount - (Used.CopperBlueprints?.Base || 0), 0)),
+						gold: GB.gold.map(Amount => Math.max(Amount - (Used.GoldBlueprints?.Base || 0), 0))
+					},
+					// a complete set needs one of each piece => the rarest piece is the number of sets
+					CopperSets = Math.min(...Pieces.copper),
+					GoldSets = Math.min(...Pieces.gold),
+					HasGold = Pieces.gold.some(Amount => Amount > 0),
+					MaxLevel = UnlockedLevel,
+					CostTT = [];
+
+				if (LevelData?.UnlockCosts) {
+					let Stock = FH.RessourceStock || {},
+						EraGoods = Parts.GetEraGoods(ID),
+						CopperLeft = CopperSets,
+						GoldLeft = GoldSets,
+						// every good of the era is needed in the same amount => the rarest one is the limit
+						GoodsLeft = EraGoods.length ? Math.min(...EraGoods.map(Good => Stock[Good.id] || 0)) : Infinity;
+
+					while (MaxLevel < LevelData.FPCosts.length) {
+						CopperLeft -= LevelData.UnlockCosts.CopperBlueprints?.[MaxLevel] || 0;
+						GoldLeft -= LevelData.UnlockCosts.GoldBlueprints?.[MaxLevel] || 0;
+						GoodsLeft -= LevelData.UnlockCosts.Goods?.[MaxLevel] || 0;
+						if (CopperLeft < 0 || GoldLeft < 0 || GoodsLeft < 0) break;
+						MaxLevel++;
+					}
+
+					// nothing to unlock with the blueprints and goods => show what the next level needs
+					let CostLevel = Math.min(Math.max(MaxLevel, UnlockedLevel + 1), LevelData.FPCosts.length),
+						{ UnlockSums } = Parts.CalcUnlockCosts(UnlockedLevel, CostLevel, ID),
+						Lines = [];
+
+					for (let Type of Parts.UnlockCostTypes) {
+						if (!UnlockSums[Type]) continue;
+
+						if (Type === 'Goods' && EraGoods.length) {
+							for (let Good of EraGoods) {
+								Lines.push({ Icon: Good.id, Need: UnlockSums.Goods.Base, Have: Stock[Good.id] || 0, Text: '__amount__ ' + Good.name });
+							}
+							continue;
+						}
+
+						let Have = { CopperBlueprints: CopperSets, GoldBlueprints: GoldSets }[Type];
+						if (Parts.UnlockStockKeys[Type]) Have = Stock[Parts.UnlockStockKeys[Type]] || 0;
+						Lines.push({ Icon: Type, Need: UnlockSums[Type].Base, Have: Have, Text: FH.t('Boxes.PowerLeveling.UnlockTT.' + Type) });
+					}
+
+					if (Lines.length) {
+						CostTT.push(`<div class="pl-unlock-tt"><strong>${FH.t('Boxes.PowerLeveling.UnlockCosts')} ${UnlockedLevel} &rarr; ${CostLevel}</strong>`);
+						for (let Line of Lines) {
+							let Amount = Line.Need > 1000000 ? FH.HTML.FormatNumberShort(Line.Need) : FH.HTML.Format(Line.Need);
+							if (Line.Have !== undefined) {
+								let HaveText = Line.Have > 1000000 ? FH.HTML.FormatNumberShort(Line.Have) : FH.HTML.Format(Line.Have);
+								Amount = `<span class="${Line.Have < Line.Need ? 'text-danger' : 'text-success'}">${HaveText}</span> / ${Amount}`;
+							}
+							CostTT.push(`<div class="pl-unlock-line">${Parts.GetUnlockCostIcon(Line.Icon)}<span>${FH.helper.str.Replacer(Line.Text, { amount: Amount })}</span></div>`);
+						}
+						CostTT.push('</div>');
+					}
+				}
+
+				h.push(`<div class="bp-card window-bg">
+					<div class="header text-center">
+						<h1 title="${FH.HTML.Tooltip(GB.name)}">${GB.name}</h1>
+						<div class="bp-info">
+							${Built.has(ID) ? `<span>${FH.t('General.Level')} ${Built.get(ID).level || 0}</span>` : ''}
+							${LevelData?.UnlockCosts ? `<span${CostTT.length ? ` class="bp-max" data-original-title="${FH.HTML.Tooltip(CostTT.join(''))}"` : ''}>${FH.t('Boxes.Calculator.MaxLevel')} ${MaxLevel}</span>` : ''}
+						</div>
+						<div class="bp-info">
+							<span>${FH.t('General.BPSets')}:</span> <span class="bp-sets copper">${FH.HTML.Format(CopperSets)}</span>
+							${HasGold ? `<span class="bp-sets gold">${FH.HTML.Format(GoldSets)}</span>` : ''}
+						</div>
+					</div>
+					<div class="bp-grids">
+						${(HasGold ? ['copper', 'gold'] : ['copper']).map(Tier => `<div class="bp-grid ${Tier}">
+							${Pieces[Tier].map(Amount => `<span${Amount === 0 ? ' class="missing"' : ''}>${FH.HTML.Format(Amount)}</span>`).join('')}
+						</div>`).join('')}
+					</div>
+					${Parts.CanPowerLevel(ID) ? `<div class="bp-actions"><span class="btn btn-slim bp-levelcosts" data-id="${ID}">${FH.t('Boxes.PowerLeveling.Title')}</span></div>` : ''}
+				</div>`);
+			}
+
+			h.push(`</div></div></div>`);
+		}
+
+		h.push(`<div class="bp-note">${FH.t('Boxes.GuildMemberStat.LastUpdate')}: ${moment(Store.updated).format(FH.t('DateTime'))}</div>`);
+
+		FH.HTML.clearTooltips();
+		$('#invest-blueprints').html(h.join(''));
+		$('#invest-blueprints .bp-max').tooltip({ html: true, placement: (tip, el) => el.getBoundingClientRect().top < 220 ? 'bottom' : 'top', container: FH.HTML.tooltipHost($('#invest-blueprints')) });
+		$('#invest-blueprints .fham-accordion-head').on('click', function () {
+			$(this).parent().toggleClass('open');
+		});
+		$('#invest-blueprints .bp-levelcosts').on('click', function () {
+			let ID = this.dataset.id,
+				Entity = FH.Main.CityMapData[Built.get(ID)?.id],
+				IsShown = $('#PowerLevelingBox').length > 0 && Parts.PowerLevelingIsOwnGB && Parts.PowerLevelingEntityID === ID;
+
+			Parts.PowerLevelingEntityID = ID;
+			Parts.PowerLevelingIsOwnGB = true;
+			Parts.PowerLevelingUnlockedLevel = Entity?.max_level ?? null;
+			Parts.PowerLevelingStartLevel = Entity?.level || 0;
+			Parts.PowerLevelingEndLevel = 471;
+			Parts.ShowPowerLeveling(!IsShown); // same GB again closes the box, another GB replaces the content
 		});
 	},
 

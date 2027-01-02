@@ -586,52 +586,7 @@ let Parts = {
 
 		// Restore Default settings
 		if (Parts.FirstCycle) {
-			let SavedCopyOwnPlayerName = FH.Storage.getItem(Parts.GetStorageKey('CopyOwnPlayerName', null));
-			if (SavedCopyOwnPlayerName !== null) {
-				Parts.CopyOwnPlayerName = SavedCopyOwnPlayerName
-			}
-			else {
-				Parts.CopyOwnPlayerName = FH.Player.Name;
-			}
-
-			Parts.CopyFormatPerGB = (FH.Storage.getItem(Parts.GetStorageKey('CopyFormatPerGB', null)) === 'true');
-			if (!Parts.CopyFormatPerGB) {
-				let SavedCopyIncludeGoldTier = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeGoldTier', null));
-				if (SavedCopyIncludeGoldTier !== null) Parts.CopySettings.includeGoldTier = (SavedCopyIncludeGoldTier === 'true');
-
-				let SavedCopyGoldTierMarker = FH.Storage.getItem(Parts.GetStorageKey('CopyGoldTierMarker', null));
-				if (SavedCopyGoldTierMarker !== null) Parts.CopySettings.goldTierMarker = SavedCopyGoldTierMarker;
-
-				let SavedCopyIncludeDanger = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeDanger', null));
-				if (SavedCopyIncludeDanger !== null) Parts.CopySettings.includeDanger = (SavedCopyIncludeDanger === 'true');
-
-				let SavedCopyDangerPrefix = FH.Storage.getItem(Parts.GetStorageKey('CopyDangerPrefix', null));
-				if (SavedCopyDangerPrefix !== null) Parts.CopySettings.dangerPrefix = SavedCopyDangerPrefix;
-
-				let SavedCopyDangerSuffix = FH.Storage.getItem(Parts.GetStorageKey('CopyDangerSuffix', null));
-				if (SavedCopyDangerSuffix !== null) Parts.CopySettings.dangerSuffix = SavedCopyDangerSuffix;
-
-				let SavedCopyIncludePlayer = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludePlayer', null));
-				if (SavedCopyIncludePlayer !== null) Parts.CopySettings.includePlayer = (SavedCopyIncludePlayer === 'true');
-
-				let SavedCopyIncludeGB = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeGB', null));
-				if (SavedCopyIncludeGB !== null) Parts.CopySettings.includeGB = (SavedCopyIncludeGB === 'true');
-
-				let SavedCopyIncludeLevel = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeLevel', null));
-				if (SavedCopyIncludeLevel !== null) Parts.CopySettings.includeLevel = (SavedCopyIncludeLevel === 'true');
-
-				let SavedCopyIncludeFP = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeFP', null));
-				if (SavedCopyIncludeFP !== null) Parts.CopySettings.includeFP = (SavedCopyIncludeFP === 'true');
-
-				let SavedCopyIncludeOwnPart = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeOwnPart', null));
-				if (SavedCopyIncludeOwnPart !== null) Parts.CopySettings.includeOwnPart = (SavedCopyIncludeOwnPart === 'true');
-
-				let SavedCopyPreP = FH.Storage.getItem(Parts.GetStorageKey('CopyPreP', null));
-				if (SavedCopyPreP !== null) Parts.CopyPreP = (SavedCopyPreP === 'true');
-
-				let SavedCopyDescending = FH.Storage.getItem(Parts.GetStorageKey('CopyDescending', null));
-				if (SavedCopyDescending !== null) Parts.CopySettings.descending = (SavedCopyDescending === 'true');
-			}
+			Parts.LoadCopySettings();
 		}
 
 		if (PlayerID !== Parts.LastPlayerID || EntityID !== Parts.LastEntityID) { 
@@ -1328,6 +1283,57 @@ let Parts = {
 	},
 
 
+	/** Saved own player name and copy format */
+	LoadCopySettings: () => {
+		let SavedCopyOwnPlayerName = FH.Storage.getItem(Parts.GetStorageKey('CopyOwnPlayerName', null));
+		if (SavedCopyOwnPlayerName !== null) {
+			Parts.CopyOwnPlayerName = SavedCopyOwnPlayerName
+		}
+		else {
+			Parts.CopyOwnPlayerName = FH.Player.Name;
+		}
+
+		Parts.CopyFormatPerGB = (FH.Storage.getItem(Parts.GetStorageKey('CopyFormatPerGB', null)) === 'true');
+		if (!Parts.CopyFormatPerGB) {
+			let SavedCopyIncludeGoldTier = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeGoldTier', null));
+			if (SavedCopyIncludeGoldTier !== null) Parts.CopySettings.includeGoldTier = (SavedCopyIncludeGoldTier === 'true');
+
+			let SavedCopyGoldTierMarker = FH.Storage.getItem(Parts.GetStorageKey('CopyGoldTierMarker', null));
+			if (SavedCopyGoldTierMarker !== null) Parts.CopySettings.goldTierMarker = SavedCopyGoldTierMarker;
+
+			let SavedCopyIncludeDanger = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeDanger', null));
+			if (SavedCopyIncludeDanger !== null) Parts.CopySettings.includeDanger = (SavedCopyIncludeDanger === 'true');
+
+			let SavedCopyDangerPrefix = FH.Storage.getItem(Parts.GetStorageKey('CopyDangerPrefix', null));
+			if (SavedCopyDangerPrefix !== null) Parts.CopySettings.dangerPrefix = SavedCopyDangerPrefix;
+
+			let SavedCopyDangerSuffix = FH.Storage.getItem(Parts.GetStorageKey('CopyDangerSuffix', null));
+			if (SavedCopyDangerSuffix !== null) Parts.CopySettings.dangerSuffix = SavedCopyDangerSuffix;
+
+			let SavedCopyIncludePlayer = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludePlayer', null));
+			if (SavedCopyIncludePlayer !== null) Parts.CopySettings.includePlayer = (SavedCopyIncludePlayer === 'true');
+
+			let SavedCopyIncludeGB = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeGB', null));
+			if (SavedCopyIncludeGB !== null) Parts.CopySettings.includeGB = (SavedCopyIncludeGB === 'true');
+
+			let SavedCopyIncludeLevel = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeLevel', null));
+			if (SavedCopyIncludeLevel !== null) Parts.CopySettings.includeLevel = (SavedCopyIncludeLevel === 'true');
+
+			let SavedCopyIncludeFP = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeFP', null));
+			if (SavedCopyIncludeFP !== null) Parts.CopySettings.includeFP = (SavedCopyIncludeFP === 'true');
+
+			let SavedCopyIncludeOwnPart = FH.Storage.getItem(Parts.GetStorageKey('CopyIncludeOwnPart', null));
+			if (SavedCopyIncludeOwnPart !== null) Parts.CopySettings.includeOwnPart = (SavedCopyIncludeOwnPart === 'true');
+
+			let SavedCopyPreP = FH.Storage.getItem(Parts.GetStorageKey('CopyPreP', null));
+			if (SavedCopyPreP !== null) Parts.CopyPreP = (SavedCopyPreP === 'true');
+
+			let SavedCopyDescending = FH.Storage.getItem(Parts.GetStorageKey('CopyDescending', null));
+			if (SavedCopyDescending !== null) Parts.CopySettings.descending = (SavedCopyDescending === 'true');
+		}
+	},
+
+
 	GetCopyBuildingName: (EntityID) => {
 		return FH.Storage.getItem(Parts.GetStorageKey('CopyGBName', EntityID)) ?? FH.Main.CityEntities[EntityID]['name'];
 	},
@@ -1451,12 +1457,12 @@ let Parts = {
 	},
 
 
-	GetCopyStringEx: (Places, Maezens, Level, OwnPart, PlaceAll, PlaceAuto, PlaceAutoUnsafe, DangerPlaces, LeveltLG, Tier, Slots = Parts.MaezenSlots, BuildingName = Parts.CopyBuildingName) => {
+	GetCopyStringEx: (Places, Maezens, Level, OwnPart, PlaceAll, PlaceAuto, PlaceAutoUnsafe, DangerPlaces, LeveltLG, Tier, Slots = Parts.MaezenSlots, BuildingName = Parts.CopyBuildingName, PlayerName = Parts.CopyPlayerName) => {
 		let Ret = [];
 
 		if (Parts.CopySettings.includeDanger && Parts.CopySettings.dangerPrefix !== '' && (DangerPlaces.find(e => e > Parts.DangerThreshold) || LeveltLG.find(e => e))) Ret.push(Parts.CopySettings.dangerPrefix);
 
-		if (Parts.CopySettings.includePlayer) Ret.push(Parts.CopyPlayerName);
+		if (Parts.CopySettings.includePlayer) Ret.push(PlayerName);
 
 		if (Parts.CopySettings.includeGoldTier && Tier === 'gold' && Parts.CopySettings.goldTierMarker) Ret.push(Parts.CopySettings.goldTierMarker);
 
@@ -1615,7 +1621,9 @@ let Parts = {
 					Slots = RowPlaces.length,
 					Tier = GreatBuildings.IsGoldTier(EntityID, gb_level) ? 'gold' : 'copper';
 
-				let CopyParts = Parts.GetCopyStringEx(Array(Slots).fill(true), RowPlaces, gb_level, Parts.PowerLevelingData.EigenNettos[gb_level], true, false, false, Array(Slots).fill(0), Array(Slots).fill(false), Tier, Slots, Parts.GetCopyBuildingName(EntityID));
+				if (Parts.FirstCycle) Parts.LoadCopySettings(); // calculator was not opened yet
+
+				let CopyParts = Parts.GetCopyStringEx(Array(Slots).fill(true), RowPlaces, gb_level, Parts.PowerLevelingData.EigenNettos[gb_level], true, false, false, Array(Slots).fill(0), Array(Slots).fill(false), Tier, Slots, Parts.GetCopyBuildingName(EntityID), Parts.PowerLevelingIsOwnGB ? Parts.CopyOwnPlayerName : Parts.CopyPlayerName);
 				FH.helper.str.copyToClipboardLegacy(CopyParts);
 			});
 
@@ -1636,7 +1644,12 @@ let Parts = {
 
 				let gb_level = $(this).parent().data('level'),
 					{ EntityID, UnlockStartLevel } = Parts.PowerLevelingData,
-					{ UnlockSums } = Parts.CalcUnlockCosts(UnlockStartLevel, gb_level + 1, EntityID);
+					{ UnlockSums } = Parts.CalcUnlockCosts(UnlockStartLevel, gb_level + 1, EntityID),
+					Blueprints;
+
+				if (Compare) { // last known blueprints, see Investment
+					try { Blueprints = JSON.parse(FH.Storage.getItem('GreatBuildingsBlueprints.' + (FH.Player?.ID || 'unknown')))?.buildings?.[EntityID]; } catch (e) { }
+				}
 
 				o.push(`<tr class="pl-unlock-row dark-bg"><td colspan="${$Row.children().length}">
 					<div class="flex"><b>${FH.t('Boxes.PowerLeveling.UnlockCosts')} ${UnlockStartLevel} → ${(gb_level + 1)}:</b>`);
@@ -1647,10 +1660,18 @@ let Parts = {
 					if (!Sum || Type === 'Goods') continue;
 
 					let StockKey = Parts.UnlockStockKeys[Type],
-						Title = FH.t('Boxes.PowerLeveling.Unlock.' + Type) + ': ' + FH.HTML.Format(Sum.Amount);
+						Title = FH.t('Boxes.PowerLeveling.Unlock.' + Type) + ': ' + FH.HTML.Format(Sum.Amount),
+						Pieces = Blueprints?.[Parts.UnlockBlueprintTiers[Type]],
+						Have = Compare && StockKey ? (Stock[StockKey] || 0) : undefined;
 
-					// bp: stock unknown, dont compare
-					o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Type), Title, Sum.Amount, Compare && StockKey ? (Stock[StockKey] || 0) : undefined, !!StockKey));
+					if (Pieces) {
+						// levels unlocked since the blueprints were recorded already used up some of them
+						let Used = Parts.CalcUnlockCosts(Blueprints.max_level, UnlockStartLevel, EntityID).UnlockSums[Type]?.Base || 0;
+						// surplus of one piece can't replace another one => count each piece only up to the needed sets
+						Have = Pieces.reduce((Total, Amount) => Total + Math.min(Math.max(Amount - Used, 0), Sum.Base), 0);
+					}
+
+					o.push(Parts.GetUnlockStockCostHTML(Parts.GetUnlockCostIcon(Type), Title, Sum.Amount, Have, !!StockKey));
 				}
 				o.push(`</div><div>`);
 
@@ -1970,10 +1991,11 @@ let Parts = {
 	},
 
 	UnlockStockKeys: { Coins: 'money', Supplies: 'supplies', Medals: 'medals' },
+	UnlockBlueprintTiers: { CopperBlueprints: 'copper', GoldBlueprints: 'gold' },
 
 
 	GetEraGoods: (EntityID) => {
-		let Era = GreatBuildings.GetEraName(EntityID);
+		let Era = EntityID === 'X_AllAge_EasterBonus4' ? 'BronzeAge' : GreatBuildings.GetEraName(EntityID); // Observatory has no era, but needs bronze age goods
 		return Object.values(FH.Goods.Data || {})
 			.filter(Good => Good.era === Era && Good.abilities?.goodsProduceable !== undefined)
 			.sort((a, b) => a.id.localeCompare(b.id));

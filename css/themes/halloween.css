@@ -132,15 +132,6 @@
 	--menu-boxed-head-color: #111;
 
 	--bg-chart: #2227;
-
-	/* static */
-
-	--grey: #444;
-	--black: #000;
-	--black-30: #00000048;
-	--black-50: #00000080;
-	--black-65: #000000a6;
-	--white-65: #ffffffa6;
 }
 
 .window-body .tabs ul.horizontal li a span, #SettingsBoxBody .item-row .check span.toogle-word, .window-body .tabs ul.horizontal li.active, .window-head, .btn, .btn:not([disabled]):hover, .btn-active:not([disabled]), .btn-active:not([disabled]):hover {

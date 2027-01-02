@@ -3089,7 +3089,7 @@ let Productions = {
 						<input type="search" id="efficiencyBuildingFilter" size=20 value="${Productions.RatingSearchTerm}" placeholder="${FH.t('Boxes.ProductionsRating.Filter')}: neo|_gbg|4x4" />
 						<label for="showhighlighted" data-original-title="${FH.t('Boxes.ProductionsRating.ShowHighlightedExplanation')}"><input type="checkbox" id="showhighlighted" />${FH.t('Boxes.ProductionsRating.ShowHighlighted')}</label>
 						</div>
-						<div class="listmodifiers windowBG">
+						<div class="listmodifiers window-bg">
 						<label for="tilevalues"><input type="checkbox" id="tilevalues" />${FH.t('Boxes.ProductionsRating.ShowValuesPerTile')}</label>
 						<label for="showitems" data-original-title="${FH.t('Boxes.ProductionsRating.ShowItems')}"><input type="checkbox" id="showitems" /><span class="filter showitems"></span></label>
 						<label for="showallies" data-original-title="${FH.t('Boxes.ProductionsRating.ShowAllies')}" data-tabs="everything city ascended"><input type="checkbox" id="showallies" ${(Productions.efficiencySettings.showallies? 'checked' : '')} /><span class="filter showallies"></span></label>

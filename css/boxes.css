@@ -489,6 +489,9 @@ table.foe-table th,
 	box-shadow: inset 0 0 0 2000px var(--bg-darkest);
 	background: var(--window-bg);
 }
+.window-bg {
+	background: var(--window-bg);
+}
 
 table.foe-table thead th {
 	height: 26px;
@@ -2705,7 +2708,6 @@ tr.sorter-header th:not(.no-sort).descending:after {
 	display: flex;
 	justify-content: space-between;
 }
-.windowBG { background: var(--window-bg);}
 
 
 :root {
@@ -2714,8 +2716,9 @@ tr.sorter-header th:not(.no-sort).descending:after {
 	
 	--red: #930909;
 	--orange: #ff8c00;
+	--copper: #9f6d37;
 	--silver: #b8b9b9;
-	--golden: #dfbe2f;
+	--golden: #e6c224;
 	--platinum: #e9ceef;
 	--ascended: #e79d2e;
 	--def: #3e68f7;
@@ -2728,6 +2731,13 @@ tr.sorter-header th:not(.no-sort).descending:after {
 	--game-border-middle: #5c391b;
 	--game-bg-dark: #210f09e3;
 	--game-bg-light: #ad956c;
+
+	--grey: #444;
+	--black: #000;
+	--black-30: #00000048;
+	--black-50: #00000080;
+	--black-65: #000000a6;
+	--white-65: #ffffffa6;
 
 	--menu-tooltip-inhabitant: #91a45d;
 	--btn-bg-discord: linear-gradient(to bottom, #5662f6, #4852e4);

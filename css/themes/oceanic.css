@@ -134,15 +134,6 @@
 	--menu-btn-bg-settings: linear-gradient(#2e2e2e,#2e2e2e) padding-box, linear-gradient(to bottom, #8b9396, #536377) border-box;
 
 	--bg-chart: #2227;
-
-	/* static */
-
-	--grey: #444;
-	--black: #000;
-	--black-30: #00000048;
-	--black-50: #00000080;
-	--black-65: #000000a6;
-	--white-65: #ffffffa6;
 }
 
 .btn, .btn:not([disabled]):hover, .btn-active:not([disabled]), .btn-active:not([disabled]):hover, #SettingsBoxBody .item-row .check span.toogle-word {

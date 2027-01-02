@@ -132,15 +132,6 @@
 	--menu-boxed-head-color: #201e1e;
 
 	--bg-chart: #0c0b0b77;
-
-	/* static */
-
-	--grey: #444;
-	--black: #000;
-	--black-30: #00000048;
-	--black-50: #00000080;
-	--black-65: #000000a6;
-	--white-65: #ffffffa6;
 }
 
 .window-box, .btn {

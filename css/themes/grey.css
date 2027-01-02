@@ -16,13 +16,6 @@
 	--ash: #6a6a6a;
 	--text-highlight2: #bdad83;
 
-	--grey: #3a3a3a;
-	--black: #000;
-	--black-30: #00000048;
-	--black-50: #00000080;
-	--black-65: #000000a6;
-	--white-65: #ffffffa6;
-
 	--success: #74da58;
 	--limegreen: #5ac84a;
 	--info-blue: #5ca1db;
@@ -142,13 +135,6 @@
 	--menu-boxed-head-color: #c8c4be;
 	
 	--bg-chart: #1116;
-
-	--grey: #444;
-	--black: #000;
-	--black-30: #00000048;
-	--black-50: #00000080;
-	--black-65: #000000a6;
-	--white-65: #ffffffa6;
 }
 
 .btn:not([disabled]):hover, .btn-active:not([disabled]), .btn-active:not([disabled]):hover {
