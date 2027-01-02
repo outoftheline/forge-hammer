@@ -2978,6 +2978,8 @@ let Productions = {
 
 
 	CalcRatingBody: async (era = '') => {
+		era = era || Productions.getPlayerEra() || FH.CurrentEra;
+
 		// remember the sort of the current table, it is applied again after rendering
 		Productions.saveRatingSort();
 

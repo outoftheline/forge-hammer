@@ -204,7 +204,7 @@ let Tooltips = {
         let allies =  JSON.parse(e?.currentTarget?.dataset?.allies||"null")
         let eff =  Math.round(JSON.parse(e?.currentTarget?.dataset?.eff||"null"))
         //let eff = Math.round(e?.currentTarget?.previousElementSibling?.dataset?.number)
-        if  (!eff && era) eff=Math.round(100 * Productions.rateBuildings([id],true,era)?.[0]?.rating.totalScore||0)
+        if  (!eff) eff=Math.round(100 * Productions.rateBuildings([id],true,era||FH.CurrentEra)?.[0]?.rating.totalScore||0)
 
         let upgrades = Kits.UpgradeSpan(id);
         
