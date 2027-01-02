@@ -50,13 +50,22 @@ FH.proxy.addHandler('AutoAidService', 'getStates', (data, postData) => {
     reconstruction.draft = {};
 });
 
-
 FH.proxy.addHandler('InventoryService', 'getGreatBuildings', (data, postData) => {
     if (FH.ActiveMap !== 'reconstruction') return;
 
-    FH.Main.UpdateActiveMap('main');
-    $('#ReconstructionList').remove();
-    $('#ReconstructionMap').remove();
+    setTimeout(() => {
+        // new game hook stuff
+        let menus = (FH.game?.constructionMenus || [])
+            .filter(m => m.__class__?.__name__?.endsWith('.ReconstructionMenu'));
+        let open = menus.some(m => m.stage);
+
+        if (!menus.length || open) return;
+
+        FH.Main.UpdateActiveMap('main');
+        $('#ReconstructionList').remove();
+        $('#ReconstructionMap').remove();
+        reconstruction.draft = {};
+    }, 300);
 });
 
 FH.proxy.addRequestHandler('CityReconstructionService', 'saveDraft', (data) => {
@@ -283,16 +292,6 @@ let reconstruction = {
     updateMapButtons:(open, following)=>{
         FH.HammerBar.setItem({ id: 'ReconstructionMapButton', class: open ? 'clickable active' : 'clickable' });
         if (following) {
-            FH.HammerBar.setItem({
-                id: 'ReconstructionMapVisibilityButton',
-                maps: ['reconstruction'],
-                content: `<img src="${FH.extUrl}images/hud/${reconstruction.overlayHidden ? 'open-eye-hidden' : 'open-eye'}.png" alt="">`,
-                class: 'clickable',
-                onClick: () => {
-                    reconstruction.overlayHidden = !reconstruction.overlayHidden;
-                    reconstruction.updateMapButtons(true, true);
-                }
-            });
             FH.HammerBar.setItem({
                 id: 'ReconstructionMapSettingsButton',
                 maps: ['reconstruction'],
